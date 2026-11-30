@@ -1,6 +1,6 @@
 /**
  * TypeScript types mirroring the Supabase database schema.
- * Keep in sync with supabase/migrations (e.g. 0001_subscription_management.sql, 0012_discover_catalog.sql, 0016_reading_progress.sql, 0022_reading_progress_sentence_index.sql, 0024_reading_progress_recap.sql, 0026_shared_translation_cache.sql, 0027_saved_words.sql, 0028_saved_words_practice.sql, 0035_signup_sources.sql).
+ * Keep in sync with supabase/migrations (e.g. 0001_subscription_management.sql, 0012_discover_catalog.sql, 0016_reading_progress.sql, 0022_reading_progress_sentence_index.sql, 0024_reading_progress_recap.sql, 0026_shared_translation_cache.sql, 0027_saved_words.sql, 0028_saved_words_practice.sql, 0035_signup_sources.sql, 0036_landing_events.sql).
  *
  * Usage with the Supabase client:
  *   import { createClient } from '@supabase/supabase-js'
@@ -309,6 +309,13 @@ export type DiscoverItemUpdate     = Partial<Omit<DiscoverItemInsert, "id">>
 export type ReadingProgressUpdate  = Partial<Omit<ReadingProgressInsert, "id">>
 export type UserEpubUpdate         = Partial<Omit<UserEpubInsert, "id">>
 
+/** Row from `public.landing_events` (supabase/migrations/0036_landing_events.sql); see src/lib/landing-events.ts. */
+export type LandingEventRow = {
+  user_id: string
+  event: "demo_touched" | "read_opened" | "signin_wall"
+  created_at: string
+}
+
 /** Row from `public.signup_sources` (supabase/migrations/0035_signup_sources.sql); see src/lib/signup-source.ts. */
 export type SignupSourceRow = {
   user_id:       string
@@ -411,6 +418,12 @@ export interface Database {
         Row:    SignupSourceRow
         Insert: Omit<SignupSourceRow, "created_at"> & { created_at?: string }
         Update: Partial<Omit<SignupSourceRow, "user_id" | "created_at">>
+        Relationships: []
+      }
+      landing_events: {
+        Row:    LandingEventRow
+        Insert: Omit<LandingEventRow, "created_at"> & { created_at?: string }
+        Update: Partial<Omit<LandingEventRow, "user_id" | "event">>
         Relationships: []
       }
       beta_pro_grants: {

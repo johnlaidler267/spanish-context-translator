@@ -95,6 +95,7 @@ import { useAuth } from "@/contexts/auth-context"
 import { useArticlePageSplitLimits } from "@/hooks/use-article-page-split-limits"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { GuestSignupModal } from "@/components/auth/guest-signup-modal"
+import { recordLandingEvent } from "@/lib/landing-events"
 import { hasReachedGuestLimit, incrementGuestUses } from "@/lib/subscription/guest-usage"
 import { checkLimits } from "@/lib/subscription/enforce"
 import {
@@ -763,6 +764,7 @@ export default function App() {
       // local check never runs again. All real limiting after that point is server-side
       // (see lib/subscription/enforce.ts + usage.ts). See guest-usage.ts for more detail.
       if (!user && hasReachedGuestLimit()) {
+        recordLandingEvent("signin_wall")
         setGuestSignupOpen(true)
         return
       }
@@ -1208,7 +1210,10 @@ export default function App() {
       // curated as open to guests (short beginner stories) -- those are the showcase a
       // signed-out visitor should be able to read; the book page cap still applies.
       const isBook = content.type === "book"
-      if (isBook && isGuest && !content.openToGuests) return { signInRequired: true as const }
+      if (isBook && isGuest && !content.openToGuests) {
+        recordLandingEvent("signin_wall")
+        return { signInRequired: true as const }
+      }
 
       // Opened before on this device: its pages are already saved, so there's no text to fetch
       // and nothing to paginate -- see book-layout-cache.ts.
@@ -1283,6 +1288,7 @@ export default function App() {
   /** Landing's Discover picks: no preview dialog to host the sign-in prompt, so open the auth modal. */
   const handleLandingDiscoverOpen = useCallback(
     async (content: ContentItem) => {
+      recordLandingEvent("read_opened")
       const result = await handleDiscoverStartReading(content)
       if (result && "signInRequired" in result) openAuthModal()
     },

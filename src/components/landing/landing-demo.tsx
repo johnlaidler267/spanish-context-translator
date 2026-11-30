@@ -4,6 +4,7 @@ import { useRef, useState, useSyncExternalStore } from "react"
 import { TextChunk } from "@/components/reading/text-chunk"
 import { DEMO_LEVELS, demoPassage, type DemoLanguage, type DemoLevel } from "@/lib/landing/demo-passages"
 import type { DemoCopy } from "@/lib/landing/demo-copy"
+import { recordLandingEvent } from "@/lib/landing-events"
 import type { LanguageLearningPreferences, NativeLanguage } from "@/lib/storage/language-learning-preferences"
 
 interface LandingDemoProps {
@@ -64,6 +65,7 @@ export function LandingDemo({
     const el = document.elementFromPoint(clientX, clientY)?.closest(".landing-demo [data-chunk-id]")
     const id = el?.getAttribute("data-chunk-id")
     if (id == null) return
+    recordLandingEvent("demo_touched")
     setTouchedKey(passageKey)
     setHovered(Number(id))
     setPointer({ x: clientX, y: clientY })
