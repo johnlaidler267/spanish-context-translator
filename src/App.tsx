@@ -22,7 +22,7 @@ const PrivacyPage = lazyRoute(() => import("@/pages/privacy"))
 const AdminPage = lazyRoute(() => import("@/pages/admin"))
 import { LandingShellLayout } from "@/components/landing/landing-shell-layout"
 import { LandingScreen } from "@/components/landing/landing-screen"
-import { LOADING_OVERLAY_PROGRESS_MS, LoadingOverlay } from "@/components/loading-overlay"
+import { LOADING_OVERLAY_PROGRESS_MS, LoadingOverlay, type LoadingOverlayKind } from "@/components/loading-overlay"
 import {
   ArticleContent,
   ReadMode,
@@ -234,6 +234,9 @@ export default function App() {
     user != null && (subscriptionStatus === "free" || isLapsed)
 
   const [appState, setAppState] = useState<AppState>("landing")
+  /** What the loading overlay says: "open" for a Discover open that ran long (nothing is being
+   *  translated from scratch there), "translate" otherwise. Set wherever the overlay goes up. */
+  const [loadingOverlayKind, setLoadingOverlayKind] = useState<LoadingOverlayKind>("translate")
 
   /** In-memory + sessionStorage: survives reading → home and page refresh (same tab). */
   const [landingDraft, setLandingDraft] = useState(() => getStoredLandingDraft())
@@ -702,6 +705,7 @@ export default function App() {
         sharedCacheDiscoverItemId = null,
         savedLayout = null,
         layoutCacheVersion = null,
+        quietOpen = false,
       }: {
         populateLandingDraft?: boolean
         contentId?: string | null
@@ -753,6 +757,11 @@ export default function App() {
          * without a stable version (a plain paste), which is never saved.
          */
         layoutCacheVersion?: string | null
+        /**
+         * The caller handles the loading overlay itself (only if the open runs long, see
+         * handleDiscoverStartReading), so don't raise it here or hold for its fill animation.
+         */
+        quietOpen?: boolean
       } = {},
     ) => {
       if (!savedLayout && !text.trim()) return
@@ -803,7 +812,10 @@ export default function App() {
       setPlanLimitModal(null)
       // A saved layout skips all the slow work below, so it opens without the overlay (see
       // CACHED_OPEN_OVERLAY_DELAY_MS -- the caller brings it up only if this still runs long).
-      if (!savedLayout) setAppState("loading")
+      if (!savedLayout && !quietOpen) {
+        setLoadingOverlayKind("translate")
+        setAppState("loading")
+      }
 
       try {
         let sents: string[]
@@ -1115,7 +1127,7 @@ export default function App() {
         // from there instead of the overlay sitting at a stale 100%.
         // Nothing to wait out on a saved-layout open: there was no overlay (or only the
         // late one from CACHED_OPEN_OVERLAY_DELAY_MS, which shouldn't hold things up further).
-        const remainingLoadingMs = savedLayout
+        const remainingLoadingMs = savedLayout || quietOpen
           ? 0
           : Math.max(0, LOADING_OVERLAY_PROGRESS_MS - (Date.now() - loadingStartedAtMs))
         if (remainingLoadingMs > 0) {
@@ -1187,7 +1199,10 @@ export default function App() {
    */
   const openWithoutLoadingOverlay = useCallback(async (open: () => Promise<unknown>) => {
     const timer = window.setTimeout(
-      () => setAppState((s) => (s === "landing" ? "loading" : s)),
+      () => {
+        setLoadingOverlayKind("translate")
+        setAppState((s) => (s === "landing" ? "loading" : s))
+      },
       CACHED_OPEN_OVERLAY_DELAY_MS,
     )
     try {
@@ -1219,70 +1234,73 @@ export default function App() {
       // and nothing to paginate -- see book-layout-cache.ts.
       const savedLayout = await findSavedBookLayout(content.id, content.updatedAt, content.title)
 
-      if (!savedLayout) setAppState("loading")
-      const loadingStartedAtMs = Date.now()
-
-      let sourceText = ""
-      if (!savedLayout) {
-        const { data, error } = await supabase
-          .from("discover_items")
-          .select("body_text")
-          .eq("id", content.id)
-          .maybeSingle()
-        const body = data?.body_text?.trim() ?? ""
-        sourceText = !error && body.length > 0 ? body : content.preview.trim()
-        if (!sourceText) {
-          setAppState("landing")
-          return
+      // Discover text is the same for everyone and its translations come from the shared cache
+      // (see shared-translation-cache.ts), so there's normally nothing slow to cover: open
+      // without the loading overlay, and bring it up -- worded "Opening…", not "Analyzing your
+      // text…" -- only if this is still running after CACHED_OPEN_OVERLAY_DELAY_MS (a slow
+      // connection), so a tap never looks ignored. It used to go up on every tap and stay for
+      // the full bar-fill animation, which read as the story being translated from scratch.
+      const overlayTimer = window.setTimeout(() => {
+        setLoadingOverlayKind("open")
+        setAppState((s) => (s === "landing" ? "loading" : s))
+      }, CACHED_OPEN_OVERLAY_DELAY_MS)
+      const surfaceReady = preloadReadingSurface().catch(() => {})
+      try {
+        let sourceText = ""
+        if (!savedLayout) {
+          const { data, error } = await supabase
+            .from("discover_items")
+            .select("body_text")
+            .eq("id", content.id)
+            .maybeSingle()
+          const body = data?.body_text?.trim() ?? ""
+          sourceText = !error && body.length > 0 ? body : content.preview.trim()
+          if (!sourceText) {
+            setAppState("landing")
+            return
+          }
         }
-      }
-      const textLength = savedLayout?.textLength ?? sourceText.length
+        const textLength = savedLayout?.textLength ?? sourceText.length
 
-      // A Discover book gets the same free-plan gate as a Library upload -- the page cap
-      // (`freeReadingPagesPerBook`, see `isBook` on handleTextSubmit) -- not this length check.
-      const freeCharLimit = getTier("free").limits.charsPerSubmission
-      if (
-        !isBook &&
-        isEffectivelyFreeUser &&
-        freeCharLimit !== null &&
-        textLength > freeCharLimit
-      ) {
-        setAppState("landing")
-        const blockedMessage =
-          `This reading is ${textLength.toLocaleString()} characters long, which is over the free plan limit of ` +
-          `${freeCharLimit.toLocaleString()} characters per submission. Upgrade to continue.`
-        // Shown inline by ContentPreviewModal (which is already open here) rather than via the
-        // global RateLimitModal — stacking that on top of the open Discover dialog left it
-        // visually on top but functionally dead, since Radix's modal Dialog disables pointer
-        // events on everything outside its own content while open.
-        return { blockedMessage }
-      }
+        // A Discover book gets the same free-plan gate as a Library upload -- the page cap
+        // (`freeReadingPagesPerBook`, see `isBook` on handleTextSubmit) -- not this length check.
+        const freeCharLimit = getTier("free").limits.charsPerSubmission
+        if (
+          !isBook &&
+          isEffectivelyFreeUser &&
+          freeCharLimit !== null &&
+          textLength > freeCharLimit
+        ) {
+          setAppState("landing")
+          const blockedMessage =
+            `This reading is ${textLength.toLocaleString()} characters long, which is over the free plan limit of ` +
+            `${freeCharLimit.toLocaleString()} characters per submission. Upgrade to continue.`
+          // Shown inline by ContentPreviewModal (which is already open here) rather than via the
+          // global RateLimitModal — stacking that on top of the open Discover dialog left it
+          // visually on top but functionally dead, since Radix's modal Dialog disables pointer
+          // events on everything outside its own content while open.
+          return { blockedMessage }
+        }
 
-      // Stay on Discover while the loading overlay runs (it's a fixed, global overlay -- it
-      // renders fine on top of whatever screen is current) so the overlay's blurred backdrop
-      // shows Discover, not the landing page. handleTextSubmit navigates home itself once the
-      // translation is ready, right before switching into the reading UI.
-      const submit = () =>
-        handleTextSubmit(sourceText, {
+        // Stay on Discover until reading is ready (handleTextSubmit navigates home itself right
+        // before switching into the reading UI). First wait for the reading screen's code chunk:
+        // without it the reader would mount as a blank Suspense fallback.
+        await surfaceReady
+        await handleTextSubmit(sourceText, {
           populateLandingDraft: false,
           contentId: content.id,
           contentTitle: content.title,
           isBook,
-          loadingStartedAtMs,
           sharedCacheDiscoverItemId: content.id,
           savedLayout,
           layoutCacheVersion: content.updatedAt ?? null,
+          quietOpen: true,
         })
-      if (savedLayout) await openWithoutLoadingOverlay(submit)
-      else await submit()
+      } finally {
+        window.clearTimeout(overlayTimer)
+      }
     },
-    [
-      handleTextSubmit,
-      isEffectivelyFreeUser,
-      isGuest,
-      findSavedBookLayout,
-      openWithoutLoadingOverlay,
-    ],
+    [handleTextSubmit, isEffectivelyFreeUser, isGuest, findSavedBookLayout],
   )
 
   /** Landing's Discover picks: no preview dialog to host the sign-in prompt, so open the auth modal. */
@@ -1329,6 +1347,7 @@ export default function App() {
       // Same reasoning as handleDiscoverStartReading: flip the loading overlay on before the
       // getUser/getUserEpubText fetches below rather than after, so a slow connection doesn't
       // leave a tapped card looking unresponsive for however long those calls take.
+      setLoadingOverlayKind("translate")
       setAppState("loading")
       const loadingStartedAtMs = Date.now()
 
@@ -1925,7 +1944,7 @@ export default function App() {
 
   return (
     <>
-      {appState === "loading" && <LoadingOverlay />}
+      {appState === "loading" && <LoadingOverlay kind={loadingOverlayKind} />}
       {error && (
         // Global (not scoped to the landing route): a translation can now fail while
         // initiated from a non-landing screen (e.g. Discover) without having navigated away,

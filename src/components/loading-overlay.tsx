@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 
-const MESSAGES = [
-  "Analyzing your text…",
-  "Reading for context…",
-  "Translating…",
-  "Almost there…",
-]
+export type LoadingOverlayKind = "translate" | "open"
+
+const MESSAGES: Record<LoadingOverlayKind, string[]> = {
+  translate: ["Analyzing your text…", "Reading for context…", "Translating…", "Almost there…"],
+  // Opening a Discover piece: its translations come from the shared cache, so nothing here is
+  // being analyzed or translated from scratch -- just loaded.
+  open: ["Opening…", "Almost there…"],
+}
 
 /**
  * How long the progress bar takes to fill from 0 to 100%, at a constant rate. This is a fixed
@@ -24,9 +26,11 @@ export const LOADING_OVERLAY_PROGRESS_MS = 1750
 
 type LoadingOverlayProps = {
   withBackdrop?: boolean
+  kind?: LoadingOverlayKind
 }
 
-export function LoadingOverlay({ withBackdrop = true }: LoadingOverlayProps) {
+export function LoadingOverlay({ withBackdrop = true, kind = "translate" }: LoadingOverlayProps) {
+  const messages = MESSAGES[kind]
   const [msgIndex, setMsgIndex] = useState(0)
   const [visible, setVisible] = useState(true)
   const [barWidth, setBarWidth] = useState(0)
@@ -56,7 +60,7 @@ export function LoadingOverlay({ withBackdrop = true }: LoadingOverlayProps) {
     const id = setInterval(() => {
       setVisible(false)
       setTimeout(() => {
-        setMsgIndex(i => Math.min(i + 1, MESSAGES.length - 1))
+        setMsgIndex(i => i + 1) // clamped to the last message where it renders
         setVisible(true)
       }, 250)
     }, 3000)
@@ -97,7 +101,7 @@ export function LoadingOverlay({ withBackdrop = true }: LoadingOverlayProps) {
           className="text-muted-foreground font-sans text-xs tracking-wide transition-opacity duration-200"
           style={{ opacity: visible ? 1 : 0 }}
         >
-          {MESSAGES[msgIndex]}
+          {messages[Math.min(msgIndex, messages.length - 1)]}
         </p>
 
       </div>
