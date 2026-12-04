@@ -4170,7 +4170,7 @@ article span {
   .textarea-wrapper.textarea-wrapper--slim .textarea-toolbar { border-radius: 0 999px 999px 0; padding: 4px 6px 4px 0; gap: 4px; }
   .landing-demo__controls { flex-wrap: nowrap; gap: 0.35rem; }
   .landing-demo__segment { padding: 0 0.5rem; font-size: 0.7rem; }
-  .landing-demo__passage { font-size: 1.125rem; line-height: 1.7; }
+  .landing-demo__passage { font-size: 1.5rem; line-height: 1.6; }
   .landing-demo-sub { display: none; }
   .landing-demo-title { font-size: 1.6rem; line-height: 1.12; }
   .landing-eyebrow { margin-bottom: 0.5rem; }

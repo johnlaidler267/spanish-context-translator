@@ -1,8 +1,8 @@
 "use client"
 
-import { useRef, useState, useSyncExternalStore } from "react"
+import { useCallback, useRef, useState, useSyncExternalStore } from "react"
 import { TextChunk } from "@/components/reading/text-chunk"
-import { DEMO_LEVELS, demoPassage, type DemoLanguage, type DemoLevel } from "@/lib/landing/demo-passages"
+import { DEMO_LEVELS, demoPassage, phoneExcerpt, type DemoLanguage, type DemoLevel } from "@/lib/landing/demo-passages"
 import type { DemoCopy } from "@/lib/landing/demo-copy"
 import { recordLandingEvent } from "@/lib/landing-events"
 import type { LanguageLearningPreferences, NativeLanguage } from "@/lib/storage/language-learning-preferences"
@@ -45,7 +45,10 @@ export function LandingDemo({
   onChangeLevel,
   copy,
 }: LandingDemoProps) {
-  const passage = demoPassage(language, native, level)
+  // Phones get one sentence in larger type rather than the whole passage in small type.
+  const isPhone = useMediaQuery(PHONE_QUERY)
+  const fullPassage = demoPassage(language, native, level)
+  const passage = isPhone ? phoneExcerpt(fullPassage) : fullPassage
   // The showcase phrase stays open until the visitor first touches the passage, and a new
   // language or level reopens that passage's own showcase phrase.
   const passageKey = `${language}-${native}-${level}`
@@ -170,17 +173,25 @@ export function LandingDemo({
 
 /** Phone/tablet (coarse pointer): the reader places tooltips above the finger. */
 const COARSE_QUERY = "(pointer: coarse)"
-function subscribeCoarse(onChange: () => void) {
-  if (typeof window.matchMedia !== "function") return () => {}
-  const mq = window.matchMedia(COARSE_QUERY)
-  mq.addEventListener("change", onChange)
-  return () => mq.removeEventListener("change", onChange)
-}
-function useCoarsePointer(): boolean {
+/** Matches the CSS phone breakpoint (max-width: 767px). */
+const PHONE_QUERY = "(max-width: 767px)"
+function useMediaQuery(query: string): boolean {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      if (typeof window.matchMedia !== "function") return () => {}
+      const mq = window.matchMedia(query)
+      mq.addEventListener("change", onChange)
+      return () => mq.removeEventListener("change", onChange)
+    },
+    [query],
+  )
   return useSyncExternalStore(
-    subscribeCoarse,
-    () => typeof window.matchMedia === "function" && window.matchMedia(COARSE_QUERY).matches,
+    subscribe,
+    () => typeof window.matchMedia === "function" && window.matchMedia(query).matches,
     () => false,
   )
+}
+function useCoarsePointer(): boolean {
+  return useMediaQuery(COARSE_QUERY)
 }
 

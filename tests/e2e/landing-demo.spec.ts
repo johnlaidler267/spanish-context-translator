@@ -119,7 +119,7 @@ test.describe("phone", () => {
     await setupMocks(page, { signedIn: false })
     await page.goto("/")
     await expect(page.locator(".landing-demo__nudge")).toBeVisible({ timeout: 20_000 })
-    const box = (await phrase(page, "le daba igual").boundingBox())!
+    const box = (await phrase(page, "cenar").boundingBox())!
     const x = box.x + box.width / 2
     const y = box.y + box.height / 2
     const cdp = await page.context().newCDPSession(page)
@@ -128,14 +128,14 @@ test.describe("phone", () => {
 
     // Finger down on the phrase: its tooltip shows while it's held.
     await touch("touchStart", [{ x, y }])
-    await expect(tooltip(page, "she didn't care")).toBeVisible()
+    await expect(tooltip(page, "to have dinner")).toBeVisible()
     // Finger lifted: the tooltip goes away (it used to stay stuck open).
     await touch("touchEnd", [])
     // (A closed tooltip fades to opacity 0 before it unmounts.)
-    await expect(tooltip(page, "she didn't care")).toHaveCSS("opacity", "0")
+    await expect(tooltip(page, "to have dinner")).toHaveCSS("opacity", "0")
 
     // A plain tap (which also fires the browser's emulated mouse events) doesn't leave one up.
-    await phrase(page, "le daba igual").tap()
+    await phrase(page, "cenar").tap()
     await page.waitForTimeout(300)
     for (const popup of await page.locator("[data-popup]").all()) await expect(popup).toHaveCSS("opacity", "0")
   })

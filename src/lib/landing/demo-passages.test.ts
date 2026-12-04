@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { DEMO_LEVELS, DEMO_PASSAGES, demoPassage } from "@/lib/landing/demo-passages"
+import { DEMO_LEVELS, DEMO_PASSAGES, demoPassage, phoneExcerpt, type DemoLanguage } from "@/lib/landing/demo-passages"
 
 // Interaction (hover/tap, level and language switches, story button) is covered in the browser
 // by tests/e2e/landing-demo.spec.ts; this checks the stored passages themselves.
@@ -45,5 +45,30 @@ describe("demo passage text", () => {
     expect(join(demoPassage("english", "spanish", "advanced").chunks)).toBe(
       "No matter how much I mull it over, I can't figure out how he got away with it. Had I known, I'd never have gotten myself into this mess.",
     )
+  })
+})
+
+const LANGS: DemoLanguage[] = ["spanish", "french", "english"]
+const text = (p: { chunks: { text: string; after?: string }[] }) =>
+  p.chunks.map((c) => c.text + (c.after ?? " ")).join("")
+
+describe("phoneExcerpt", () => {
+  it("cuts the Spanish intermediate passage to the sentence with the showcase phrase", () => {
+    const p = phoneExcerpt(demoPassage("spanish", "english", "intermediate"))
+    expect(text(p)).toBe(
+      "Ayer mi hermana me dijo que le daba igual dónde cenar, pero cuando llegamos al restaurante puso el grito en el cielo porque estaba cerrado.",
+    )
+    expect(p.chunks[p.initial].text).toBe("puso el grito en el cielo")
+  })
+
+  it("keeps the showcase phrase and shortens every passage", () => {
+    for (const lang of LANGS)
+      for (const { id } of DEMO_LEVELS) {
+        const full = demoPassage(lang, lang === "english" ? "spanish" : "english", id)
+        const cut = phoneExcerpt(full)
+        expect(cut.chunks[cut.initial].text).toBe(full.chunks[full.initial].text)
+        expect(cut.chunks.length).toBeLessThan(full.chunks.length)
+        expect(text(cut)).toMatch(/^\p{Lu}.*[.!?]$/u)
+      }
   })
 })

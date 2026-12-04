@@ -488,3 +488,19 @@ export function demoPassage(language: DemoLanguage, native: NativeLanguage, leve
 export function isDemoLanguage(lang: string): lang is DemoLanguage {
   return lang === "spanish" || lang === "french" || lang === "english"
 }
+
+/**
+ * The phone cut of a passage: just the sentence holding the showcase phrase. A full passage at a
+ * readable size fills a phone screen; one sentence leaves room for bigger type.
+ */
+export function phoneExcerpt(passage: DemoPassage): DemoPassage {
+  const endsSentence = (c: DemoChunk) => /[.!?]/.test(c.after ?? "")
+  let start = passage.initial
+  while (start > 0 && !endsSentence(passage.chunks[start - 1])) start--
+  let end = passage.initial
+  while (end < passage.chunks.length - 1 && !endsSentence(passage.chunks[end])) end++
+  const chunks = passage.chunks.slice(start, end + 1)
+  const last = chunks[chunks.length - 1]
+  chunks[chunks.length - 1] = { ...last, after: (last.after ?? "").trimEnd() }
+  return { chunks, initial: passage.initial - start }
+}
