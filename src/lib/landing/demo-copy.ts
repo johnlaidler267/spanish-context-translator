@@ -14,12 +14,13 @@ export interface DemoCopy {
   /** HTML lang attribute for this copy. */
   lang: string
   languageName: Record<LearningLanguage, string>
-  /** "For Spanish learners" — eyebrow, before the desktop/mobile tails. */
-  eyebrow: (language: LearningLanguage) => string
+  /** "For Spanish learners" — eyebrow, before the desktop/mobile tails. Given every language
+   *  the demo offers when they're all equally the visitor's pick ("Spanish or French"). */
+  eyebrow: (languages: LearningLanguage[]) => string
   eyebrowDesktopTail: string
   eyebrowMobileTail: string
-  /** "Read real Spanish." */
-  readReal: (language: LearningLanguage) => string
+  /** "Read real Spanish." / "Read real Spanish or French." (see eyebrow) */
+  readReal: (languages: LearningLanguage[]) => string
   hoverVerb: string
   tapVerb: string
   /** "to see what it means" (follows the verb), then ", and why" on desktop. */
@@ -38,10 +39,10 @@ export interface DemoCopy {
 const ENGLISH: DemoCopy = {
   lang: "en",
   languageName: { spanish: "Spanish", french: "French", english: "English" },
-  eyebrow: (l) => `For ${ENGLISH.languageName[l]} learners`,
+  eyebrow: (ls) => `For ${ls.map((l) => ENGLISH.languageName[l]).join(" & ")} learners`,
   eyebrowDesktopTail: ", from first sentences to full novels",
   eyebrowMobileTail: ", any level",
-  readReal: (l) => `Read real ${ENGLISH.languageName[l]}.`,
+  readReal: (ls) => `Read real ${ls.map((l) => ENGLISH.languageName[l]).join(" or ")}.`,
   hoverVerb: "Hover any phrase",
   tapVerb: "Tap any phrase",
   seeMeaning: "to see what it means",
@@ -61,10 +62,10 @@ const ENGLISH: DemoCopy = {
 const SPANISH: DemoCopy = {
   lang: "es",
   languageName: { spanish: "español", french: "francés", english: "inglés" },
-  eyebrow: (l) => `Para quienes aprenden ${SPANISH.languageName[l]}`,
+  eyebrow: (ls) => `Para quienes aprenden ${ls.map((l) => SPANISH.languageName[l]).join(" o ")}`,
   eyebrowDesktopTail: ", de las primeras frases a novelas enteras",
   eyebrowMobileTail: ", cualquier nivel",
-  readReal: (l) => `Lee ${SPANISH.languageName[l]} de verdad.`,
+  readReal: (ls) => `Lee ${ls.map((l) => SPANISH.languageName[l]).join(" o ")} de verdad.`,
   hoverVerb: "Pasa el cursor por una frase",
   tapVerb: "Toca cualquier frase",
   seeMeaning: "para ver qué significa",
@@ -84,11 +85,13 @@ const SPANISH: DemoCopy = {
 const FRENCH: DemoCopy = {
   lang: "fr",
   languageName: { spanish: "espagnol", french: "français", english: "anglais" },
-  eyebrow: (l) =>
-    `Pour celles et ceux qui apprennent ${{ english: "l'anglais", spanish: "l'espagnol", french: "le français" }[l]}`,
+  eyebrow: (ls) =>
+    `Pour celles et ceux qui apprennent ${ls
+      .map((l) => ({ english: "l'anglais", spanish: "l'espagnol", french: "le français" })[l])
+      .join(" ou ")}`,
   eyebrowDesktopTail: ", des premières phrases aux romans entiers",
   eyebrowMobileTail: ", tous niveaux",
-  readReal: (l) => `Lisez du vrai ${FRENCH.languageName[l]}.`,
+  readReal: (ls) => `Lisez du vrai ${ls.map((l) => FRENCH.languageName[l]).join(" ou du vrai ")}.`,
   hoverVerb: "Survolez une expression",
   tapVerb: "Touchez une expression",
   seeMeaning: "pour voir ce qu'elle veut dire",
@@ -110,6 +113,19 @@ const COPY: Record<NativeLanguage, DemoCopy> = { english: ENGLISH, spanish: SPAN
 /** The reader's own language is the one their explanations come in. */
 export function demoCopyFor(prefs: LanguageLearningPreferences): DemoCopy {
   return COPY[prefs.native]
+}
+
+/**
+ * The languages the hero headline names: both demo languages when the visitor could equally
+ * want either (an English speaker choosing Spanish or French) -- naming only the selected one
+ * read as "Spanish only" -- otherwise just the selected one (a Spanish speaker's English demo).
+ */
+export function headlineLanguages(
+  options: LanguageLearningPreferences[],
+  selected: LearningLanguage,
+): LearningLanguage[] {
+  const sameNative = options.length > 1 && options.every((o) => o.native === options[0].native)
+  return sameNative ? options.map((o) => o.learning) : [selected]
 }
 
 /**

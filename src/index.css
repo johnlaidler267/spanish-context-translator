@@ -1261,7 +1261,7 @@ article span {
 @media (max-width: 767px) {
   .landing-demo { margin-top: 0.85rem; }
   .landing-free-note--hero { margin-top: 0.55rem; font-size: 0.6875rem; }
-  .landing-demo__card { padding: 1rem 1.1rem 0.9rem; }
+  .landing-demo__card { padding: 0.85rem 1.1rem 0.9rem; }
   .landing-demo__segment { padding: 0 0.6rem; font-size: 0.75rem; min-height: 32px; }
 }
 
@@ -4178,8 +4178,7 @@ article span {
      picker (the passage stays at the default level) and the card's "Tap any phrase" label,
      which repeats the headline, are desktop-only. */
   .landing-eyebrow:has(+ .landing-demo-title) { display: none; }
-  .landing-demo__levels,
-  .landing-demo__hint { display: none; }
-  .landing-demo__controls { justify-content: center; }
+  .landing-demo__levels { display: none; }
+  .landing-demo__controls { margin-bottom: 1rem; }
 }
 

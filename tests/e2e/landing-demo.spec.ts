@@ -26,7 +26,7 @@ test("a first-time visitor can explore the demo without clicking anything first"
   await setupMocks(page, { signedIn: false, discoverItems: [...SAMPLE_DISCOVER_ITEMS, ...GUEST_STORIES] })
   await page.goto("/")
 
-  await expect(page.getByRole("heading", { name: "Read real Spanish." })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole("heading", { name: /^Read real Spanish or French\./ })).toBeVisible({ timeout: 20_000 })
   // One phrase starts with the reader's tooltip open.
   await expect(tooltip(page, "she hit the roof")).toBeVisible()
 
@@ -44,7 +44,7 @@ test("a first-time visitor can explore the demo without clicking anything first"
 test("the short reads under the demo lead with a story at the level just tried", async ({ page }) => {
   await setupMocks(page, { signedIn: false, discoverItems: [...SAMPLE_DISCOVER_ITEMS, ...GUEST_STORIES] })
   await page.goto("/")
-  await expect(page.getByRole("heading", { name: "Read real Spanish." })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole("heading", { name: /^Read real Spanish or French\./ })).toBeVisible({ timeout: 20_000 })
   const firstTitle = page.locator(".continue-reading__row .discover-card__title").first()
   await expect(firstTitle).toHaveText("La tortilla de la abuela") // demo starts at Intermediate
 
@@ -175,13 +175,13 @@ test.describe("phone workspace", () => {
 test("signed in with nothing read yet: still the demo, without the 'No account needed' badge", async ({ page }) => {
   await setupMocks(page, { signedIn: true })
   await page.goto("/")
-  await expect(page.getByRole("heading", { name: "Read real Spanish." })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole("heading", { name: /^Read real Spanish or French\./ })).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText("No account needed")).toHaveCount(0)
 })
 
 test("signed out: the 'No account needed' badge stays", async ({ page }) => {
   await setupMocks(page, { signedIn: false })
   await page.goto("/")
-  await expect(page.getByRole("heading", { name: "Read real Spanish." })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole("heading", { name: /^Read real Spanish or French\./ })).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText("Free · No account needed")).toBeVisible()
 })

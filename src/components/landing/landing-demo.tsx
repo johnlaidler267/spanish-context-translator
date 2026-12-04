@@ -86,42 +86,54 @@ export function LandingDemo({
   }
   const isEmulatedMouse = () => Date.now() - lastTouchAt.current < 1000
 
+  const controls = (
+    <div className="landing-demo__controls">
+      <div className="landing-demo__segmented" role="group" aria-label={copy.languageGroup}>
+        {languageOptions.map((opt) => (
+          <button
+            key={opt.learning}
+            type="button"
+            aria-pressed={language === opt.learning}
+            className="landing-demo__segment"
+            onClick={() => onChangeLanguage(opt)}
+          >
+            {capitalize(copy.languageName[opt.learning])}
+          </button>
+        ))}
+      </div>
+      <div className="landing-demo__segmented landing-demo__levels" role="group" aria-label={copy.levelGroup}>
+        {DEMO_LEVELS.map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            aria-pressed={level === opt.id}
+            className="landing-demo__segment"
+            onClick={() => onChangeLevel(opt.id)}
+          >
+            {copy.levels[opt.id]}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+
   return (
     <section className="landing-demo" aria-label={copy.tryIt} lang={copy.lang}>
-      <div className="landing-demo__controls">
-        <div className="landing-demo__segmented" role="group" aria-label={copy.languageGroup}>
-          {languageOptions.map((opt) => (
-            <button
-              key={opt.learning}
-              type="button"
-              aria-pressed={language === opt.learning}
-              className="landing-demo__segment"
-              onClick={() => onChangeLanguage(opt)}
-            >
-              {capitalize(copy.languageName[opt.learning])}
-            </button>
-          ))}
-        </div>
-        <div className="landing-demo__segmented landing-demo__levels" role="group" aria-label={copy.levelGroup}>
-          {DEMO_LEVELS.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              aria-pressed={level === opt.id}
-              className="landing-demo__segment"
-              onClick={() => onChangeLevel(opt.id)}
-            >
-              {copy.levels[opt.id]}
-            </button>
-          ))}
-        </div>
-      </div>
-
+      {/* On a phone the switches sit in the card's own header, so they don't read as one more
+          pill stacked under the "Free" one. On desktop they stay above the card: there the
+          showcase tooltip opens on its own above a second-line phrase and would cover them. */}
+      {!isPhone && controls}
       <div className="landing-demo__card">
-        <p className="landing-demo__hint">
-          <span className="landing-tagline-verb--hover">{copy.hoverVerb}</span>
-          <span className="landing-tagline-verb--touch">{copy.tapVerb}</span>
-        </p>
+        {/* Desktop only: on a phone the headline right above already says it, and the
+            switches take this spot. */}
+        {isPhone ? (
+          controls
+        ) : (
+          <p className="landing-demo__hint">
+            <span className="landing-tagline-verb--hover">{copy.hoverVerb}</span>
+            <span className="landing-tagline-verb--touch">{copy.tapVerb}</span>
+          </p>
+        )}
         <p
           translate="no"
           className="landing-demo__passage"

@@ -50,7 +50,7 @@ import {
 import { LanguagePickerModal } from "@/components/landing/language-picker-modal"
 import { LandingDemo } from "@/components/landing/landing-demo"
 import { DEFAULT_DEMO_LEVEL, isDemoLanguage, type DemoLanguage, type DemoLevel } from "@/lib/landing/demo-passages"
-import { demoCopyFor, demoLanguageOptions } from "@/lib/landing/demo-copy"
+import { demoCopyFor, demoLanguageOptions, headlineLanguages } from "@/lib/landing/demo-copy"
 import { VoiceInputButton } from "@/components/reading/voice-input-button"
 import { AppErrorModal } from "@/components/app-error-modal"
 import type { ReadingTheme } from "@/components/reading/theme-toggle"
@@ -635,12 +635,12 @@ export function LandingScreen({
           {showDemo ? (
             <>
               <p className="landing-eyebrow" lang={demoCopy.lang}>
-                {demoCopy.eyebrow(demoLanguage)}
+                {demoCopy.eyebrow(headlineLanguages(demoOptions, demoLanguage))}
                 <span className="max-md:hidden">{demoCopy.eyebrowDesktopTail}</span>
                 <span className="md:hidden">{demoCopy.eyebrowMobileTail}</span>
               </p>
               <h1 className="landing-demo-title shrink-0" lang={demoCopy.lang}>
-                {demoCopy.readReal(demoLanguage)}
+                {demoCopy.readReal(headlineLanguages(demoOptions, demoLanguage))}
                 <br />
                 <em>
                   <span className="landing-tagline-verb--hover">{demoCopy.hoverVerb}</span>

@@ -13,7 +13,7 @@ test.setTimeout(45_000)
 test("desktop: short pieces come before books, with an explainer line", async ({ page }) => {
   await setupMocks(page, { signedIn: false })
   await page.goto("/")
-  await expect(page.getByRole("heading", { name: "Read real Spanish." })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole("heading", { name: /^Read real Spanish or French\./ })).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText("Try a short read")).toBeVisible()
   const titles = page.locator(".continue-reading__row .discover-card__title")
   await expect(titles).toHaveText(["Despacito", "El Principito"])
@@ -26,7 +26,7 @@ test.describe("mobile", () => {
   test("shows the demo with the picks row under it, worded for touch", async ({ page }) => {
     await setupMocks(page, { signedIn: false })
     await page.goto("/")
-    await expect(page.getByRole("heading", { name: "Read real Spanish." })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByRole("heading", { name: /^Read real Spanish or French\./ })).toBeVisible({ timeout: 20_000 })
     await expect(page.locator(".landing-demo-title").getByText("Tap any phrase")).toBeVisible()
     await expect(page.locator(".landing-demo-title").getByText("Hover any phrase")).toBeHidden()
     await expect(page.locator(".continue-reading-mobile__row").getByText("Despacito").first()).toBeVisible()
