@@ -4174,5 +4174,12 @@ article span {
   .landing-demo-sub { display: none; }
   .landing-demo-title { font-size: 1.6rem; line-height: 1.12; }
   .landing-eyebrow { margin-bottom: 0.5rem; }
+  /* Phone: keep the hero to the headline, the language switch and one sentence. The level
+     picker (the passage stays at the default level) and the card's "Tap any phrase" label,
+     which repeats the headline, are desktop-only. */
+  .landing-eyebrow:has(+ .landing-demo-title) { display: none; }
+  .landing-demo__levels,
+  .landing-demo__hint { display: none; }
+  .landing-demo__controls { justify-content: center; }
 }
 

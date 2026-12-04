@@ -102,7 +102,7 @@ export function LandingDemo({
             </button>
           ))}
         </div>
-        <div className="landing-demo__segmented" role="group" aria-label={copy.levelGroup}>
+        <div className="landing-demo__segmented landing-demo__levels" role="group" aria-label={copy.levelGroup}>
           {DEMO_LEVELS.map((opt) => (
             <button
               key={opt.id}

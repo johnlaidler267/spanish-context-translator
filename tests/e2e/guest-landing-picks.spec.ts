@@ -27,8 +27,8 @@ test.describe("mobile", () => {
     await setupMocks(page, { signedIn: false })
     await page.goto("/")
     await expect(page.getByRole("heading", { name: "Read real Spanish." })).toBeVisible({ timeout: 20_000 })
-    await expect(page.locator(".landing-demo__hint").getByText("Tap any phrase")).toBeVisible()
-    await expect(page.locator(".landing-demo__hint").getByText("Hover any phrase")).toBeHidden()
+    await expect(page.locator(".landing-demo-title").getByText("Tap any phrase")).toBeVisible()
+    await expect(page.locator(".landing-demo-title").getByText("Hover any phrase")).toBeHidden()
     await expect(page.locator(".continue-reading-mobile__row").getByText("Despacito").first()).toBeVisible()
   })
 })
@@ -67,6 +67,16 @@ test.describe("phone, slow catalog", () => {
     await expect(pending).toBeAttached({ timeout: 20_000 })
     await expect(pending).toBeHidden() // reserved, but not drawn
     await expect(page.locator(".discover-card--skeleton")).toHaveCount(0)
+    // Let the hero's entrance animations settle first (the infinite showcase pulse never
+    // finishes, so skip it): measured mid-entrance, the placeholder sat up to ~3px lower.
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+          .map((a) => a.finished),
+      ),
+    )
     const reserved = await pending.evaluate((el) => el.getBoundingClientRect().toJSON())
 
     const row = page.locator(".landing-guest-picks-mobile:not(.landing-guest-picks--pending)")
