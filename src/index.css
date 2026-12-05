@@ -1233,8 +1233,13 @@ article span {
 .landing-guest-pick-line { display: none; }
 @media (max-width: 767px) and (max-height: 720px) {
   .landing-guest-picks-mobile { display: none; }
+  .landing-guest-pick-line { display: block; }
+}
+/* Same collapse, switched on by measurement when the demo card doesn't fit (landing-screen.tsx). */
+@media (max-width: 767px) {
+  .landing-column--compact-picks .landing-guest-picks-mobile { display: none; }
+  .landing-column--compact-picks .landing-guest-pick-line { display: block; }
   .landing-guest-pick-line {
-    display: block;
     width: fit-content;
     max-width: 100%;
     margin: 0 auto 0.15rem;

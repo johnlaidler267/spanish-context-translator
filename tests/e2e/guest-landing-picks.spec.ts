@@ -112,3 +112,29 @@ test("English learner with nothing read yet: English picks, never the Spanish sa
   await expect(page.locator(".continue-reading__row .discover-card__title")).toHaveText(["The Little Prince"])
   await expect(page.getByText("Try this sample")).toHaveCount(0)
 })
+
+// Instagram's in-app browser on an iPhone leaves the page ~750px: the full picks row plus the
+// demo didn't fit, and the demo card's last line was cut off by the hero's clipped box.
+test.describe("phone in an in-app browser (~750px tall)", () => {
+  test.use({ viewport: { width: 390, height: 750 }, isMobile: true, hasTouch: true })
+
+  const heroClip = (page: import("@playwright/test").Page) =>
+    page.locator(".hero-mark").evaluate((el) => el.scrollHeight - el.clientHeight)
+
+  test("the demo card is never clipped: the picks row collapses to its one-line link", async ({ page }) => {
+    await setupMocks(page, { signedIn: false })
+    await page.goto("/")
+    await expect(page.locator(".landing-guest-pick-line")).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator(".landing-guest-picks-mobile")).toBeHidden()
+    expect(await heroClip(page)).toBeLessThanOrEqual(1)
+  })
+
+  test("a catalog that never answers doesn't leave a blank gap or clip the card", async ({ page }) => {
+    await setupMocks(page, { signedIn: false })
+    await page.route("**/rest/v1/discover_items*", () => {})
+    await page.goto("/")
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator(".landing-guest-picks--pending")).toHaveCount(0, { timeout: 10_000 })
+    expect(await heroClip(page)).toBeLessThanOrEqual(1)
+  })
+})
