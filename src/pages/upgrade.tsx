@@ -261,47 +261,48 @@ function formatDate(iso: string | null): string {
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
 }
 
-/** Free plan rows — feature + limit hint (numbers from `getTier("free")` at render). */
+/**
+ * Free plan rows -- what a reader gets, then the limit in plain words (numbers from
+ * `getTier("free")` at render). Written for someone deciding whether to pay, so it leads with
+ * reading, not "submissions" or character counts.
+ */
 function getFreeTierIncludeRows(): { feature: string; limitHint: string }[] {
   const lim = getTier("free").limits
   const day = lim.textsPerDay
   const chars = lim.charsPerSubmission
-  const dayLabel =
-    day != null ? `${day} submission${day === 1 ? "" : "s"} per day` : "Daily submission cap"
-  const charsLabel =
-    chars != null
-      ? `Up to ${chars.toLocaleString()} characters per submission`
-      : "Character limit per submission"
+  const pages = lim.freeReadingPagesPerBook
   return [
     {
-      feature: "Article mode — hover any word to understand it",
-      limitHint: charsLabel,
+      feature: "Hover or tap any phrase to see what it means in context",
+      limitHint: "Works on everything you read here",
     },
     {
-      feature: "Read mode — sentence by sentence, at your pace",
+      feature: "Paste in your own text",
       limitHint:
-        chars != null
-          ? `Same ${chars.toLocaleString()}-character cap each time`
-          : "Same per-submission length cap",
+        day != null && chars != null
+          ? `${day} a day, about a paragraph each (${chars.toLocaleString()} characters)`
+          : "A few short pastes a day",
     },
     {
-      feature: "Voice transcription",
-      limitHint:
-        day != null ? `${dayLabel} (all modes combined)` : "Shared daily submission quota",
+      feature: "Books and stories from Discover or your own EPUBs",
+      limitHint: pages != null ? `The first ${pages} pages of each book` : "Limited pages per book",
     },
     {
-      feature: "Sample texts to get started",
-      limitHint:
-        day != null ? `Uses your ${dayLabel}` : "Subject to plan submission limits",
+      feature: "Read mode, voice input and saved words",
+      limitHint: "Included",
     },
   ]
 }
 
+/** What Pro adds over Free, in a reader's terms. Fair use is spelled out in the footnote. */
 const PRO_TIER_PLUS: string[] = [
-  "Unlimited submissions",
-  `Generous fair use: up to ${PRO_FAIR_USE_CHARS_PER_MONTH.toLocaleString()} characters per billing period and ${PRO_FAIR_USE_CHARS_PER_DAY.toLocaleString()} per UTC day`,
-  "No fixed cap per paste — paste full articles within fair use",
+  "Read whole books, not just the first pages",
+  "Paste as much as you want each day",
+  "Paste full articles and chapters, not just a paragraph",
 ]
+
+/** Footnote under the cards: the real Pro caps, so "as much as you want" stays honest. */
+const PRO_FAIR_USE_NOTE = `Pro has a fair-use limit of ${PRO_FAIR_USE_CHARS_PER_DAY.toLocaleString()} characters a day (roughly a few hundred pages) and ${PRO_FAIR_USE_CHARS_PER_MONTH.toLocaleString()} a month, far more than a reader normally gets through.`
 
 function tierBullets(tier: TierConfig): string[] {
   const { limits, features } = tier
@@ -1260,6 +1261,7 @@ export default function UpgradePage() {
           <p className="mt-10 text-center text-xs text-muted-foreground font-sans">
             Payments processed securely by Stripe. You can cancel or change plans at any time.
           </p>
+          <p className="mt-2 text-center text-xs text-muted-foreground font-sans">{PRO_FAIR_USE_NOTE}</p>
         </div>
 
         <SiteFooter

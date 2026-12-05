@@ -222,7 +222,7 @@ export const TIERS: Record<TierId, TierConfig> = {
     name: "Pro",
     tagline: "",
     description:
-      "Unlimited submissions with generous fair-use character limits — monthly or annual billing.",
+      "Read whole books and paste as much as you want, within generous fair use. Monthly or annual billing.",
     suggestedUseCase: "Anyone reading in another language regularly: learners, translators, and power users.",
     pricing: {
       monthly: { amountCents: 700,  stripePriceId: STRIPE_PRICE.proMonthly },
