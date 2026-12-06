@@ -199,14 +199,16 @@ export function detailsErrorMessage(err: unknown): string {
       return "Too many lookups right now. Wait a moment and tap the word again."
     }
     if (err.status === 401) return "Your session expired. Refresh the page and try again."
-    return `Couldn't load details (${err.message}). Try again in a moment.`
+    return "Couldn't load details. Try again in a moment."
   }
   if (err instanceof TypeError) {
     // fetch() itself rejected: offline, DNS, or the server refused the browser's origin (CORS).
     return "Couldn't reach the details service. Check your connection and try again."
   }
-  const msg = err instanceof Error && err.message ? err.message : "unknown error"
-  return `Couldn't load details (${msg}).`
+  if (err instanceof Error && /no session/i.test(err.message)) {
+    return "Your session expired. Refresh the page and try again."
+  }
+  return "Couldn't load details. Try again in a moment."
 }
 
 // ─── Cache ────────────────────────────────────────────────────────────────────

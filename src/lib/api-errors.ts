@@ -46,3 +46,39 @@ export function isRetryableTranslationFailure(message: string): boolean {
   if (m.includes("temporarily unavailable")) return true
   return false
 }
+
+export const OFFLINE_MESSAGE = "Can't reach LexaLens. Check your connection and try again."
+export const SESSION_EXPIRED_MESSAGE = "Your session expired. Refresh the page and try again."
+export const TRANSLATOR_SNAG_MESSAGE = "The translator hit a snag. Try again in a moment."
+
+/**
+ * What a reader sees when translating a page fails. The raw message is whatever the edge
+ * function, the model or fetch() said ("upstream", "Failed to fetch", "No JSON array found…"),
+ * which means nothing to a reader, so only usage-limit text (already written for people) is
+ * shown as is. Log the raw message separately if it's needed for debugging.
+ */
+export function friendlyTranslationError(raw: string, online: boolean = typeof navigator === "undefined" || navigator.onLine !== false): string {
+  const m = raw.trim().toLowerCase()
+  if (isRateLimitApiMessage(raw) || m.includes("daily usage limit")) return raw.trim()
+  if (
+    !online ||
+    m.includes("failed to fetch") ||
+    m.includes("load failed") ||
+    m.includes("networkerror") ||
+    m.includes("network request failed") ||
+    m.includes("internet") ||
+    m.includes("timeout") ||
+    m.includes("timed out")
+  ) {
+    return OFFLINE_MESSAGE
+  }
+  if (
+    m.includes("http 401") ||
+    m.includes("not authenticated") ||
+    m.includes("jwt") ||
+    m.includes("session expired")
+  ) {
+    return SESSION_EXPIRED_MESSAGE
+  }
+  return TRANSLATOR_SNAG_MESSAGE
+}

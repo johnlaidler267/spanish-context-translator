@@ -90,7 +90,7 @@ import { getEffectiveDisplayName } from "@/lib/storage/display-name-storage"
 import { Button } from "@/components/ui/button"
 import { AppErrorModal } from "@/components/app-error-modal"
 import { RateLimitModal } from "@/components/subscription/rate-limit-modal"
-import { isRateLimitApiMessage } from "@/lib/api-errors"
+import { friendlyTranslationError, isRateLimitApiMessage } from "@/lib/api-errors"
 import { useAuth } from "@/contexts/auth-context"
 import { useArticlePageSplitLimits } from "@/hooks/use-article-page-split-limits"
 import { useMediaQuery } from "@/hooks/use-media-query"
@@ -1154,7 +1154,8 @@ export default function App() {
         if (isRateLimitApiMessage(msg)) {
           setRateLimitMessage(msg)
         } else {
-          setError(msg)
+          console.error("[open reading]", e)
+          setError(friendlyTranslationError(msg))
         }
         setAppState("landing")
       }
@@ -1732,7 +1733,7 @@ export default function App() {
     }
     const articleErrRaw = cache.getError(articlePageIndex)
     const articleErr =
-      articleErrRaw && !isRateLimitApiMessage(articleErrRaw) ? articleErrRaw : null
+      articleErrRaw && !isRateLimitApiMessage(articleErrRaw) ? friendlyTranslationError(articleErrRaw) : null
     const articleLoading =
       cache.isLoading(articlePageIndex) && articleItems == null && articleErrRaw == null
 

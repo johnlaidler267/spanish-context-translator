@@ -14,15 +14,15 @@ describe("detailsErrorMessage", () => {
     expect(detailsErrorMessage(new DetailsRequestError("Unauthorized", 401))).toMatch(/session expired/)
   })
 
-  it("shows the server's reason for other failures", () => {
+  it("keeps the server's raw reason out of other failures", () => {
     expect(detailsErrorMessage(new DetailsRequestError("Service misconfigured", 500))).toBe(
-      "Couldn't load details (Service misconfigured). Try again in a moment.",
+      "Couldn't load details. Try again in a moment.",
     )
   })
 
   it("only mentions the connection when the request never got a response", () => {
     expect(detailsErrorMessage(new TypeError("Failed to fetch"))).toMatch(/Check your connection/)
-    expect(detailsErrorMessage(new Error("No session"))).toBe("Couldn't load details (No session).")
+    expect(detailsErrorMessage(new Error("No session"))).toMatch(/session expired/)
   })
 })
 
