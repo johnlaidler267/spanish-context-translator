@@ -4278,4 +4278,13 @@ article span {
   .landing-demo__levels { display: none; }
   .landing-demo__controls { margin-bottom: 1rem; }
 }
+/* Short phone browsers (in-app browsers on smaller iPhones, SE-size phones): tighten the hero's
+   type so headline, whole demo sentence, short read and composer fit without scrolling. */
+@media (max-width: 767px) and (max-height: 720px) {
+  .landing-demo-title { font-size: 1.45rem; line-height: 1.1; }
+  .landing-free-note--hero { margin-top: 0.4rem; }
+  .landing-demo { margin-top: 0.6rem; }
+  .landing-demo__controls { margin-bottom: 0.6rem; }
+  .landing-demo__passage { font-size: 1.3rem; line-height: 1.55; }
+}
 

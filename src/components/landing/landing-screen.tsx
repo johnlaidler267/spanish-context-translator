@@ -559,7 +559,7 @@ export function LandingScreen({
           }}
         />
       <div
-        className={`landing-column w-full max-w-[800px] flex flex-col flex-1 min-h-0 max-md:flex-1 max-md:min-h-0 max-md:overflow-hidden max-md:overflow-x-hidden md:flex-none md:justify-start md:my-auto gap-4 md:gap-5 max-md:pt-[max(7.5rem,calc(env(safe-area-inset-top,0px)+5.75rem))] md:pt-0`}
+        className={`landing-column w-full max-w-[800px] flex flex-col flex-1 min-h-0 max-md:flex-1 max-md:min-h-0 max-md:overflow-hidden max-md:overflow-x-hidden md:flex-none md:justify-start md:my-auto gap-4 md:gap-5 ${showDemo ? "max-md:pt-[max(5.75rem,calc(env(safe-area-inset-top,0px)+4.5rem))]" : "max-md:pt-[max(7.5rem,calc(env(safe-area-inset-top,0px)+5.75rem))]"} md:pt-0`}
         style={{ position: "relative", zIndex: 2 }}
       >
         {/* Hero — mobile: fills space above composer; desktop: top. On mobile the art + greeting
@@ -568,7 +568,7 @@ export function LandingScreen({
             the Continue Reading cards it introduces. mt-auto rather than justify-end because an
             auto margin collapses to 0 when the hero overflows on a short phone, where
             justify-end would push the top of the art out of reach of its own scroll. */}
-        <div className={`hero-mark hero-mark--literary text-center relative order-1 flex flex-col ${splitSlack ? "max-md:flex-[1_1_auto] md:flex-1" : "flex-1"} justify-center max-md:justify-start items-center min-h-0 max-md:overflow-y-auto md:flex-none md:overflow-visible md:block pt-2 md:pt-0 pb-[clamp(0.75rem,5dvh,2.5rem)] md:pb-6`}>
+        <div className={`hero-mark hero-mark--literary text-center relative order-1 flex flex-col ${splitSlack ? "max-md:flex-[1_1_auto] md:flex-1" : "flex-1"} justify-center max-md:justify-start items-center min-h-0 max-md:overflow-y-auto md:flex-none md:overflow-visible md:block pt-2 md:pt-0 ${showDemo ? "pb-2" : "pb-[clamp(0.75rem,5dvh,2.5rem)]"} md:pb-6`}>
           {!showDemo && (
           <img
             src="/landing-hero-books.webp"
