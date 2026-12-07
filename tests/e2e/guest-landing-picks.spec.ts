@@ -23,13 +23,14 @@ test("desktop: short pieces come before books, with an explainer line", async ({
 test.describe("mobile", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
-  test("shows the demo with the picks row under it, worded for touch", async ({ page }) => {
+  test("shows the demo with a one-tap short read under it, worded for touch", async ({ page }) => {
     await setupMocks(page, { signedIn: false })
     await page.goto("/")
     await expect(page.getByRole("heading", { name: /^Read real Spanish or French\./ })).toBeVisible({ timeout: 20_000 })
     await expect(page.locator(".landing-demo-title").getByText("Tap any phrase")).toBeVisible()
     await expect(page.locator(".landing-demo-title").getByText("Hover any phrase")).toBeHidden()
-    await expect(page.locator(".continue-reading-mobile__row").getByText("Despacito").first()).toBeVisible()
+    await expect(page.locator(".landing-guest-pick-line")).toContainText("Despacito")
+    await expect(page.locator(".continue-reading-mobile__row")).toHaveCount(0)
   })
 })
 
@@ -56,37 +57,16 @@ test("slow catalog: the sample doesn't flash in before the picks arrive", async 
 test.describe("phone, slow catalog", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
-  test("no grey skeletons while the picks load, and nothing moves when they arrive", async ({ page }) => {
+  test("no grey skeletons while the picks load, then the short-read button appears", async ({ page }) => {
     await setupMocks(page, { signedIn: false })
     await page.route("**/rest/v1/discover_items*", async (route) => {
       await new Promise((r) => setTimeout(r, 2500))
       await route.fallback()
     })
     await page.goto("/")
-    const pending = page.locator(".landing-guest-picks--pending")
-    await expect(pending).toBeAttached({ timeout: 20_000 })
-    await expect(pending).toBeHidden() // reserved, but not drawn
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 20_000 })
     await expect(page.locator(".discover-card--skeleton")).toHaveCount(0)
-    // Let the hero's entrance animations settle first (the infinite showcase pulse never
-    // finishes, so skip it): measured mid-entrance, the placeholder sat up to ~3px lower.
-    await page.evaluate(() =>
-      Promise.all(
-        document
-          .getAnimations()
-          .filter((a) => a.effect?.getTiming().iterations !== Infinity)
-          .map((a) => a.finished),
-      ),
-    )
-    const reserved = await pending.evaluate((el) => el.getBoundingClientRect().toJSON())
-
-    const row = page.locator(".landing-guest-picks-mobile:not(.landing-guest-picks--pending)")
-    await expect(row.getByText("Despacito").first()).toBeVisible({ timeout: 20_000 })
-    // Measure after the fade-in, whose 4px rise would otherwise skew the position.
-    await row.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
-    const loaded = await row.evaluate((el) => el.getBoundingClientRect().toJSON())
-    // Within a couple of sub-pixel px (the placeholder used to be 28px short of the real row).
-    expect(Math.abs(loaded.top - reserved.top)).toBeLessThanOrEqual(2)
-    expect(Math.abs(loaded.height - reserved.height)).toBeLessThanOrEqual(2)
+    await expect(page.locator(".landing-guest-pick-line")).toContainText("Despacito", { timeout: 20_000 })
   })
 })
 
@@ -121,11 +101,10 @@ test.describe("phone in an in-app browser (~750px tall)", () => {
   const heroClip = (page: import("@playwright/test").Page) =>
     page.locator(".hero-mark").evaluate((el) => el.scrollHeight - el.clientHeight)
 
-  test("the demo card is never clipped: the picks row collapses to its one-line link", async ({ page }) => {
+  test("the demo card is never clipped, and the short read is one tap below it", async ({ page }) => {
     await setupMocks(page, { signedIn: false })
     await page.goto("/")
     await expect(page.locator(".landing-guest-pick-line")).toBeVisible({ timeout: 20_000 })
-    await expect(page.locator(".landing-guest-picks-mobile")).toBeHidden()
     expect(await heroClip(page)).toBeLessThanOrEqual(1)
   })
 
@@ -134,7 +113,7 @@ test.describe("phone in an in-app browser (~750px tall)", () => {
     await page.route("**/rest/v1/discover_items*", () => {})
     await page.goto("/")
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 20_000 })
-    await expect(page.locator(".landing-guest-picks--pending")).toHaveCount(0, { timeout: 10_000 })
+    await page.waitForTimeout(1500)
     expect(await heroClip(page)).toBeLessThanOrEqual(1)
   })
 })

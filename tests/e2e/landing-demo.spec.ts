@@ -92,16 +92,15 @@ test("a returning reader gets their workspace, not the demo", async ({ page }) =
 test.describe("phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
-  test("short phone: the demo keeps the room, the picks row becomes one line", async ({ page }) => {
+  test("short phone: the demo keeps the room, the picks are one button", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 })
     await setupMocks(page, { signedIn: false })
     await page.goto("/")
     await expect(page.locator(".landing-demo__nudge")).toBeVisible({ timeout: 20_000 })
-    await expect(page.locator(".landing-guest-picks-mobile")).toBeHidden()
     // ...but there's still one tap into a story.
     const line = page.locator(".landing-guest-pick-line")
     await expect(line).toBeVisible()
-    await expect(line).toContainText("Try a short read:")
+    await expect(line).toContainText("Try a short read")
   })
 
   test("no tooltip opens on its own; the showcase phrase pulses until the first tap", async ({ page }) => {

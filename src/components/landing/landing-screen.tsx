@@ -11,6 +11,7 @@ import {
   type SetStateAction,
 } from "react"
 import { Link } from "react-router-dom"
+import { ArrowRight, BookOpen, Music } from "lucide-react"
 import { useLandingShellNewChat } from "@/components/landing/landing-shell-layout"
 import { useVirtualKeyboardLayoutFix } from "@/hooks/use-virtual-keyboard-layout-fix"
 import { beginRouteTransition, cancelRouteTransition } from "@/lib/route-transition-shell"
@@ -122,24 +123,6 @@ const PLACEHOLDERS = [
   "Try something from the news…",
   "Paste a conversation…",
 ]
-
-/** Stand-in for a guest pick while the catalog loads: rendered invisibly to reserve the row. */
-/** How long a phone holds the (invisible) picks row open for a slow catalog before giving the room back. */
-const PICKS_PLACEHOLDER_MS = 4000
-
-const PICK_PLACEHOLDER: ContentItem = {
-  id: "guest-pick-placeholder",
-  title: "\u00a0",
-  author: "\u00a0",
-  type: "book",
-  difficulty: "beginner",
-  wordCount: 0,
-  language: "Spanish",
-  coverImage: "",
-  tags: [],
-  preview: "",
-  estimatedTime: "",
-}
 
 export function LandingScreen({
   draftText: text,
@@ -449,16 +432,6 @@ export function LandingScreen({
   const showDesktopPicks = guestPicks.length > 0
   const desktopPicksPending = !showDesktopPicks && !featuredSettled
   const showGuestPicks = isGuest && showDesktopPicks
-  // The phone placeholder below is invisible, so if the catalog is slow (a cold start in an
-  // in-app browser) it read as a big blank gap under the demo. Hold the spot only briefly; the
-  // row still fades in whenever the picks do arrive.
-  const [picksWaitOver, setPicksWaitOver] = useState(false)
-  useEffect(() => {
-    if (featuredSettled) return
-    const t = window.setTimeout(() => setPicksWaitOver(true), PICKS_PLACEHOLDER_MS)
-    return () => window.clearTimeout(t)
-  }, [featuredSettled])
-  const guestPicksPending = isGuest && desktopPicksPending && !picksWaitOver
 
   // Continue Reading: one data fetch, two placements in the tree below (mobileRow lands above
   // the filigree divider, which separates it from the composer form; desktopRow replaces the sample-excerpt fallback
@@ -486,52 +459,27 @@ export function LandingScreen({
       // The sample paragraph is Spanish; it's no help to someone learning another language.
       sampleFallback
     ),
-    mobileFallback: guestPicksPending ? (
-      // Holds the row's exact place (label included) so nothing moves when the picks arrive, but
-      // shows nothing: on a first visit grey skeletons under the demo read as "still loading"
-      // and pull the eye off it. The picks fade in (index.css). Same small-phone rule as the
-      // real row, which collapses to one line there.
-      <div
-        className="continue-reading-mobile landing-guest-picks-mobile landing-guest-picks--pending w-full order-1"
-        aria-busy="true"
+    // Phones get one inviting "next step" button rather than a row of cards: the demo card is
+    // what sells the page, and in short browsers (Instagram's in-app one, SE-size phones) a row
+    // of cards cut it off. The first pick is a guest-readable story at the demo's level.
+    mobileFallback: showGuestPicks ? (
+      <button
+        type="button"
+        className="landing-guest-pick-line order-1"
+        onClick={() => onContinueReading(guestPicks[0])}
       >
-        <p className="sample-excerpt-label text-center landing-picks-label--mobile" aria-hidden="true">
-          {guestPicksLabel}
-        </p>
-        <div className="continue-reading-mobile__row" aria-hidden="true" inert>
-          {/* Real cards (invisible, inert) so the reserved height matches the loaded row exactly. */}
-          {Array.from({ length: MAX_MOBILE_CONTINUE_READING_ITEMS }, (_, i) => (
-            <ContentCard key={`guest-placeholder-${i}`} content={PICK_PLACEHOLDER} onClick={() => {}} />
-          ))}
-        </div>
-      </div>
-    ) : showGuestPicks ? (
-      <>
-        <div className="continue-reading-mobile landing-guest-picks-mobile w-full order-1">
-          <p className="sample-excerpt-label text-center landing-picks-label--mobile">{guestPicksLabel}</p>
-          <div className="continue-reading-mobile__row">
-            {guestPicks.slice(0, MAX_MOBILE_CONTINUE_READING_ITEMS).map((item) => (
-              <ContentCard
-                key={`mobile-featured-${item.id}`}
-                content={item}
-                onClick={() => onContinueReading(item)}
-                eagerCover
-              />
-            ))}
-          </div>
-        </div>
-        {/* Short phones hide the row above to leave the demo room; keep a one-tap way into a
-            story anyway -- the first pick is a guest-readable story at the demo's level. */}
-        <button
-          type="button"
-          className="landing-guest-pick-line order-1"
-          onClick={() => onContinueReading(guestPicks[0])}
-        >
-          <span className="landing-guest-pick-line__label">Try a short read:</span>{" "}
+        <span className="landing-guest-pick-line__icon" aria-hidden="true">
+          {guestPicks[0].type === "song" ? <Music size={18} strokeWidth={1.75} /> : <BookOpen size={18} strokeWidth={1.75} />}
+        </span>
+        <span className="landing-guest-pick-line__text">
+          <span className="landing-guest-pick-line__label">{guestPicksLabel}</span>
           <span className="landing-guest-pick-line__title">{guestPicks[0].title}</span>
-          <span aria-hidden="true"> →</span>
-        </button>
-      </>
+          {guestPicks[0].author && <span className="landing-guest-pick-line__meta">{guestPicks[0].author}</span>}
+        </span>
+        <span className="landing-guest-pick-line__go" aria-hidden="true">
+          <ArrowRight size={18} strokeWidth={2} />
+        </span>
+      </button>
     ) : null,
   })
 
@@ -550,27 +498,6 @@ export function LandingScreen({
   // half above the art, half between the cards and the composer, which keeps the group centered.
   const splitSlack = !showDemo && mobileRow != null
 
-  // First-visit demo on a phone: the hero is a clipped box above the composer, so whenever the
-  // demo doesn't fit in it, the card's last line was cut off (Instagram's in-app browser is
-  // ~750px tall: its own bars eat the rest). The demo is the point of the page, so the picks
-  // row is what gives way: it collapses to its one-line link (the same one short phones get by
-  // media query), measured rather than guessed from a viewport height, since the browser's own
-  // chrome and text size decide what fits. Latched: un-collapsing would just re-clip the card.
-  const heroRef = useRef<HTMLDivElement>(null)
-  const [compactPicks, setCompactPicks] = useState(false)
-  useLayoutEffect(() => {
-    const hero = heroRef.current
-    if (!showDemo || compactPicks || !hero || typeof ResizeObserver === "undefined") return
-    const check = () => {
-      if (hero.scrollHeight > hero.clientHeight + 1) setCompactPicks(true)
-    }
-    check()
-    const ro = new ResizeObserver(check)
-    ro.observe(hero)
-    const demo = hero.querySelector(".landing-demo")
-    if (demo) ro.observe(demo)
-    return () => ro.disconnect()
-  }, [showDemo, compactPicks])
 
   // One line until the reader clicks in, pastes, or fills it (Random/Learn/voice).
   const composerSlim = !text && !focused
@@ -632,7 +559,7 @@ export function LandingScreen({
           }}
         />
       <div
-        className={`landing-column${compactPicks ? " landing-column--compact-picks" : ""} w-full max-w-[800px] flex flex-col flex-1 min-h-0 max-md:flex-1 max-md:min-h-0 max-md:overflow-hidden max-md:overflow-x-hidden md:flex-none md:justify-start md:my-auto gap-4 md:gap-5 max-md:pt-[max(7.5rem,calc(env(safe-area-inset-top,0px)+5.75rem))] md:pt-0`}
+        className={`landing-column w-full max-w-[800px] flex flex-col flex-1 min-h-0 max-md:flex-1 max-md:min-h-0 max-md:overflow-hidden max-md:overflow-x-hidden md:flex-none md:justify-start md:my-auto gap-4 md:gap-5 max-md:pt-[max(7.5rem,calc(env(safe-area-inset-top,0px)+5.75rem))] md:pt-0`}
         style={{ position: "relative", zIndex: 2 }}
       >
         {/* Hero — mobile: fills space above composer; desktop: top. On mobile the art + greeting
@@ -641,7 +568,7 @@ export function LandingScreen({
             the Continue Reading cards it introduces. mt-auto rather than justify-end because an
             auto margin collapses to 0 when the hero overflows on a short phone, where
             justify-end would push the top of the art out of reach of its own scroll. */}
-        <div ref={heroRef} className={`hero-mark hero-mark--literary text-center relative order-1 flex flex-col ${splitSlack ? "max-md:flex-[1_1_auto] md:flex-1" : "flex-1"} justify-center max-md:justify-start items-center min-h-0 max-md:overflow-y-auto md:flex-none md:overflow-visible md:block pt-2 md:pt-0 pb-[clamp(0.75rem,5dvh,2.5rem)] md:pb-6`}>
+        <div className={`hero-mark hero-mark--literary text-center relative order-1 flex flex-col ${splitSlack ? "max-md:flex-[1_1_auto] md:flex-1" : "flex-1"} justify-center max-md:justify-start items-center min-h-0 max-md:overflow-y-auto md:flex-none md:overflow-visible md:block pt-2 md:pt-0 pb-[clamp(0.75rem,5dvh,2.5rem)] md:pb-6`}>
           {!showDemo && (
           <img
             src="/landing-hero-books.webp"
