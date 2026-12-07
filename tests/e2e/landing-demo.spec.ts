@@ -130,14 +130,12 @@ test.describe("phone", () => {
     await expect(page.locator(".landing-demo__hand--on")).toHaveCount(0)
   })
 
-  test("reduced motion: no hand, and no tooltip opens on its own", async ({ page }) => {
+  test("reduced motion: the hand still plays", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" })
     await setupMocks(page, { signedIn: false })
     await page.goto("/")
-    await expect(page.locator(".landing-demo__nudge")).toBeVisible({ timeout: 20_000 })
-    await page.waitForTimeout(2500)
-    await expect(page.locator(".landing-demo__hand--on")).toHaveCount(0)
-    for (const popup of await page.locator("[data-popup]").all()) await expect(popup).toHaveCSS("opacity", "0")
+    await expect(page.locator(".landing-demo__hand--on")).toBeVisible({ timeout: 20_000 })
+    await expect(tooltip(page, "she hit the roof")).toBeVisible({ timeout: 6_000 })
   })
 
   test("touching a phrase shows its tooltip, and lifting the finger hides it", async ({ page }) => {

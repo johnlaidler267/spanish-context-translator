@@ -61,9 +61,7 @@ export function LandingDemo({
   const [ghostOn, setGhostOn] = useState(false)
   // ...or is about to: until it starts (or is skipped) the desktop showcase tooltip stays shut,
   // so it doesn't open on one phrase and then jump to the walkthrough's first one.
-  const [ghostPending, setGhostPending] = useState(
-    () => typeof window !== "undefined" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
-  )
+  const [ghostPending, setGhostPending] = useState(true)
   const showcasePending = touchedKey !== passageKey
   const active = hovered ?? (showcasePending && !isCoarsePointer && !ghostOn && !ghostPending ? passage.initial : null)
   const nudged = showcasePending && isCoarsePointer ? passage.initial : null
@@ -108,7 +106,9 @@ export function LandingDemo({
   const ghostTarget = passage.initial
   useEffect(() => {
     if (ghostStopped.current) return
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
+    // Plays even with the OS "reduce motion" setting on (Johnny's call, 2026-12-07): it's one
+    // slow glide that teaches the page's only gesture, and many visitors have that setting on
+    // without knowing it, which hid the walkthrough from them entirely.
     let raf = 0
     const start = window.setTimeout(() => {
       const root = passageRef.current
