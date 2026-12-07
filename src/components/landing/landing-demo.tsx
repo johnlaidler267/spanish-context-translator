@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
-import { Pointer } from "lucide-react"
+import { MousePointer2, Pointer } from "lucide-react"
 import { TextChunk } from "@/components/reading/text-chunk"
 import { DEMO_LEVELS, demoPassage, phoneExcerpt, type DemoLanguage, type DemoLevel } from "@/lib/landing/demo-passages"
 import type { DemoCopy } from "@/lib/landing/demo-copy"
@@ -57,8 +57,15 @@ export function LandingDemo({
   const [hovered, setHovered] = useState<number | null>(null)
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
   const isCoarsePointer = useCoarsePointer()
+  // The walkthrough below is playing (it drives `hovered` itself meanwhile).
+  const [ghostOn, setGhostOn] = useState(false)
+  // ...or is about to: until it starts (or is skipped) the desktop showcase tooltip stays shut,
+  // so it doesn't open on one phrase and then jump to the walkthrough's first one.
+  const [ghostPending, setGhostPending] = useState(
+    () => typeof window !== "undefined" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
+  )
   const showcasePending = touchedKey !== passageKey
-  const active = hovered ?? (showcasePending && !isCoarsePointer ? passage.initial : null)
+  const active = hovered ?? (showcasePending && !isCoarsePointer && !ghostOn && !ghostPending ? passage.initial : null)
   const nudged = showcasePending && isCoarsePointer ? passage.initial : null
 
   // Pointer tracking lives here, on the passage, the way the reader does it (read-mode.tsx):
@@ -80,10 +87,11 @@ export function LandingDemo({
     setPointer(null)
   }
 
-  // Phone walkthrough: a moment after the page settles, a hand slides across the two phrases
-  // before the showcase one and onto it, opening each tooltip on the way -- so a visitor from a
-  // reel sees "slide your finger here" happen instead of reading it. Plays once, and the
-  // visitor's own touch stops it at once.
+  // Walkthrough: a moment after the page settles, a hand (a mouse cursor on desktop) slides
+  // across the two phrases before the showcase one and onto it, opening each tooltip on the
+  // way -- so a visitor sees the gesture happen instead of reading about it. Plays once, and the
+  // visitor's own touch or mouse over the passage stops it at once. On desktop the showcase
+  // tooltip it ends on stays open afterwards, as it did before.
   const passageRef = useRef<HTMLParagraphElement>(null)
   const handRef = useRef<HTMLSpanElement>(null)
   const ghostStopped = useRef(false)
@@ -91,28 +99,28 @@ export function LandingDemo({
   useEffect(() => {
     passageKeyRef.current = passageKey
   }, [passageKey])
-  const [ghostOn, setGhostOn] = useState(false)
   const stopGhost = () => {
     ghostStopped.current = true
     setGhostOn(false)
+    setGhostPending(false)
   }
   const ghostChunks = passage.chunks.length
   const ghostTarget = passage.initial
   useEffect(() => {
-    if (!isPhone || !isCoarsePointer || ghostStopped.current) return
+    if (ghostStopped.current) return
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
     let raf = 0
     const start = window.setTimeout(() => {
       const root = passageRef.current
       const hand = handRef.current
-      if (!root || !hand || ghostStopped.current) return
+      if (!root || !hand || ghostStopped.current) return stopGhost()
       const ids = [ghostTarget - 2, ghostTarget - 1, ghostTarget].filter((i) => i >= 0 && i < ghostChunks)
       const points = ids.flatMap((id) => {
         const el = root.querySelector(`[data-chunk-id="${id}"]`)
         const r = el?.getClientRects()[0]
         return r ? [{ id, x: r.left + Math.min(r.width / 2, 60), y: r.top + r.height * 0.55 }] : []
       })
-      if (points.length === 0) return
+      if (points.length === 0) return stopGhost()
       const startKey = passageKeyRef.current
       // Enter from just below the first phrase, then dwell on each phrase and glide to the next.
       const ENTER = 500
@@ -169,8 +177,8 @@ export function LandingDemo({
       window.clearTimeout(start)
       cancelAnimationFrame(raf)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per page: plays when the phone demo first shows
-  }, [isPhone, isCoarsePointer])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per page: plays when the demo first shows
+  }, [])
   // After a touch, phones fire emulated mouse events at the same spot (mousemove etc.), and no
   // mouseleave ever follows -- left alone those reopen the tooltip the finger just lifted off
   // and leave it stuck. Ignore mouse input for a moment after any touch.
@@ -228,13 +236,22 @@ export function LandingDemo({
             <span className="landing-tagline-verb--touch">{copy.tapVerb}</span>
           </p>
         )}
-        {isPhone && (
+        {(
           // Clipped to the card: the hand is translated around, and loose it would stretch the
           // hero's scroll box (and with it, clip the card it's meant to show off).
           <span className="landing-demo__hand-layer" aria-hidden="true">
-            <span ref={handRef} className={`landing-demo__hand${ghostOn ? " landing-demo__hand--on" : ""}`}>
-              <span className="landing-demo__hand-dot" />
-              <Pointer size={40} strokeWidth={1.6} />
+            <span
+              ref={handRef}
+              className={`landing-demo__hand${isCoarsePointer ? "" : " landing-demo__hand--cursor"}${ghostOn ? " landing-demo__hand--on" : ""}`}
+            >
+              {isCoarsePointer ? (
+                <>
+                  <span className="landing-demo__hand-dot" />
+                  <Pointer size={40} strokeWidth={1.6} />
+                </>
+              ) : (
+                <MousePointer2 size={26} strokeWidth={1.6} />
+              )}
             </span>
           </span>
         )}

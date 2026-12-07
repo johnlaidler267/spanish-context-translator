@@ -27,7 +27,10 @@ test("a first-time visitor can explore the demo without clicking anything first"
   await page.goto("/")
 
   await expect(page.getByRole("heading", { name: /^Read real Spanish or French\./ })).toBeVisible({ timeout: 20_000 })
-  // One phrase starts with the reader's tooltip open.
+  // A cursor walks over a couple of phrases and lands on the showcase one, whose tooltip stays open.
+  await expect(page.locator(".landing-demo__hand--cursor.landing-demo__hand--on")).toBeVisible()
+  await expect(tooltip(page, "she hit the roof")).toBeVisible({ timeout: 8_000 })
+  await expect(page.locator(".landing-demo__hand--on")).toHaveCount(0, { timeout: 6_000 })
   await expect(tooltip(page, "she hit the roof")).toBeVisible()
 
   await phrase(page, "le daba igual").hover()

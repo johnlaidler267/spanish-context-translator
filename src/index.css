@@ -1183,6 +1183,8 @@ article span {
   will-change: transform;
 }
 .landing-demo__hand--on { opacity: 1; }
+/* Desktop: a plain arrow cursor whose tip sits on the point. */
+.landing-demo__hand--cursor svg { margin: -4px 0 0 -4px; }
 .landing-demo__hand svg {
   display: block;
   margin: -3px 0 0 -13px;
