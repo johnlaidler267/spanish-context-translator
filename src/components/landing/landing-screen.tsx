@@ -606,7 +606,11 @@ export function LandingScreen({
                 <em>
                   <span className="landing-tagline-verb--hover">{demoCopy.hoverVerb}</span>
                   <span className="landing-tagline-verb--touch">{demoCopy.tapVerb}</span>
-                </em>{" "}
+                </em>
+                {/* Phone: "Slide over any phrase" plus the rest doesn't fit one line, so break it
+                    on purpose rather than leave "means." alone on a third line. */}
+                <br className="md:hidden" />
+                <span className="max-md:hidden"> </span>
                 {demoCopy.seeMeaning}
                 <span className="max-md:hidden">{demoCopy.andWhy}</span>.
               </h1>

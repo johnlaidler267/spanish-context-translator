@@ -1162,6 +1162,49 @@ article span {
   background: #232321;
   border-color: rgba(255, 255, 255, 0.08);
 }
+/* Phone walkthrough hand (landing-demo.tsx): its fingertip sits on the point the script moves,
+   so the tooltip opens just above it the way it does for a real finger. */
+.landing-demo__hand-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 40;
+}
+.landing-demo__hand {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 250ms ease;
+  will-change: transform;
+}
+.landing-demo__hand--on { opacity: 1; }
+.landing-demo__hand svg {
+  display: block;
+  margin: -3px 0 0 -13px;
+  fill: #fff;
+  color: #3a332e;
+  filter: drop-shadow(0 3px 6px rgb(58 51 46 / 0.35));
+}
+.landing-demo__hand-dot {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: rgb(163 84 58 / 0.28);
+  animation: landing-hand-dot 1.1s ease-out infinite;
+}
+@keyframes landing-hand-dot {
+  from { transform: scale(0.5); opacity: 1; }
+  to { transform: scale(1.3); opacity: 0; }
+}
+.dark .landing-demo__hand svg { fill: #f4efe6; color: #1c1b19; }
 .landing-demo__hint {
   margin: 0 0 0.5rem;
   font-family: var(--font-sans);

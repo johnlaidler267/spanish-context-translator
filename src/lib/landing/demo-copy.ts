@@ -44,7 +44,7 @@ const ENGLISH: DemoCopy = {
   eyebrowMobileTail: ", any level",
   readReal: (ls) => `Read real ${ls.map((l) => ENGLISH.languageName[l]).join(" or ")}.`,
   hoverVerb: "Hover any phrase",
-  tapVerb: "Tap any phrase",
+  tapVerb: "Slide over any phrase",
   seeMeaning: "to see what it means",
   andWhy: ", and why",
   sub: (l) => {
@@ -67,7 +67,7 @@ const SPANISH: DemoCopy = {
   eyebrowMobileTail: ", cualquier nivel",
   readReal: (ls) => `Lee ${ls.map((l) => SPANISH.languageName[l]).join(" o ")} de verdad.`,
   hoverVerb: "Pasa el cursor por una frase",
-  tapVerb: "Toca cualquier frase",
+  tapVerb: "Desliza el dedo por una frase",
   seeMeaning: "para ver qué significa",
   andWhy: " y por qué",
   sub: (l) => {
@@ -93,7 +93,7 @@ const FRENCH: DemoCopy = {
   eyebrowMobileTail: ", tous niveaux",
   readReal: (ls) => `Lisez du vrai ${ls.map((l) => FRENCH.languageName[l]).join(" ou du vrai ")}.`,
   hoverVerb: "Survolez une expression",
-  tapVerb: "Touchez une expression",
+  tapVerb: "Glissez le doigt sur une expression",
   seeMeaning: "pour voir ce qu'elle veut dire",
   andWhy: ", et pourquoi",
   sub: (l) => {

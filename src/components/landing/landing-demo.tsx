@@ -1,6 +1,7 @@
 "use client"
 
-import { useCallback, useRef, useState, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { Pointer } from "lucide-react"
 import { TextChunk } from "@/components/reading/text-chunk"
 import { DEMO_LEVELS, demoPassage, phoneExcerpt, type DemoLanguage, type DemoLevel } from "@/lib/landing/demo-passages"
 import type { DemoCopy } from "@/lib/landing/demo-copy"
@@ -65,6 +66,7 @@ export function LandingDemo({
   // phrases keeps the current tooltip up instead of closing and reopening it -- otherwise each
   // phrase opened its own tooltip and slid it to the pointer, which read as a bounce.
   const track = (clientX: number, clientY: number) => {
+    if (!ghostStopped.current) stopGhost()
     const el = document.elementFromPoint(clientX, clientY)?.closest(".landing-demo [data-chunk-id]")
     const id = el?.getAttribute("data-chunk-id")
     if (id == null) return
@@ -77,6 +79,98 @@ export function LandingDemo({
     setHovered(null)
     setPointer(null)
   }
+
+  // Phone walkthrough: a moment after the page settles, a hand slides across the two phrases
+  // before the showcase one and onto it, opening each tooltip on the way -- so a visitor from a
+  // reel sees "slide your finger here" happen instead of reading it. Plays once, and the
+  // visitor's own touch stops it at once.
+  const passageRef = useRef<HTMLParagraphElement>(null)
+  const handRef = useRef<HTMLSpanElement>(null)
+  const ghostStopped = useRef(false)
+  const passageKeyRef = useRef(passageKey)
+  useEffect(() => {
+    passageKeyRef.current = passageKey
+  }, [passageKey])
+  const [ghostOn, setGhostOn] = useState(false)
+  const stopGhost = () => {
+    ghostStopped.current = true
+    setGhostOn(false)
+  }
+  const ghostChunks = passage.chunks.length
+  const ghostTarget = passage.initial
+  useEffect(() => {
+    if (!isPhone || !isCoarsePointer || ghostStopped.current) return
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
+    let raf = 0
+    const start = window.setTimeout(() => {
+      const root = passageRef.current
+      const hand = handRef.current
+      if (!root || !hand || ghostStopped.current) return
+      const ids = [ghostTarget - 2, ghostTarget - 1, ghostTarget].filter((i) => i >= 0 && i < ghostChunks)
+      const points = ids.flatMap((id) => {
+        const el = root.querySelector(`[data-chunk-id="${id}"]`)
+        const r = el?.getClientRects()[0]
+        return r ? [{ id, x: r.left + Math.min(r.width / 2, 60), y: r.top + r.height * 0.55 }] : []
+      })
+      if (points.length === 0) return
+      const startKey = passageKeyRef.current
+      // Enter from just below the first phrase, then dwell on each phrase and glide to the next.
+      const ENTER = 500
+      const MOVE = 550
+      const DWELL = 1000
+      const LAST_DWELL = 1900
+      const path = [{ x: points[0].x + 24, y: points[0].y + 70, id: -1 }, ...points]
+      const total = ENTER + (points.length - 1) * (DWELL + MOVE) + LAST_DWELL
+      const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
+      const t0 = performance.now()
+      setGhostOn(true)
+      const frame = (now: number) => {
+        if (ghostStopped.current) return
+        const t = now - t0
+        if (t >= total) {
+          stopGhost()
+          release()
+          return
+        }
+        let x: number, y: number, over: number | null
+        if (t < ENTER) {
+          const k = ease(t / ENTER)
+          x = path[0].x + (path[1].x - path[0].x) * k
+          y = path[0].y + (path[1].y - path[0].y) * k
+          over = null
+        } else {
+          const u = t - ENTER
+          const seg = Math.floor(u / (DWELL + MOVE))
+          const inSeg = u - seg * (DWELL + MOVE)
+          const a = points[Math.min(seg, points.length - 1)]
+          const b = points[Math.min(seg + 1, points.length - 1)]
+          const k = inSeg < DWELL ? 0 : ease((inSeg - DWELL) / MOVE)
+          x = a.x + (b.x - a.x) * k
+          y = a.y + (b.y - a.y) * k
+          over = k < 0.5 ? a.id : b.id
+        }
+        if (passageKeyRef.current !== startKey) {
+          stopGhost()
+          release()
+          return
+        }
+        const box = (hand.offsetParent ?? root).getBoundingClientRect()
+        hand.style.transform = `translate(${x - box.left}px, ${y - box.top}px)`
+        if (over == null) release()
+        else {
+          setHovered(over)
+          setPointer({ x, y })
+        }
+        raf = requestAnimationFrame(frame)
+      }
+      raf = requestAnimationFrame(frame)
+    }, 1200)
+    return () => {
+      window.clearTimeout(start)
+      cancelAnimationFrame(raf)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per page: plays when the phone demo first shows
+  }, [isPhone, isCoarsePointer])
   // After a touch, phones fire emulated mouse events at the same spot (mousemove etc.), and no
   // mouseleave ever follows -- left alone those reopen the tooltip the finger just lifted off
   // and leave it stuck. Ignore mouse input for a moment after any touch.
@@ -134,7 +228,18 @@ export function LandingDemo({
             <span className="landing-tagline-verb--touch">{copy.tapVerb}</span>
           </p>
         )}
+        {isPhone && (
+          // Clipped to the card: the hand is translated around, and loose it would stretch the
+          // hero's scroll box (and with it, clip the card it's meant to show off).
+          <span className="landing-demo__hand-layer" aria-hidden="true">
+            <span ref={handRef} className={`landing-demo__hand${ghostOn ? " landing-demo__hand--on" : ""}`}>
+              <span className="landing-demo__hand-dot" />
+              <Pointer size={40} strokeWidth={1.6} />
+            </span>
+          </span>
+        )}
         <p
+          ref={passageRef}
           translate="no"
           className="landing-demo__passage"
           lang={LANG_ATTR[language]}

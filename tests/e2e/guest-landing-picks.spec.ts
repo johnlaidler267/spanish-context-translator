@@ -27,7 +27,7 @@ test.describe("mobile", () => {
     await setupMocks(page, { signedIn: false })
     await page.goto("/")
     await expect(page.getByRole("heading", { name: /^Read real Spanish or French\./ })).toBeVisible({ timeout: 20_000 })
-    await expect(page.locator(".landing-demo-title").getByText("Tap any phrase")).toBeVisible()
+    await expect(page.locator(".landing-demo-title").getByText("Slide over any phrase")).toBeVisible()
     await expect(page.locator(".landing-demo-title").getByText("Hover any phrase")).toBeHidden()
     await expect(page.locator(".landing-guest-pick-line")).toContainText("Despacito")
     await expect(page.locator(".continue-reading-mobile__row")).toHaveCount(0)
@@ -98,14 +98,18 @@ test("English learner with nothing read yet: English picks, never the Spanish sa
 test.describe("phone in an in-app browser (~750px tall)", () => {
   test.use({ viewport: { width: 390, height: 750 }, isMobile: true, hasTouch: true })
 
+  // How far the demo card runs past the bottom of the hero's visible box (<= 0: fully shown).
   const heroClip = (page: import("@playwright/test").Page) =>
-    page.locator(".hero-mark").evaluate((el) => el.scrollHeight - el.clientHeight)
+    page.locator(".hero-mark").evaluate((el) => {
+      const card = el.querySelector(".landing-demo__card")!.getBoundingClientRect()
+      return card.bottom - el.getBoundingClientRect().bottom
+    })
 
   test("the demo card is never clipped, and the short read is one tap below it", async ({ page }) => {
     await setupMocks(page, { signedIn: false })
     await page.goto("/")
     await expect(page.locator(".landing-guest-pick-line")).toBeVisible({ timeout: 20_000 })
-    expect(await heroClip(page)).toBeLessThanOrEqual(1)
+    expect(await heroClip(page)).toBeLessThanOrEqual(0)
   })
 
   test("a catalog that never answers doesn't leave a blank gap or clip the card", async ({ page }) => {
@@ -114,6 +118,6 @@ test.describe("phone in an in-app browser (~750px tall)", () => {
     await page.goto("/")
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 20_000 })
     await page.waitForTimeout(1500)
-    expect(await heroClip(page)).toBeLessThanOrEqual(1)
+    expect(await heroClip(page)).toBeLessThanOrEqual(0)
   })
 })

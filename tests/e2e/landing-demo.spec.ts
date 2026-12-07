@@ -103,15 +103,38 @@ test.describe("phone", () => {
     await expect(line).toContainText("Try a short read")
   })
 
-  test("no tooltip opens on its own; the showcase phrase pulses until the first tap", async ({ page }) => {
+  test("a hand slides onto the showcase phrase once, opening its tooltip, then gets out of the way", async ({ page }) => {
     await setupMocks(page, { signedIn: false })
     await page.goto("/")
-    const nudge = page.locator(".landing-demo__nudge")
-    await expect(nudge).toContainText("puso el grito en el cielo", { timeout: 20_000 })
-    await page.waitForTimeout(500)
+    const hand = page.locator(".landing-demo__hand--on")
+    await expect(hand).toBeVisible({ timeout: 20_000 })
+    await expect(tooltip(page, "she hit the roof")).toBeVisible({ timeout: 6_000 })
+    await expect(hand).toHaveCount(0, { timeout: 6_000 })
+    await page.waitForTimeout(400)
     for (const popup of await page.locator("[data-popup]").all()) await expect(popup).toHaveCSS("opacity", "0")
+    // The pulse keeps inviting a tap until the visitor's own first one.
+    const nudge = page.locator(".landing-demo__nudge")
+    await expect(nudge).toContainText("puso el grito en el cielo")
     await phrase(page, "puso el grito en el cielo").tap()
     await expect(nudge).toHaveCount(0)
+  })
+
+  test("the visitor's own touch stops the hand at once", async ({ page }) => {
+    await setupMocks(page, { signedIn: false })
+    await page.goto("/")
+    await expect(page.locator(".landing-demo__hand--on")).toBeVisible({ timeout: 20_000 })
+    await phrase(page, "cenar").tap()
+    await expect(page.locator(".landing-demo__hand--on")).toHaveCount(0)
+  })
+
+  test("reduced motion: no hand, and no tooltip opens on its own", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await setupMocks(page, { signedIn: false })
+    await page.goto("/")
+    await expect(page.locator(".landing-demo__nudge")).toBeVisible({ timeout: 20_000 })
+    await page.waitForTimeout(2500)
+    await expect(page.locator(".landing-demo__hand--on")).toHaveCount(0)
+    for (const popup of await page.locator("[data-popup]").all()) await expect(popup).toHaveCSS("opacity", "0")
   })
 
   test("touching a phrase shows its tooltip, and lifting the finger hides it", async ({ page }) => {
