@@ -92,6 +92,26 @@ describe("BatchedPageTranslator", () => {
     }
   })
 
+  it("keeps the space between sentences where a page spans two batches", async () => {
+    const itemsText = (items: ReconciledItem[]) =>
+      items.map((i) => (i.type === "chunk" ? i.chunk : i.type === "text" ? i.text : "")).join("")
+    let seams = 0
+    for (const limits of [
+      { maxWords: 30, maxChars: 400 },
+      { maxWords: 200, maxChars: 1800 },
+    ]) {
+      const { pages, translator } = setup(limits, new Map())
+      for (const page of pages) {
+        const text = pageSourceText(page)
+        const shown = itemsText(await translator.translatePage(text))
+        if (shown.replace(/\s+/g, " ") !== text.replace(/\s+/g, " ")) seams++
+        // Was "...su gente.La frase..." wherever two batches met on one page.
+        expect(shown.replace(/\s+/g, " ")).toBe(text.replace(/\s+/g, " "))
+      }
+    }
+    expect(seams).toBe(0)
+  })
+
   it("lets a second reader on a different screen size reuse the first reader's batches", async () => {
     const shared = new Map<string, ReconciledItem[]>()
     const mobile = setup({ maxWords: 30, maxChars: 400 }, shared)

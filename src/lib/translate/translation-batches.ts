@@ -54,6 +54,14 @@ function indexOfNonWs(s: string, k: number): number {
   return s.length
 }
 
+/** The run of whitespace in `s` right before its `k`-th non-whitespace character ("" if none). */
+function whitespaceBeforeNonWs(s: string, k: number): string {
+  const at = indexOfNonWs(s, k)
+  let i = at
+  while (i > 0 && /\s/.test(s[i - 1]!)) i--
+  return s.slice(i, at)
+}
+
 /**
  * The part of `items` covering non-whitespace positions `[start, end)` of the text they were
  * translated from. A chunk straddling a cut is split there, keeping its gloss on both halves --
@@ -190,6 +198,13 @@ export class BatchedPageTranslator {
     const out: ReconciledItem[] = []
     overlapping.forEach((b, k) => {
       const br = this.batchRanges[b]!
+      if (k > 0) {
+        // Each slice drops the whitespace at its edges, so the gap where two batches meet on
+        // this page (a space, or a paragraph break) has to come back from the page's own text --
+        // without it the page read "...una fiera.En el libro...".
+        const gap = whitespaceBeforeNonWs(pageText, br.start - range.start)
+        if (gap) out.push({ type: "text", text: gap })
+      }
       const from = Math.max(range.start, br.start) - br.start
       const to = Math.min(range.end, br.end) - br.start
       out.push(...sliceItemsByNonWsRange(batchItems[k]!, from, to))
