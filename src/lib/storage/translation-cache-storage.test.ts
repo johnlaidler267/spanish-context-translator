@@ -54,6 +54,23 @@ describe("translation-cache-storage", () => {
     expect(getCachedTranslationPage(user, "book-1", 0, "adios mundo")).toBeNull()
   })
 
+  it("misses a stored book page whose sentences ran together, so it's rebuilt with the space", async () => {
+    const { getCachedTranslationPage, setCachedTranslationPage } = await import(
+      "@/lib/storage/translation-cache-storage"
+    )
+    const text = "una fiera. En el libro"
+    const glued: ReconciledItem[] = [
+      { type: "chunk", chunk: "una fiera.", meaning: "a beast." },
+      { type: "chunk", chunk: "En el libro", meaning: "In the book" },
+    ]
+    setCachedTranslationPage(user, "book-1", 0, text, glued)
+    expect(getCachedTranslationPage(user, "book-1", 0, text)).toBeNull()
+
+    const fixed: ReconciledItem[] = [glued[0]!, { type: "text", text: " " }, glued[1]!]
+    setCachedTranslationPage(user, "book-1", 0, text, fixed)
+    expect(getCachedTranslationPage(user, "book-1", 0, text)).toEqual(fixed)
+  })
+
   it("misses a stored page that is mostly untranslated, so it's translated again", async () => {
     const { getCachedTranslationPage, setCachedTranslationPage } = await import(
       "@/lib/storage/translation-cache-storage"

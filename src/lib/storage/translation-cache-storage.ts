@@ -135,7 +135,38 @@ export function getCachedTranslationPage(
   // A page saved before replies were checked for coverage may be mostly untranslated -- treat it
   // as missing so it's translated again instead of showing words with no meanings.
   if (hasLargeUntranslatedStretch(page.items)) return null
+  // A book page saved before the batch-seam fix (translation-batches.ts) may have two sentences
+  // run together ("fiera.En") -- treat it as missing so it's rebuilt with the space restored.
+  if (dropsSourceWhitespace(page.items, pageText)) return null
   return page.items
+}
+
+/** Non-whitespace positions that have whitespace right before them. */
+function wordStarts(text: string): { starts: Set<number>; length: number } {
+  const starts = new Set<number>()
+  let n = 0
+  let gap = false
+  for (const ch of text) {
+    if (/\s/.test(ch)) {
+      gap = n > 0
+      continue
+    }
+    if (gap) starts.add(n)
+    gap = false
+    n++
+  }
+  return { starts, length: n }
+}
+
+/** True when `items` glue together two words that `sourceText` keeps apart. Only judged when
+ *  both cover the same number of non-whitespace characters, so normalization can't misfire. */
+export function dropsSourceWhitespace(items: ReconciledItem[], sourceText: string): boolean {
+  const shown = items.map((i) => (i.type === "chunk" ? i.chunk : i.type === "text" ? i.text : "")).join("")
+  const a = wordStarts(shown)
+  const b = wordStarts(sourceText)
+  if (a.length !== b.length) return false
+  for (const k of b.starts) if (!a.starts.has(k)) return true
+  return false
 }
 
 /**
