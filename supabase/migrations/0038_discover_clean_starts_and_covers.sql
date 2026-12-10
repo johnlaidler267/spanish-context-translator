@@ -120,3 +120,12 @@ from (values
 ) as v(id, cover)
 where d.id = v.id
   and d.cover_image is distinct from v.cover;
+
+-- 5. Hide Novelas Cortas -----------------------------------------------------
+-- Its import lost most narrative paragraphs (mostly dialogue lines survive).
+-- Private keeps it out of everyone's Discover except curators until it is
+-- re-imported.
+update public.discover_items
+set is_private = true
+where id = '25ebbe73-95ad-42a7-af32-5badffcf3d3b'
+  and is_private = false;
