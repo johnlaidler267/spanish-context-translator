@@ -147,7 +147,6 @@ export function LandingDemo({
       stopGhost()
       release()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a passage change
   }, [passageKey])
   const ghostChunks = passage.chunks.length
   const ghostTarget = passage.initial
