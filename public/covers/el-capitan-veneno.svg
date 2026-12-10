@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+<rect width="400" height="600" fill="#efe4d3"/>
+
+<circle cx="200" cy="230" r="135" fill="#e0cfb5"/>
+<path d="M110 360 q120 -60 190 -230" stroke="#c4ccd3" stroke-width="9" fill="none" stroke-linecap="round"/>
+<path d="M98 372 l26 -22" stroke="#6e4429" stroke-width="12" stroke-linecap="round"/>
+<path d="M104 344 q14 16 30 18" stroke="#e3b64a" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M120 270 l12 -90 q50 -18 100 0 l12 90z" fill="#b8323a"/>
+<rect x="118" y="252" width="128" height="20" fill="#2c3550"/>
+<path d="M112 272 q70 24 140 0 v10 q-70 26 -140 0z" fill="#1d1d24"/>
+<path d="M176 196 l6 12 l13 2 l-9 9 l2 13 l-12 -6 l-12 6 l2 -13 l-9 -9 l13 -2z" fill="#e3b64a"/>
+
+<rect x="16" y="16" width="368" height="568" fill="none" stroke="#3a1f22" stroke-width="2" opacity=".45"/>
+<rect x="22" y="22" width="356" height="556" fill="none" stroke="#3a1f22" stroke-width="1" opacity=".3"/>
+<line x1="170" y1="438" x2="230" y2="438" stroke="#3a1f22" stroke-width="2" opacity=".5"/>
+<text x="200" y="478" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#3a1f22">El Capitán</text><text x="200" y="514" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#3a1f22">Veneno</text>
+<text x="200" y="560" text-anchor="middle" font-family="Georgia, serif" font-size="13" letter-spacing="3" fill="#3a1f22" opacity=".75">PEDRO ANTONIO DE ALARCÓN</text></svg>

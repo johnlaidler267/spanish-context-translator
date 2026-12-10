@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+<rect width="400" height="600" fill="#e4edd6"/>
+
+<circle cx="200" cy="230" r="135" fill="#cfe0bf"/>
+<g fill="#4f7a4a"><path d="M40 400 q30 -90 70 -120 q-20 60 -30 120z"/><path d="M360 400 q-30 -100 -75 -130 q25 60 35 130z"/></g>
+<path d="M60 400 h280" stroke="#4f7a4a" stroke-width="6" stroke-linecap="round"/>
+<path d="M232 120 q-34 -6 -38 24 q-2 24 26 40 q22 14 4 34" stroke="#ee8a9a" stroke-width="13" fill="none" stroke-linecap="round"/>
+<circle cx="236" cy="118" r="15" fill="#ee8a9a"/>
+<path d="M248 112 q22 2 26 20 q-12 -6 -24 -4z" fill="#2c2c2c"/>
+<circle cx="238" cy="114" r="3" fill="#2c2c2c"/>
+<ellipse cx="205" cy="250" rx="58" ry="36" fill="#ee8a9a"/>
+<path d="M160 250 q-30 -2 -42 18 q26 -2 44 -6z" fill="#d96b7e"/>
+<g stroke-linecap="butt" stroke-width="7">
+<path d="M196 284 v110" stroke="#ee8a9a"/><path d="M216 284 v110" stroke="#ee8a9a"/>
+<path d="M196 300 v12 M196 324 v12 M196 348 v12 M196 372 v12 M216 300 v12 M216 324 v12 M216 348 v12 M216 372 v12" stroke="#1f1f1f"/>
+<path d="M196 312 v12 M196 336 v12 M196 360 v12 M216 312 v12 M216 336 v12 M216 360 v12" stroke="#e23b3b"/></g>
+<rect x="16" y="16" width="368" height="568" fill="none" stroke="#23402a" stroke-width="2" opacity=".45"/>
+<rect x="22" y="22" width="356" height="556" fill="none" stroke="#23402a" stroke-width="1" opacity=".3"/>
+<line x1="170" y1="438" x2="230" y2="438" stroke="#23402a" stroke-width="2" opacity=".5"/>
+<text x="200" y="478" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#23402a">Cuentos</text><text x="200" y="514" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#23402a">de la selva</text>
+<text x="200" y="560" text-anchor="middle" font-family="Georgia, serif" font-size="13" letter-spacing="3" fill="#23402a" opacity=".75">HORACIO QUIROGA</text></svg>

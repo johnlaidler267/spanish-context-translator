@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+<rect width="400" height="600" fill="#2a2230"/>
+
+<circle cx="285" cy="110" r="34" fill="#efe3d3" opacity=".9"/><circle cx="298" cy="102" r="30" fill="#2a2230"/>
+<path d="M90 250 q110 -40 220 0 q18 50 0 100 q-110 30 -220 0 q-18 -50 0 -100z" fill="#efe3d3"/>
+<path d="M120 268 q80 -20 160 0" stroke="#d8c8b2" stroke-width="3" fill="none"/>
+<g transform="rotate(-30 200 210)"><path d="M200 120 q28 40 0 120 q-28 -80 0 -120z" fill="#f8f2ea"/><path d="M200 128 v118" stroke="#b9a68c" stroke-width="2"/></g>
+<path d="M232 328 q6 10 0 16 q-6 -6 0 -16z" fill="#b8243a"/>
+<circle cx="232" cy="340" r="5" fill="#b8243a"/>
+<rect x="16" y="16" width="368" height="568" fill="none" stroke="#efe3d3" stroke-width="2" opacity=".45"/>
+<rect x="22" y="22" width="356" height="556" fill="none" stroke="#efe3d3" stroke-width="1" opacity=".3"/>
+<line x1="170" y1="438" x2="230" y2="438" stroke="#efe3d3" stroke-width="2" opacity=".5"/>
+<text x="200" y="478" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#efe3d3">Cuentos de amor,</text><text x="200" y="514" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#efe3d3">de locura y de muerte</text>
+<text x="200" y="560" text-anchor="middle" font-family="Georgia, serif" font-size="13" letter-spacing="3" fill="#efe3d3" opacity=".75">HORACIO QUIROGA</text></svg>
