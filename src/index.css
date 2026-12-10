@@ -1881,6 +1881,8 @@ article span {
   border-color: #c97a5a;
   border-style: solid;
   opacity: 0.55; /* ornaments −15% */
+  /* Fade in once the slim composer has finished growing (see .textarea-wrapper--slim). */
+  transition: opacity 0.2s ease 0.2s;
   pointer-events: none;
   z-index: 2;
 }
@@ -4220,9 +4222,12 @@ article span {
 .textarea-wrapper.textarea-wrapper--slim {
   flex-direction: row;
   align-items: center;
-  border-radius: 999px;
+  /* Exactly half the slim height (3.25rem field + 2px border), not 999px: same pill on screen,
+     but the tween to the expanded box's small radius now runs 27px -> 10px instead of
+     999px -> 10px, which held a giant oval for most of the transition and then snapped. */
+  border-radius: calc(1.625rem + 1px);
 }
-.textarea-wrapper.textarea-wrapper--slim .corner,
+.textarea-wrapper.textarea-wrapper--slim .corner { opacity: 0; transition: none; }
 .textarea-wrapper.textarea-wrapper--slim .submit-arrow-btn { display: none; }
 .textarea-wrapper.textarea-wrapper--slim .textarea-input-area { flex: 1 1 auto; }
 .textarea-wrapper.textarea-wrapper--slim .textarea-field {
@@ -4249,11 +4254,11 @@ article span {
 .dark .textarea-wrapper.textarea-wrapper--slim .textarea-toolbar { background: transparent; }
 .textarea-wrapper.textarea-wrapper--slim .textarea-toolbar-right { margin-inline-start: 0; }
 @media (max-width: 767px) {
-  .textarea-wrapper.textarea-wrapper--slim { border-radius: 999px; max-height: none; }
+  .textarea-wrapper.textarea-wrapper--slim { border-radius: calc(1.625rem + 1px); max-height: none; }
   .textarea-wrapper.textarea-wrapper--slim .textarea-input-area { min-height: 0; display: block; }
   .textarea-wrapper.textarea-wrapper--slim .textarea-field { flex: 0 0 auto; height: 3.25rem; padding-left: 1.1rem; }
   .textarea-wrapper.textarea-wrapper--slim .animated-placeholder { padding-left: 1.1rem; line-height: 1.75rem; }
-  .textarea-wrapper.textarea-wrapper--slim .textarea-toolbar { border-radius: 0 999px 999px 0; padding: 4px 6px 4px 0; gap: 4px; }
+  .textarea-wrapper.textarea-wrapper--slim .textarea-toolbar { border-radius: 0 calc(1.625rem + 1px) calc(1.625rem + 1px) 0; padding: 4px 6px 4px 0; gap: 4px; }
   .landing-demo__controls { flex-wrap: nowrap; gap: 0.35rem; }
   .landing-demo__segment { padding: 0 0.5rem; font-size: 0.7rem; }
   .landing-demo__passage { font-size: 1.5rem; line-height: 1.6; }

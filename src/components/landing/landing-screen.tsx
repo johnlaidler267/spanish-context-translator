@@ -502,6 +502,45 @@ export function LandingScreen({
   // One line until the reader clicks in, pastes, or fills it (Random/Learn/voice).
   const composerSlim = !text && !focused
 
+  // Slim <-> full swaps the box's layout (row -> column), which CSS can't transition, so the
+  // height used to snap and only the radius animated. Tween the height here instead. The
+  // ResizeObserver keeps the last laid-out height; its callback runs after this commit's
+  // layout effects, so on a swap it still holds the height from just before it (current even
+  // if the keyboard resized the expanded box).
+  const composerWrapperRef = useRef<HTMLDivElement>(null)
+  const composerLastHeight = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    const el = composerWrapperRef.current
+    if (!el || typeof ResizeObserver === "undefined") return
+    composerLastHeight.current = el.getBoundingClientRect().height
+    const ro = new ResizeObserver(() => {
+      composerLastHeight.current = el.getBoundingClientRect().height
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const composerSlimMounted = useRef(false)
+  useLayoutEffect(() => {
+    if (!composerSlimMounted.current) {
+      composerSlimMounted.current = true
+      return
+    }
+    const el = composerWrapperRef.current
+    const from = composerLastHeight.current
+    if (!el || from == null || typeof el.animate !== "function") return
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
+    const to = el.getBoundingClientRect().height
+    if (Math.abs(to - from) < 2) return
+    // flex-end keeps the toolbar pinned to the bottom edge while the box grows upward.
+    el.animate(
+      [
+        { height: `${from}px`, overflow: "hidden", justifyContent: "flex-end" },
+        { height: `${to}px`, overflow: "hidden", justifyContent: "flex-end" },
+      ],
+      { duration: 240, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+    )
+  }, [composerSlim])
+
   const heroGreeting = landingGreetingWord(langPrefs.learning)
   const heroTailPhrase =
     langPrefs.learning === "english" && langPrefs.native === "spanish"
@@ -681,7 +720,7 @@ export function LandingScreen({
               className="contents"
               onSubmit={handleComposerSubmit}
             >
-            <div className={`textarea-wrapper w-full${composerSlim ? " textarea-wrapper--slim" : ""}`}>
+            <div ref={composerWrapperRef} className={`textarea-wrapper w-full${composerSlim ? " textarea-wrapper--slim" : ""}`}>
               <span className="corner corner-tl" aria-hidden />
               <span className="corner corner-tr" aria-hidden />
               <span className="corner corner-bl" aria-hidden />
