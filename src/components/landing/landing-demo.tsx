@@ -61,7 +61,10 @@ export function LandingDemo({
   const [ghostOn, setGhostOn] = useState(false)
   // ...or is about to: until it starts (or is skipped) the desktop showcase tooltip stays shut,
   // so it doesn't open on one phrase and then jump to the walkthrough's first one.
-  const [ghostPending, setGhostPending] = useState(true)
+  // Someone who already saw the walkthrough (or finished the phrase hunt) and came back, say
+  // from Discover, gets the demo in its finished state: no replay, no score.
+  const [seenBefore] = useState(readDemoSeen)
+  const [ghostPending, setGhostPending] = useState(!seenBefore)
   const showcasePending = touchedKey !== passageKey
   const active = hovered ?? (showcasePending && !isCoarsePointer && !ghostOn && !ghostPending ? passage.initial : null)
   const nudged = showcasePending && isCoarsePointer ? passage.initial : null
@@ -79,11 +82,47 @@ export function LandingDemo({
     setTouchedKey(passageKey)
     setHovered(Number(id))
     setPointer({ x: clientX, y: clientY })
+    discover(Number(id))
   }
   const release = () => {
     setHovered(null)
     setPointer(null)
   }
+
+  // Phone phrase hunt: the phrases whose literal reading differs from what they mean are
+  // "hidden meanings". The showcase one starts found, its reveal card already open in the space
+  // under the passage (the punchline up front); each one the visitor slides onto pops into that
+  // card and bumps the score. Finding them all lights up the "Try a short read" button.
+  const targets = passage.chunks.flatMap((c, i) => (c.literal ? [i] : []))
+  const [hunt, setHunt] = useState({ key: passageKey, found: [passage.initial], last: passage.initial })
+  const current = hunt.key === passageKey ? hunt : { key: passageKey, found: [passage.initial], last: passage.initial }
+  const discover = (id: number) => {
+    if (!passage.chunks[id]?.literal) return
+    setHunt({ key: passageKey, found: current.found.includes(id) ? current.found : [...current.found, id], last: id })
+  }
+  const foundCount = current.found.filter((i) => targets.includes(i)).length
+  const huntOn = isPhone && !seenBefore && targets.length > 1
+  const huntComplete = huntOn && foundCount >= targets.length
+  useEffect(() => {
+    if (huntComplete) markDemoSeen()
+  }, [huntComplete])
+  const reveal = passage.chunks[current.last]
+  // How much of the reveal card fits the spare height (see .landing-demo__gap in index.css).
+  // Written straight onto the element: it only changes on a resize, and React needn't re-render.
+  const gapRef = useRef<HTMLDivElement>(null)
+  const showGap = isPhone && !!reveal?.literal
+  useEffect(() => {
+    const gap = gapRef.current
+    if (!gap || typeof ResizeObserver !== "function") return
+    const fit = () => {
+      const h = gap.clientHeight - 12 // less the gap's own padding
+      gap.dataset.fit = h >= 122 ? "4" : h >= 90 ? "3" : h >= 58 ? "2" : h >= 22 ? "1" : "0"
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(gap)
+    return () => ro.disconnect()
+  }, [showGap])
 
   // Walkthrough: a moment after the page settles, a hand (a mouse cursor on desktop) slides
   // across the two phrases before the showcase one and onto it, opening each tooltip on the
@@ -113,6 +152,10 @@ export function LandingDemo({
   const ghostChunks = passage.chunks.length
   const ghostTarget = passage.initial
   useEffect(() => {
+    if (seenBefore) {
+      ghostStopped.current = true
+      return
+    }
     if (ghostStopped.current) return
     // Plays even with the OS "reduce motion" setting on (Johnny's call, 2026-12-07): it's one
     // slow glide that teaches the page's only gesture, and many visitors have that setting on
@@ -181,6 +224,7 @@ export function LandingDemo({
         anim.cancel()
       }
       setGhostOn(true)
+      markDemoSeen()
     }, 1200)
     return () => {
       window.clearTimeout(start)
@@ -230,7 +274,11 @@ export function LandingDemo({
   )
 
   return (
-    <section className="landing-demo" aria-label={copy.tryIt} lang={copy.lang}>
+    <section
+      className={`landing-demo${huntComplete ? " landing-demo--complete" : ""}`}
+      aria-label={copy.tryIt}
+      lang={copy.lang}
+    >
       {/* On a phone the switches sit in the card's own header, so they don't read as one more
           pill stacked under the "Free" one. On desktop they stay above the card: there the
           showcase tooltip opens on its own above a second-line phrase and would cover them. */}
@@ -292,7 +340,12 @@ export function LandingDemo({
           }}
         >
           {passage.chunks.map((c, i) => (
-            <span key={`${passageKey}-${i}`} className={nudged === i ? "landing-demo__nudge" : undefined}>
+            <span
+              key={`${passageKey}-${i}`}
+              className={
+                nudged === i ? "landing-demo__nudge" : huntOn && current.found.includes(i) ? "landing-demo__found" : undefined
+              }
+            >
               <TextChunk
                 chunk={{ id: i, text: c.text, meaning: c.meaning, literal: c.literal, grammar: c.note }}
                 popupChunkId={active}
@@ -310,9 +363,61 @@ export function LandingDemo({
           ))}
         </p>
       </div>
-
+      {/* Phone: fills the spare height between the card and the short-read button. It's a size
+          container, so on a short screen (Instagram's browser) its rows drop out one by one
+          instead of pushing the page into a scroll (see .landing-demo__gap in index.css). */}
+      {showGap && (
+        <div ref={gapRef} className="landing-demo__gap" data-fit="0">
+          <div className="landing-demo__reveal">
+            <div key={`${passageKey}-${current.last}`} className="landing-demo__reveal-body" lang={LANG_ATTR[language]}>
+              <p className="landing-demo__reveal-phrase" translate="no">
+                {reveal.text}
+              </p>
+              <p className="landing-demo__reveal-literal" lang={copy.lang}>
+                <span className="landing-demo__reveal-label">{copy.literally}</span>
+                <span className="landing-demo__reveal-dot">·</span>“{reveal.literal}”
+              </p>
+              <p className="landing-demo__reveal-meaning" lang={copy.lang}>
+                <span className="landing-demo__reveal-label">{copy.really}</span>
+                <span className="landing-demo__reveal-dot">·</span>
+                <span className="landing-demo__reveal-arrow" aria-hidden="true">→</span>
+                {reveal.meaning}
+              </p>
+            </div>
+            {huntOn && (
+              <p className="landing-demo__score" aria-live="polite">
+                <span className="landing-demo__score-dots" aria-hidden="true">
+                  {targets.map((t, i) => (
+                    <span key={t} className={i < foundCount ? "landing-demo__score-dot is-found" : "landing-demo__score-dot"} />
+                  ))}
+                </span>
+                <span key={foundCount} className="landing-demo__score-text">
+                  {huntComplete ? copy.allFound(targets.length) : copy.found(foundCount, targets.length)}
+                </span>
+              </p>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   )
+}
+
+/** Set once the walkthrough has played (or the phrase hunt is done): later visits skip both. */
+const DEMO_SEEN_KEY = "lexalens.landingDemoSeen.v1"
+function readDemoSeen(): boolean {
+  try {
+    return localStorage.getItem(DEMO_SEEN_KEY) === "1"
+  } catch {
+    return false
+  }
+}
+function markDemoSeen() {
+  try {
+    localStorage.setItem(DEMO_SEEN_KEY, "1")
+  } catch {
+    // Storage blocked: the walkthrough just plays again next time.
+  }
 }
 
 /** Phone/tablet (coarse pointer): the reader places tooltips above the finger. */

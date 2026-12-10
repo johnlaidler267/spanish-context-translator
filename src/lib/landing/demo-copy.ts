@@ -34,6 +34,12 @@ export interface DemoCopy {
   languageGroup: string
   levelGroup: string
   levels: Record<DemoLevel, string>
+  /** Phone reveal card under the demo: "Literally" / "Really" rows. */
+  literally: string
+  really: string
+  /** Mini-game score: "1 of 4 hidden meanings found", then the all-found line. */
+  found: (n: number, total: number) => string
+  allFound: (total: number) => string
 }
 
 const ENGLISH: DemoCopy = {
@@ -54,6 +60,10 @@ const ENGLISH: DemoCopy = {
   freeNote: "Free · No account needed",
   pasteOwn: (l) => `Paste your own ${ENGLISH.languageName[l]}…`,
   tryIt: "Try it",
+  literally: "Literally",
+  really: "Really",
+  found: (n, total) => `${n} of ${total} hidden meanings found`,
+  allFound: (total) => `All ${total} found! Now try a real story`,
   languageGroup: "Language",
   levelGroup: "Level",
   levels: { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" },
@@ -77,6 +87,10 @@ const SPANISH: DemoCopy = {
   freeNote: "Gratis · Sin crear cuenta",
   pasteOwn: (l) => `Pega tu propio texto en ${SPANISH.languageName[l]}…`,
   tryIt: "Pruébalo",
+  literally: "Literal",
+  really: "En realidad",
+  found: (n, total) => `${n} de ${total} sentidos ocultos encontrados`,
+  allFound: (total) => `¡Los ${total} encontrados! Ahora prueba una historia`,
   languageGroup: "Idioma",
   levelGroup: "Nivel",
   levels: { beginner: "Principiante", intermediate: "Intermedio", advanced: "Avanzado" },
@@ -103,6 +117,10 @@ const FRENCH: DemoCopy = {
   freeNote: "Gratuit · Sans compte",
   pasteOwn: (l) => `Collez votre propre texte en ${FRENCH.languageName[l]}…`,
   tryIt: "Essayez",
+  literally: "Littéral",
+  really: "En vrai",
+  found: (n, total) => `${n} sur ${total} sens cachés trouvés`,
+  allFound: (total) => `Les ${total} trouvés ! Essayez une vraie histoire`,
   languageGroup: "Langue",
   levelGroup: "Niveau",
   levels: { beginner: "Débutant", intermediate: "Intermédiaire", advanced: "Avancé" },

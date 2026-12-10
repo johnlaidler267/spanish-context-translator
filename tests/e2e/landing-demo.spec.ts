@@ -122,6 +122,46 @@ test.describe("phone", () => {
     await expect(nudge).toHaveCount(0)
   })
 
+  test("phrase hunt: the punchline is open under the card, each find scores, all found lights the next step", async ({ page }) => {
+    await setupMocks(page, { signedIn: false })
+    await page.goto("/")
+    const reveal = page.locator(".landing-demo__reveal")
+    const score = page.locator(".landing-demo__score")
+    await expect(reveal).toContainText("she put the scream in the sky", { timeout: 20_000 })
+    await expect(reveal).toContainText("she hit the roof")
+    await expect(score).toContainText("1 of 4 hidden meanings found")
+    // A plain word doesn't score; a phrase whose literal reading differs does, and pops into the card.
+    await phrase(page, "cenar").tap()
+    await expect(score).toContainText("1 of 4")
+    await phrase(page, "le daba igual").tap()
+    await expect(score).toContainText("2 of 4")
+    await expect(reveal).toContainText("she didn't care")
+    const pick = page.locator(".landing-guest-pick-line")
+    await expect(pick).not.toHaveCSS("animation-name", "landing-pick-call")
+    await phrase(page, "dijo").tap()
+    await phrase(page, "llegamos").tap()
+    await expect(score).toContainText("All 4 found!")
+    await expect(pick).toHaveCSS("animation-name", "landing-pick-call")
+    // Coming back (say, from Discover): the finished demo, no replayed walkthrough or score.
+    await page.reload()
+    await expect(reveal).toContainText("she hit the roof", { timeout: 20_000 })
+    await expect(score).toHaveCount(0)
+    await page.waitForTimeout(2_000)
+    await expect(page.locator(".landing-demo__hand--on")).toHaveCount(0)
+  })
+
+  test("short phone: the reveal card shrinks to fit instead of scrolling the page", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 })
+    await setupMocks(page, { signedIn: false })
+    await page.goto("/")
+    await expect(page.locator(".landing-guest-pick-line")).toBeVisible({ timeout: 20_000 })
+    const overflow = await page.evaluate(() => {
+      const hero = document.querySelector(".hero-mark")!
+      return hero.scrollHeight - hero.clientHeight
+    })
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+
   test("the visitor's own touch stops the hand at once", async ({ page }) => {
     await setupMocks(page, { signedIn: false })
     await page.goto("/")
