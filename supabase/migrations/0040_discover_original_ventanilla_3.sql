@@ -23,13 +23,13 @@ insert into public.discover_items (
   'Spanish',
   '/covers/ventanilla-3.svg',
   array['Short Story', 'Work', 'Mystery']::text[],
-  $prev$$Me llamo Gil y trabajo en Hacienda. Ya lo sé. Nadie quiere ser amigo de alguien que trabaja en Hacienda. En las fiestas, cuando alguien me pregunta a qué me dedico, digo que soy "consultor", y la gente asiente como si eso significara algo. No significa nada. Por eso funciona.
+  $prev$Me llamo Gil y trabajo en Hacienda. Ya lo sé. Nadie quiere ser amigo de alguien que trabaja en Hacienda. En las fiestas, cuando alguien me pregunta a qué me dedico, digo que soy "consultor", y la gente asiente como si eso significara algo. No significa nada. Por eso funciona.
 
 Mi ventanilla es la número 3. No es la mejor ni la peor. La mejor es la 1, porque está al lado de la ventana y por la tarde le da el sol. La peor es la 5, porque está al lado del baño, y la puerta del baño hace un ruido de pato triste cada vez que alguien la abre. La 3 está en el medio. Yo siempre estoy en el medio. Es mi especialidad.
 
-Llego a las ocho y cuarto. Siempre a las ocho y cuarto, aunque el metro llegue antes. Si llego pronto, me quedo en el andén leyendo hasta que es la hora exacta. No sé por qué lo hago.$prev$$,
+Llego a las ocho y cuarto. Siempre a las ocho y cuarto, aunque el metro llegue antes. Si llego pronto, me quedo en el andén leyendo hasta que es la hora exacta. No sé por qué lo hago.$prev$,
   '5 min',
-  $body$$Me llamo Gil y trabajo en Hacienda. Ya lo sé. Nadie quiere ser amigo de alguien que trabaja en Hacienda. En las fiestas, cuando alguien me pregunta a qué me dedico, digo que soy "consultor", y la gente asiente como si eso significara algo. No significa nada. Por eso funciona.
+  $body$Me llamo Gil y trabajo en Hacienda. Ya lo sé. Nadie quiere ser amigo de alguien que trabaja en Hacienda. En las fiestas, cuando alguien me pregunta a qué me dedico, digo que soy "consultor", y la gente asiente como si eso significara algo. No significa nada. Por eso funciona.
 
 Mi ventanilla es la número 3. No es la mejor ni la peor. La mejor es la 1, porque está al lado de la ventana y por la tarde le da el sol. La peor es la 5, porque está al lado del baño, y la puerta del baño hace un ruido de pato triste cada vez que alguien la abre. La 3 está en el medio. Yo siempre estoy en el medio. Es mi especialidad.
 
@@ -67,7 +67,7 @@ En el metro de vuelta lo saqué otra vez. "Seguro que mucha gente tiene mi letra
 
 Esa noche, al cerrar la puerta de casa, la B del cuarto B se cayó otra vez. La recogí, la puse en su sitio y me fui a dormir.
 
-Pero puse la alarma diez minutos antes. Por si acaso.$body$$,
+Pero puse la alarma diez minutos antes. Por si acaso.$body$,
   false
 )
 on conflict (id) do nothing;
