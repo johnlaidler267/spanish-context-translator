@@ -81,8 +81,8 @@ describe("publishDiscoverResource", () => {
         estimated_time: "3 min",
         // No tags given -> falls back to the Title Case of the content type.
         tags: ["Book"],
-        // No cover given -> falls back to the shared placeholder cover.
-        cover_image: "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=400&h=600&fit=crop",
+        // No cover given -> blank, so Discover draws its generated plate cover.
+        cover_image: "",
         preview: BASE_RESOURCE.text.slice(0, 800),
         body_text: BASE_RESOURCE.text,
       }),

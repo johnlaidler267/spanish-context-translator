@@ -171,10 +171,8 @@ export function DevEditDiscoverItemModal({
       .map((tag) => tag.trim())
       .filter(Boolean)
 
-    const cover =
-      uploadedImageDataUrl ||
-      coverImageUrl.trim() ||
-      "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=400&h=600&fit=crop"
+    // Blank draws Discover's generated plate cover rather than a stock photo.
+    const cover = uploadedImageDataUrl || coverImageUrl.trim()
 
     const update: DiscoverItemUpdate = {
       title: title.trim(),

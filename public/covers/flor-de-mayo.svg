@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+<rect width="400" height="600" fill="#f6e2c8"/>
+
+<circle cx="200" cy="260" r="110" fill="#f0b46a"/>
+<rect x="0" y="300" width="400" height="110" fill="#5c8aa6"/>
+<path d="M30 330 q20 -8 40 0 t40 0 M250 350 q20 -8 40 0 t40 0 M90 380 q20 -8 40 0 t40 0" stroke="#d8e6ee" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M120 300 h170 l-25 30 h-125z" fill="#2d3a4a"/>
+<path d="M205 300 v-190" stroke="#2d3a4a" stroke-width="5"/>
+<path d="M205 110 l-90 175 h90z" fill="#fbf2e2"/>
+<path d="M205 130 l60 150 h-60z" fill="#efe0c4"/>
+<rect x="16" y="16" width="368" height="568" fill="none" stroke="#2d3a4a" stroke-width="2" opacity=".45"/>
+<rect x="22" y="22" width="356" height="556" fill="none" stroke="#2d3a4a" stroke-width="1" opacity=".3"/>
+<line x1="170" y1="438" x2="230" y2="438" stroke="#2d3a4a" stroke-width="2" opacity=".5"/>
+<text x="200" y="498" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#2d3a4a">Flor de Mayo</text>
+<text x="200" y="560" text-anchor="middle" font-family="Georgia, serif" font-size="13" letter-spacing="3" fill="#2d3a4a" opacity=".75">VICENTE BLASCO IBÁÑEZ</text></svg>

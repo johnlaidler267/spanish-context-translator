@@ -3,6 +3,7 @@ import { discoverRowToContentItem, type DiscoverListRow } from "@/lib/discover/d
 import { getRecentlyViewedContentIdsAllScopes } from "@/lib/storage/reading-progress-storage"
 import type { ContentItem, ContentType, DifficultyLevel } from "@/lib/discover/content-data"
 import type { DiscoverItemInsert } from "@/lib/db-types"
+import { stripGutenbergBoilerplate } from "@/lib/discover/strip-boilerplate"
 import {
   LEARNING_LANGUAGE_LABEL,
   type LearningLanguage,
@@ -111,7 +112,8 @@ export async function publishDiscoverResource(
     estimatedMinutes >= 60 ? `${Math.ceil(estimatedMinutes / 60)} hours` : `${estimatedMinutes} min`
   const defaultTag = resource.type[0].toUpperCase() + resource.type.slice(1)
   const normalizedTags = resource.tags.length > 0 ? resource.tags : [defaultTag]
-  const preview = resource.text.slice(0, 800)
+  const text = stripGutenbergBoilerplate(resource.text)
+  const preview = text.slice(0, 800)
 
   const insert: DiscoverItemInsert = {
     title: resource.title,
@@ -120,13 +122,13 @@ export async function publishDiscoverResource(
     difficulty: resource.difficulty,
     word_count: resource.wordCount,
     language: resource.language,
-    cover_image:
-      resource.coverImage ??
-      "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=400&h=600&fit=crop",
+    // Blank draws Discover's generated plate cover (discover-cover-art.tsx) rather than a
+    // stock photo that clashes with the illustrated covers.
+    cover_image: resource.coverImage ?? "",
     tags: normalizedTags,
     preview,
     estimated_time: estimatedTime,
-    body_text: resource.text,
+    body_text: text,
     is_private: resource.isPrivate === true,
   }
 

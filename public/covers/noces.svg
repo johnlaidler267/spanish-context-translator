@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+<rect width="400" height="600" fill="#f5e6c4"/>
+
+<circle cx="260" cy="150" r="55" fill="#f0a03c"/>
+<rect x="0" y="290" width="400" height="120" fill="#3f86a8"/>
+<path d="M200 300 q20 -6 40 0 M60 340 q20 -6 40 0 M280 360 q20 -6 40 0" stroke="#cfe5ee" stroke-width="3" fill="none" stroke-linecap="round"/>
+<rect x="110" y="140" width="50" height="230" fill="#efe4cf"/>
+<g stroke="#d6c7a8" stroke-width="3"><path d="M122 150 v210 M135 150 v210 M148 150 v210"/></g>
+<rect x="98" y="125" width="74" height="18" fill="#e3d4b4"/><path d="M110 125 l12 -14 h26 l12 14z" fill="#d6c7a8"/>
+<rect x="95" y="370" width="80" height="16" fill="#e3d4b4"/>
+<rect x="16" y="16" width="368" height="568" fill="none" stroke="#24435a" stroke-width="2" opacity=".45"/>
+<rect x="22" y="22" width="356" height="556" fill="none" stroke="#24435a" stroke-width="1" opacity=".3"/>
+<line x1="170" y1="438" x2="230" y2="438" stroke="#24435a" stroke-width="2" opacity=".5"/>
+<text x="200" y="478" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#24435a">Noces</text><text x="200" y="514" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#24435a">suivi de L'été</text>
+<text x="200" y="560" text-anchor="middle" font-family="Georgia, serif" font-size="13" letter-spacing="3" fill="#24435a" opacity=".75">ALBERT CAMUS</text></svg>

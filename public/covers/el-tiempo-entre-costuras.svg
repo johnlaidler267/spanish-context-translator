@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+<rect width="400" height="600" fill="#f4e1dc"/>
+
+<circle cx="200" cy="230" r="130" fill="#ebc9c1"/>
+<rect x="135" y="130" width="130" height="22" rx="4" fill="#a87447"/>
+<rect x="148" y="152" width="104" height="150" fill="#b8324b"/>
+<g stroke="#9a2238" stroke-width="3" opacity=".6"><path d="M148 170 h104 M148 190 h104 M148 210 h104 M148 230 h104 M148 250 h104 M148 270 h104 M148 290 h104"/></g>
+<rect x="135" y="302" width="130" height="22" rx="4" fill="#a87447"/>
+<path d="M252 240 q70 10 60 80 q-10 60 -80 70" stroke="#b8324b" stroke-width="3" fill="none"/>
+<g transform="rotate(35 300 140)"><rect x="296" y="70" width="6" height="140" rx="3" fill="#8f99a3"/><ellipse cx="299" cy="82" rx="2" ry="6" fill="#ebc9c1"/></g>
+<rect x="16" y="16" width="368" height="568" fill="none" stroke="#4a2330" stroke-width="2" opacity=".45"/>
+<rect x="22" y="22" width="356" height="556" fill="none" stroke="#4a2330" stroke-width="1" opacity=".3"/>
+<line x1="170" y1="438" x2="230" y2="438" stroke="#4a2330" stroke-width="2" opacity=".5"/>
+<text x="200" y="478" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#4a2330">El tiempo</text><text x="200" y="514" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#4a2330">entre costuras</text>
+<text x="200" y="560" text-anchor="middle" font-family="Georgia, serif" font-size="13" letter-spacing="3" fill="#4a2330" opacity=".75">MARÍA DUEÑAS</text></svg>

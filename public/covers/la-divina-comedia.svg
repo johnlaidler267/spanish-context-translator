@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+<rect width="400" height="600" fill="#1e2a2a"/>
+
+<circle cx="200" cy="110" r="10" fill="#f2cf6b"/><path d="M200 82 v56 M172 110 h56" stroke="#f2cf6b" stroke-width="2" opacity=".7"/>
+<path d="M200 410 q-40 -60 0 -120 q30 -40 0 -80" stroke="#c9b27a" stroke-width="14" fill="none" opacity=".8"/>
+<g fill="#2f4a3e"><path d="M70 410 l40 -230 l40 230z"/><path d="M250 410 l40 -250 l40 230z"/><path d="M120 410 l35 -170 l35 170z" fill="#3c5c4c"/><path d="M230 410 l30 -150 l30 150z" fill="#3c5c4c"/><path d="M30 410 l30 -140 l30 140z" fill="#253b31"/><path d="M320 410 l30 -130 l30 130z" fill="#253b31"/></g>
+<rect x="16" y="16" width="368" height="568" fill="none" stroke="#efe2c4" stroke-width="2" opacity=".45"/>
+<rect x="22" y="22" width="356" height="556" fill="none" stroke="#efe2c4" stroke-width="1" opacity=".3"/>
+<line x1="170" y1="438" x2="230" y2="438" stroke="#efe2c4" stroke-width="2" opacity=".5"/>
+<text x="200" y="478" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#efe2c4">La Divina</text><text x="200" y="514" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#efe2c4">Comedia</text>
+<text x="200" y="560" text-anchor="middle" font-family="Georgia, serif" font-size="13" letter-spacing="3" fill="#efe2c4" opacity=".75">DANTE ALIGHIERI</text></svg>
