@@ -132,3 +132,18 @@ project.
   part of the routine lint/typecheck/test/build loop in the top-level CLAUDE.md,
   since it's slower and only needed for an actual browser repro. Run it explicitly
   when that's what you're doing.
+
+## UI cleanliness checks
+
+`layout-checks.ts` has `findLayoutProblems(page)`: it flags sideways page overflow, text running
+off-screen, text cut off by an `overflow: hidden` box (ellipsis/line-clamp/scrollers are allowed),
+and overlapping text/controls. `../e2e/ui-cleanliness.spec.ts` runs it over the key screens and
+tricky scenarios (long titles/words, empty and error states, free/Pro) at phone and desktop sizes,
+plus the landing page's Instagram-browser fit (390x640–800, 42px simulated bottom safe area).
+`../e2e/layout-checks-self-test.spec.ts` proves the checker catches each kind of breakage.
+
+When adding a screen, add an entry to `SCREENS` in the spec. If a flagged overlap is on purpose
+(e.g. a popup over text), pass its selector in `check.ignore` rather than loosening the checker.
+
+`npm run ui:sheet` puts a screenshot of every screen on one image
+(`test-results/ui-contact-sheet.png`) for a by-eye review of whether it all looks intentional.

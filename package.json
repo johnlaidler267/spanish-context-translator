@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "ui:sheet": "UI_SHEET=1 playwright test tests/e2e/ui-cleanliness.spec.ts; node scripts/ui-contact-sheet.mjs",
     "preview": "./scripts/run-with-nvm.sh vite preview",
     "supabase:deploy-checkout": "npx --yes supabase@latest functions deploy create-checkout-session",
     "supabase:deploy-track-usage": "npx --yes supabase@latest functions deploy track-usage",
