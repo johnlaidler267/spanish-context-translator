@@ -67,7 +67,8 @@ test("the composer is one line until clicked into", async ({ page }) => {
 
   await page.locator(".textarea-field").click()
   await expect(wrapper).not.toHaveClass(/textarea-wrapper--slim/)
-  expect((await wrapper.boundingBox())!.height).toBeGreaterThan(slimHeight + 60)
+  // The box tweens open, so wait for the height rather than reading it mid-animation.
+  await expect.poll(async () => (await wrapper.boundingBox())!.height).toBeGreaterThan(slimHeight + 60)
 
   await page.locator(".textarea-field").fill("Hola, ¿qué tal?")
   await page.locator("body").click({ position: { x: 5, y: 5 } })
