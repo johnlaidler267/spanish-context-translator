@@ -637,7 +637,7 @@ export function LandingScreen({
           ) : (
           <>
           <h1
-            className={`wordmark font-normal text-3xl sm:text-4xl md:text-5xl shrink-0${mobileRow == null && !isGuest ? " max-md:mb-auto" : ""}`}
+            className={`wordmark font-normal text-3xl sm:text-4xl md:text-5xl shrink-0${mobileRow == null ? " max-md:mb-auto" : ""}`}
             style={{ lineHeight: "1.15" }}
           >
             <span className="hero-greeting-gradient">
@@ -652,20 +652,6 @@ export function LandingScreen({
             ,{" "}
             <span className="wordmark-ink">{heroTailPhrase}</span>
           </h1>
-          {/* Signed out: one line on what the site is for, so the textbox isn't left to explain itself. */}
-          {isGuest && (
-            <p
-              className={`landing-tagline shrink-0${mobileRow == null ? " max-md:mb-auto" : ""}`}
-            >
-              Paste anything you want to read, then{" "}
-              {/* The verb matches the gesture: hover with a mouse, touch on a phone (see index.css). */}
-              <span className="landing-tagline-phrase">
-                <span className="landing-tagline-verb--hover">hover over a phrase</span>
-                <span className="landing-tagline-verb--touch">touch a phrase</span>
-              </span>{" "}
-              to see what it means.
-            </p>
-          )}
           </>
           )}
         </div>
