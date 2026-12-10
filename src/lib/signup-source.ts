@@ -2,11 +2,17 @@
  * Marketing-channel attribution ("which post brought this user?").
  *
  * Shared links carry a tag: `lexalens.com/?ref=linkedin`, or the standard
- * `?utm_source=reddit&utm_medium=post&utm_campaign=launch`. On page load we keep the
- * first tag this browser ever saw (first touch wins) in localStorage, then once a
+ * `?utm_source=reddit&utm_medium=post&utm_campaign=launch`. A visit with no tag falls back
+ * to the site that linked here (document.referrer, e.g. reddit.com -> "reddit", stored with
+ * utm_medium "referrer"), so untagged posts and shares aren't all lumped into "unknown".
+ * On page load we keep the first source this browser ever saw (first touch wins; a real tag
+ * still replaces a referrer guess) in localStorage, then once a
  * Supabase session exists -- guest or real account -- write it to `signup_sources`
  * (migration 0035). Each user id is written at most once; a guest who later signs in
  * gets a second row under the real account, since that's a different user id.
+ *
+ * `?ref=me` is the owner's own marker: it always replaces whatever this browser had, so every
+ * session from a browser the owner has opened that link in is left out of the HQ analytics.
  *
  * Everything here is best-effort: storage or network failures must never affect the app.
  */
@@ -29,19 +35,51 @@ function clean(value: string | null, max: number): string | null {
   return trimmed ? trimmed.slice(0, max) : null
 }
 
-/** Parses a tag from a query string. Returns null when the URL carries none. */
+const REFERRER_SOURCES: [RegExp, string][] = [
+  [/(^|\.)instagram\.com$/, "instagram"],
+  [/(^|\.)(facebook\.com|fb\.com|fb\.me)$/, "facebook"],
+  [/(^|\.)tiktok\.com$/, "tiktok"],
+  [/(^|\.)reddit\.com$|^redd\.it$/, "reddit"],
+  [/(^|\.)(youtube\.com|youtu\.be)$/, "youtube"],
+  [/(^|\.)(t\.co|twitter\.com|x\.com)$/, "x"],
+  [/(^|\.)threads\.(net|com)$/, "threads"],
+  [/(^|\.)linkedin\.com$|^lnkd\.in$/, "linkedin"],
+  [/^(www\.)?google\.[a-z.]+$/, "google"],
+  [/(^|\.)bing\.com$/, "bing"],
+  [/(^|\.)duckduckgo\.com$/, "duckduckgo"],
+]
+
+/** "https://old.reddit.com/r/x" -> "reddit". Null for no referrer or one from this site. */
+export function sourceFromReferrer(referrer: string, ownHost: string): string | null {
+  let host: string
+  try {
+    host = new URL(referrer).hostname.toLowerCase()
+  } catch {
+    return null
+  }
+  if (!host || host === ownHost.toLowerCase() || host.endsWith(".lexalens.com") || host === "lexalens.com") return null
+  for (const [pattern, name] of REFERRER_SOURCES) if (pattern.test(host)) return name
+  return host.replace(/^www\./, "").slice(0, 100)
+}
+
+/**
+ * Parses a tag from a query string, falling back to the referring site. Returns null when
+ * there is neither.
+ */
 export function parseSignupSource(
   search: string,
   pathname: string,
   referrer: string,
   now: Date = new Date(),
+  ownHost: string = typeof window === "undefined" ? "" : window.location.hostname,
 ): SignupSource | null {
   const params = new URLSearchParams(search)
-  const source = clean(params.get("ref"), 100) ?? clean(params.get("utm_source"), 100)
+  const tagged = clean(params.get("ref"), 100) ?? clean(params.get("utm_source"), 100)
+  const source = tagged ?? (referrer ? sourceFromReferrer(referrer, ownHost) : null)
   if (!source) return null
   return {
     source,
-    utm_medium: clean(params.get("utm_medium"), 100),
+    utm_medium: tagged ? clean(params.get("utm_medium"), 100) : "referrer",
     utm_campaign: clean(params.get("utm_campaign"), 200),
     landing_path: pathname.slice(0, 500) || null,
     referrer: referrer ? referrer.slice(0, 500) : null,
@@ -58,16 +96,27 @@ export function getStoredSignupSource(): SignupSource | null {
   }
 }
 
-/** Call once on page load. Stores the URL's tag unless this browser already has one. */
+/**
+ * Call once on page load. Stores the URL's source unless this browser already has one; a
+ * real tag replaces an earlier referrer guess, and `?ref=me` replaces anything.
+ */
 export function captureSignupSource(): void {
   try {
-    if (localStorage.getItem(STORAGE_KEY)) return
     const parsed = parseSignupSource(
       window.location.search,
       window.location.pathname,
       document.referrer,
     )
-    if (parsed) localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed))
+    if (!parsed) return
+    const stored = getStoredSignupSource()
+    const replace =
+      !stored ||
+      parsed.source === "me" ||
+      (stored.utm_medium === "referrer" && parsed.utm_medium !== "referrer" && stored.source !== "me")
+    if (!replace) return
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed))
+    // A new source must reach the current session's row too, so forget which ids were written.
+    if (stored) localStorage.removeItem(RECORDED_KEY)
   } catch {
     // Storage blocked (private mode etc.) -- attribution is optional.
   }

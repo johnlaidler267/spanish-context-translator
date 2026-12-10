@@ -11,6 +11,7 @@ import {
   getStoredSignupSource,
   parseSignupSource,
   recordSignupSource,
+  sourceFromReferrer,
 } from "@/lib/signup-source"
 
 const NOW = new Date("2026-11-09T12:00:00Z")
@@ -36,6 +37,21 @@ describe("parseSignupSource", () => {
     })
   })
 
+  it("falls back to the referring site when there's no tag", () => {
+    expect(parseSignupSource("", "/", "https://old.reddit.com/r/Spanish/comments/x", NOW, "lexalens.com")).toMatchObject({
+      source: "reddit",
+      utm_medium: "referrer",
+    })
+    expect(parseSignupSource("", "/", "https://l.instagram.com/?u=x", NOW, "lexalens.com")?.source).toBe("instagram")
+    expect(parseSignupSource("", "/", "https://www.someblog.org/post", NOW, "lexalens.com")?.source).toBe("someblog.org")
+  })
+
+  it("ignores a referrer from the site itself", () => {
+    expect(sourceFromReferrer("https://lexalens.com/discover", "lexalens.com")).toBeNull()
+    expect(sourceFromReferrer("https://www.lexalens.com/", "lexalens.com")).toBeNull()
+    expect(sourceFromReferrer("not a url", "lexalens.com")).toBeNull()
+  })
+
   it("returns null with no tag", () => {
     expect(parseSignupSource("?code=abc", "/", "", NOW)).toBeNull()
     expect(parseSignupSource("?ref=%20", "/", "", NOW)).toBeNull()
@@ -55,6 +71,31 @@ describe("capture + record", () => {
     window.history.replaceState(null, "", "/?ref=tiktok")
     captureSignupSource()
     expect(getStoredSignupSource()?.source).toBe("linkedin")
+  })
+
+  it("lets a real tag replace a referrer guess, but not another tag", () => {
+    Object.defineProperty(document, "referrer", { value: "https://www.reddit.com/", configurable: true })
+    window.history.replaceState(null, "", "/")
+    captureSignupSource()
+    expect(getStoredSignupSource()).toMatchObject({ source: "reddit", utm_medium: "referrer" })
+    window.history.replaceState(null, "", "/?ref=teachers")
+    captureSignupSource()
+    expect(getStoredSignupSource()?.source).toBe("teachers")
+    window.history.replaceState(null, "", "/?ref=tiktok")
+    captureSignupSource()
+    expect(getStoredSignupSource()?.source).toBe("teachers")
+    Object.defineProperty(document, "referrer", { value: "", configurable: true })
+  })
+
+  it("?ref=me always wins, and later tags don't replace it", () => {
+    window.history.replaceState(null, "", "/?ref=instagram")
+    captureSignupSource()
+    window.history.replaceState(null, "", "/?ref=me")
+    captureSignupSource()
+    expect(getStoredSignupSource()?.source).toBe("me")
+    window.history.replaceState(null, "", "/?ref=reddit")
+    captureSignupSource()
+    expect(getStoredSignupSource()?.source).toBe("me")
   })
 
   it("writes once per user id, and again for a new user id", async () => {
