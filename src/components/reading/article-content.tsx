@@ -12,6 +12,7 @@ import {
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react"
 import { TextChunk } from "@/components/reading/text-chunk"
 import { canShowDropCap } from "@/lib/reading/drop-cap"
+import { markSectionHeadings } from "@/lib/reading/section-heading"
 import {
   gapBetweenReconciledChunks,
   looksLikeLineBreakHeavySource,
@@ -463,15 +464,45 @@ export function ArticleContent({
    * already signals "a new section starts here", and floating the initial next to it looks off.
    */
   const isFirstPage = !pagination || pagination.pageIndex === 0
-  const showDropCap =
-    !loading && !errorMessage && isFirstPage && !isVerseLike && items != null && items[0]?.type !== "chapter" &&
-    canShowDropCap(pageText)
+  const showDropCapBase =
+    !loading && !errorMessage && isFirstPage && !isVerseLike && items != null && items[0]?.type !== "chapter"
 
   /** A later page that opens mid-paragraph (the previous page's paragraph carrying over) gets no
    * first-line indent on that opening paragraph — an indent there reads as a new paragraph. */
   const firstParagraphContinues =
     !isFirstPage && !isVerseLike && items != null && items[0]?.type !== "chapter" &&
     opensMidParagraph(pageText)
+
+  /** Which prose paragraph blocks are section titles ("UNA ESTACION DE AMOR", "Primavera"), so they
+   * render as headings instead of indented body paragraphs (see looksLikeSectionHeading). */
+  const sectionHeadingBlocks = useMemo(() => {
+    if (!paragraphBlocks) return new Set<number>()
+    const paraIdx: number[] = []
+    const paraTexts: string[] = []
+    paragraphBlocks.forEach((block, bi) => {
+      if (block.kind !== "paragraph") return
+      paraIdx.push(bi)
+      paraTexts.push(
+        block.entries.map((e) => (e.item.type === "text" ? e.item.text : e.item.chunk)).join(""),
+      )
+    })
+    const continues = paragraphBlocks[0]?.kind === "paragraph" && firstParagraphContinues
+    const marks = markSectionHeadings(paraTexts, continues)
+    return new Set(paraIdx.filter((_, k) => marks[k]))
+  }, [paragraphBlocks, firstParagraphContinues])
+
+  /** Page 1's drop cap goes on the first real paragraph, after any opening section titles. */
+  const dropCapBlockIndex = useMemo(() => {
+    if (!showDropCapBase || !paragraphBlocks) return -1
+    for (let bi = 0; bi < paragraphBlocks.length; bi++) {
+      const block = paragraphBlocks[bi]!
+      if (block.kind !== "paragraph") return -1
+      if (sectionHeadingBlocks.has(bi)) continue
+      const text = block.entries.map((e) => (e.item.type === "text" ? e.item.text : e.item.chunk)).join("")
+      return canShowDropCap(text) ? bi : -1
+    }
+    return -1
+  }, [showDropCapBase, paragraphBlocks, sectionHeadingBlocks])
 
   const handleGlobalClick = useCallback((e: MouseEvent) => {
     const target = e.target as HTMLElement
@@ -713,7 +744,16 @@ export function ArticleContent({
           // line, not just running text — see groupItemsIntoParagraphBlocks.
           return paragraphBlocks.map((block, bi) => {
             if (block.kind === "chapter") return renderChapterHeading(block.key, block.item)
-            const isDropCapParagraph = showDropCap && bi === 0
+            const isDropCapParagraph = bi === dropCapBlockIndex
+            if (sectionHeadingBlocks.has(bi)) {
+              return (
+                <p key={block.key} className="section-heading" role="heading" aria-level={3}>
+                  {block.entries.map((entry, ei) =>
+                    renderFlowItem(entry.item, entry.key, ei > 0 ? block.entries[ei - 1]!.item : null),
+                  )}
+                </p>
+              )
+            }
             return (
               <p
                 key={block.key}

@@ -6,6 +6,7 @@
  */
 
 import { canShowDropCap } from "@/lib/reading/drop-cap"
+import { markSectionHeadings } from "@/lib/reading/section-heading"
 import { READING_CONTENT_TOP_MOBILE_REM } from "@/lib/reading/reading-layout"
 import type { PageSplitLimits } from "@/lib/translate"
 import {
@@ -344,22 +345,36 @@ function setRealFitProbeText(probe: HTMLDivElement, text: string, isFirstPage: b
   probe.style.whiteSpace = "normal"
   // No drop cap when the page opens with a chapter heading (see ArticleContent's showDropCap).
   let dropCapPending =
-    isFirstPage && segments[0]?.kind === "text" && canShowDropCap(segments[0].text)
+    isFirstPage && segments[0]?.kind === "text"
   // A later page opening mid-paragraph renders that paragraph unindented (see ArticleContent's
   // firstParagraphContinues).
   let continuationPending =
     !isFirstPage && segments[0]?.kind === "text" && opensMidParagraph(segments[0].text)
+  // Same section-title detection as ArticleContent, over the page's prose paragraphs in order.
+  const paragraphs: string[] = []
+  for (const seg of segments) {
+    if (seg.kind === "text") for (const part of seg.text.split(PARAGRAPH_BREAK_MARKER)) if (part.length > 0) paragraphs.push(part)
+  }
+  const headingMarks = markSectionHeadings(paragraphs, continuationPending)
+  let paraIndex = 0
   for (const seg of segments) {
     if (seg.kind === "chapter") {
       probe.appendChild(createChapterHeadingProbe(seg.label))
+      dropCapPending = false
       continue
     }
     for (const part of seg.text.split(PARAGRAPH_BREAK_MARKER)) {
       if (part.length === 0) continue
       const p = document.createElement("p")
-      p.className = dropCapPending ? "article-drop-cap" : continuationPending ? "" : "indent-5 md:indent-7"
-      dropCapPending = false
-      continuationPending = false
+      if (headingMarks[paraIndex++]) {
+        p.className = "section-heading"
+        continuationPending = false
+      } else {
+        p.className =
+          dropCapPending && canShowDropCap(part) ? "article-drop-cap" : continuationPending ? "" : "indent-5 md:indent-7"
+        dropCapPending = false
+        continuationPending = false
+      }
       p.textContent = part
       probe.appendChild(p)
     }

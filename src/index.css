@@ -94,6 +94,29 @@
   }
 }
 
+/* Article mode: a section title kept as its own short paragraph in imported books
+   ("UNA ESTACION DE AMOR", "I. PLATERO") — see looksLikeSectionHeading. Centered and set apart
+   from the body; still made of hoverable chunks. A title right under another one ("Primavera")
+   reads as its subtitle. */
+.section-heading {
+  margin: 2.25rem 0 1.5rem;
+  text-align: center;
+  text-indent: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.section-heading:first-child {
+  margin-top: 0.5rem;
+}
+.section-heading + .section-heading {
+  margin-top: -0.75rem;
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: 0;
+  opacity: 0.8;
+}
+
 /* Article mode: drop cap on page 1's opening paragraph (prose only — see ArticleContent). */
 .article-drop-cap::first-letter {
   float: left;
