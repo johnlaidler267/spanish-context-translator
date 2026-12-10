@@ -29,6 +29,8 @@ export interface DemoChunk {
   note?: string
   /** What follows the chunk in the passage: punctuation and/or a space. Default " ". */
   after?: string
+  /** An idiom whose literal reading is off: one of the phone demo's "hidden meanings". */
+  idiom?: boolean
 }
 
 export interface DemoPassage {
@@ -85,7 +87,7 @@ export const DEMO_PASSAGES: Record<EnglishGlossedDemoLanguage, Record<DemoLevel,
         { text: "dijo", meaning: "told", literal: "said", note: "preterite of decir (irregular)" },
         { text: "que", meaning: "that" },
         {
-          text: "le daba igual",
+          text: "le daba igual", idiom: true,
           meaning: "she didn't care",
           literal: "to her it gave equal",
           note: "dar igual = not to mind; me da igual = whatever",
@@ -98,7 +100,7 @@ export const DEMO_PASSAGES: Record<EnglishGlossedDemoLanguage, Record<DemoLevel,
         { text: "al", meaning: "to the", note: "al = a + el" },
         { text: "restaurante", meaning: "restaurant" },
         {
-          text: "puso el grito en el cielo",
+          text: "puso el grito en el cielo", idiom: true,
           meaning: "she hit the roof",
           literal: "she put the scream in the sky",
           note: "idiom: to get loudly upset",
@@ -138,7 +140,7 @@ export const DEMO_PASSAGES: Record<EnglishGlossedDemoLanguage, Record<DemoLevel,
           note: "takes the subjunctive here",
         },
         {
-          text: "le dé vueltas",
+          text: "le dé vueltas", idiom: true,
           meaning: "I mull it over",
           literal: "I give it turns",
           note: "darle vueltas a algo = to mull over; dé is subjunctive",
@@ -149,13 +151,13 @@ export const DEMO_PASSAGES: Record<EnglishGlossedDemoLanguage, Record<DemoLevel,
         { text: "entender", meaning: "to understand" },
         { text: "cómo", meaning: "how" },
         {
-          text: "se las arregló",
+          text: "se las arregló", idiom: true,
           meaning: "he managed",
           literal: "he arranged them for himself",
           note: "arreglárselas = to get by, to pull it off",
         },
         { text: "para", meaning: "to", literal: "in order to" },
-        { text: "salirse con la suya", meaning: "get his way", literal: "leave with his own", after: ". " },
+        { text: "salirse con la suya", idiom: true, meaning: "get his way", literal: "leave with his own", after: ". " },
         { text: "Si", meaning: "if" },
         { text: "lo", meaning: "it" },
         { text: "hubiera sabido", meaning: "I had known", note: "pluperfect subjunctive after si", after: ", " },
@@ -213,7 +215,7 @@ export const DEMO_PASSAGES: Record<EnglishGlossedDemoLanguage, Record<DemoLevel,
         { text: "a dit", meaning: "told", literal: "has said", note: "passé composé of dire" },
         { text: "que", meaning: "that" },
         {
-          text: "ça lui était égal",
+          text: "ça lui était égal", idiom: true,
           meaning: "he didn't care",
           literal: "that was equal to him",
           note: "ça m'est égal = I don't mind",
@@ -229,7 +231,7 @@ export const DEMO_PASSAGES: Record<EnglishGlossedDemoLanguage, Record<DemoLevel,
         { text: "restaurant", meaning: "restaurant", after: ", " },
         { text: "il", meaning: "he" },
         {
-          text: "est tombé des nues",
+          text: "est tombé des nues", idiom: true,
           meaning: "was stunned",
           literal: "fell from the clouds",
           note: "idiom: to be completely taken aback",
@@ -257,7 +259,7 @@ export const DEMO_PASSAGES: Record<EnglishGlossedDemoLanguage, Record<DemoLevel,
       chunks: [
         { text: "J'", meaning: "I", after: "" },
         {
-          text: "ai beau",
+          text: "ai beau", idiom: true,
           meaning: "no matter how much",
           literal: "have beautiful",
           note: "avoir beau + infinitive = however much…",
@@ -298,6 +300,7 @@ interface EnglishDemoChunk {
   es: Gloss
   fr: Gloss
   after?: string
+  idiom?: boolean
 }
 
 interface EnglishDemoPassage {
@@ -375,7 +378,7 @@ export const ENGLISH_DEMO_PASSAGES: Record<DemoLevel, EnglishDemoPassage> = {
         fr: { meaning: "elle" },
       },
       {
-        text: "didn't mind",
+        text: "didn't mind", idiom: true,
         es: { meaning: "le daba igual", literal: "no le molestaba", note: "mind = importar, molestar; I don't mind = me da igual" },
         fr: { meaning: "ça lui était égal", literal: "ne la dérangeait pas", note: "mind = déranger ; I don't mind = ça m'est égal" },
       },
@@ -397,7 +400,7 @@ export const ENGLISH_DEMO_PASSAGES: Record<DemoLevel, EnglishDemoPassage> = {
       { text: "restaurant", es: { meaning: "restaurante" }, fr: { meaning: "restaurant" } },
       { text: "she", es: { meaning: "(ella)" }, fr: { meaning: "elle" } },
       {
-        text: "hit the roof",
+        text: "hit the roof", idiom: true,
         es: { meaning: "puso el grito en el cielo", literal: "golpeó el techo", note: "expresión: enfadarse muchísimo" },
         fr: { meaning: "a piqué une crise", literal: "a frappé le plafond", note: "expression : se mettre très en colère" },
       },
@@ -433,7 +436,7 @@ export const ENGLISH_DEMO_PASSAGES: Record<DemoLevel, EnglishDemoPassage> = {
         fr: { meaning: "j'ai beau", literal: "peu importe combien", note: "no matter how / what / where = peu importe comment / quoi / où" },
       },
       {
-        text: "I mull it over",
+        text: "I mull it over", idiom: true,
         es: { meaning: "le doy vueltas", literal: "lo rumio", note: "mull over = darle vueltas a algo; el pronombre va en medio" },
         fr: { meaning: "j'y réfléchis", literal: "je le rumine", note: "mull over = ressasser ; le pronom se place au milieu" },
         after: ", ",
@@ -451,7 +454,7 @@ export const ENGLISH_DEMO_PASSAGES: Record<DemoLevel, EnglishDemoPassage> = {
       { text: "how", es: { meaning: "cómo" }, fr: { meaning: "comment" } },
       { text: "he", es: { meaning: "(él)" }, fr: { meaning: "il" } },
       {
-        text: "got away with",
+        text: "got away with", idiom: true,
         es: { meaning: "se salió con la suya", literal: "se escapó con", note: "get away with something = librarse de las consecuencias" },
         fr: { meaning: "s'en est tiré", literal: "s'est échappé avec", note: "get away with something = s'en tirer sans conséquences" },
       },
@@ -481,7 +484,7 @@ export function demoPassage(language: DemoLanguage, native: NativeLanguage, leve
   const key = native === "french" ? "fr" : "es"
   return {
     initial: source.initial,
-    chunks: source.chunks.map(({ text, after, [key]: gloss }) => ({ text, after, ...gloss })),
+    chunks: source.chunks.map(({ text, after, idiom, [key]: gloss }) => ({ text, after, idiom, ...gloss })),
   }
 }
 

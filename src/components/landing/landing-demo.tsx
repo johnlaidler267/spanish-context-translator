@@ -89,15 +89,15 @@ export function LandingDemo({
     setPointer(null)
   }
 
-  // Phone phrase hunt: the phrases whose literal reading differs from what they mean are
-  // "hidden meanings". The showcase one starts found, its reveal card already open in the space
+  // Phone phrase hunt: the passage's idioms (flagged in demo-passages.ts) are its "hidden
+  // meanings". The showcase one starts found, its reveal card already open in the space
   // under the passage (the punchline up front); each one the visitor slides onto pops into that
   // card and bumps the score. Finding them all lights up the "Try a short read" button.
-  const targets = passage.chunks.flatMap((c, i) => (c.literal ? [i] : []))
+  const targets = passage.chunks.flatMap((c, i) => (c.idiom && c.literal ? [i] : []))
   const [hunt, setHunt] = useState({ key: passageKey, found: [passage.initial], last: passage.initial })
   const current = hunt.key === passageKey ? hunt : { key: passageKey, found: [passage.initial], last: passage.initial }
   const discover = (id: number) => {
-    if (!passage.chunks[id]?.literal) return
+    if (!targets.includes(id)) return
     setHunt({ key: passageKey, found: current.found.includes(id) ? current.found : [...current.found, id], last: id })
   }
   const foundCount = current.found.filter((i) => targets.includes(i)).length
