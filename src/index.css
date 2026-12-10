@@ -1728,6 +1728,12 @@ article span {
     border-bottom-left-radius: 10px;
     border-bottom-right-radius: 10px;
   }
+  /* The orange corner ticks are square L's; on the rounded mobile box they sat outside the
+     curve like a second, square corner. Curve them to the same 10px so they hug it. */
+  .textarea-wrapper .corner-tl { border-top-left-radius: 10px; }
+  .textarea-wrapper .corner-tr { border-top-right-radius: 10px; }
+  .textarea-wrapper .corner-bl { border-bottom-left-radius: 10px; }
+  .textarea-wrapper .corner-br { border-bottom-right-radius: 10px; }
   .textarea-toolbar .voice-input-wrap {
     max-width: none;
   }
