@@ -93,15 +93,23 @@ export function LandingDemo({
   const passageRef = useRef<HTMLParagraphElement>(null)
   const handRef = useRef<HTMLSpanElement>(null)
   const ghostStopped = useRef(false)
-  const passageKeyRef = useRef(passageKey)
-  useEffect(() => {
-    passageKeyRef.current = passageKey
-  }, [passageKey])
+  // Cancels a playing walkthrough (its animation and pending phrase switches).
+  const ghostCancel = useRef<(() => void) | null>(null)
   const stopGhost = () => {
     ghostStopped.current = true
+    ghostCancel.current?.()
+    ghostCancel.current = null
     setGhostOn(false)
     setGhostPending(false)
   }
+  // A new language or level swaps the passage out from under the hand: stop it there.
+  useEffect(() => {
+    if (ghostCancel.current) {
+      stopGhost()
+      release()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a passage change
+  }, [passageKey])
   const ghostChunks = passage.chunks.length
   const ghostTarget = passage.initial
   useEffect(() => {
@@ -109,7 +117,13 @@ export function LandingDemo({
     // Plays even with the OS "reduce motion" setting on (Johnny's call, 2026-12-07): it's one
     // slow glide that teaches the page's only gesture, and many visitors have that setting on
     // without knowing it, which hid the walkthrough from them entirely.
-    let raf = 0
+    //
+    // The glide is a Web Animation on `transform`, so the browser's compositor moves the hand
+    // on its own, off the main thread. It used to be a requestAnimationFrame loop that set React
+    // state (hovered phrase + pointer) and measured the card on every frame, which re-rendered
+    // the whole passage ~60 times a second and stuttered on phones. Now React only hears about
+    // the 3-4 moments a different phrase's tooltip opens.
+    const timers: number[] = []
     const start = window.setTimeout(() => {
       const root = passageRef.current
       const hand = handRef.current
@@ -120,62 +134,58 @@ export function LandingDemo({
         const r = el?.getClientRects()[0]
         return r ? [{ id, x: r.left + Math.min(r.width / 2, 60), y: r.top + r.height * 0.55 }] : []
       })
-      if (points.length === 0) return stopGhost()
-      const startKey = passageKeyRef.current
+      if (points.length === 0 || typeof hand.animate !== "function") return stopGhost()
       // Enter from just below the first phrase, then dwell on each phrase and glide to the next.
       const ENTER = 500
       const MOVE = 550
       const DWELL = 1000
       const LAST_DWELL = 1900
-      const path = [{ x: points[0].x + 24, y: points[0].y + 70, id: -1 }, ...points]
       const total = ENTER + (points.length - 1) * (DWELL + MOVE) + LAST_DWELL
-      const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
-      const t0 = performance.now()
-      setGhostOn(true)
-      const frame = (now: number) => {
-        if (ghostStopped.current) return
-        const t = now - t0
-        if (t >= total) {
-          stopGhost()
-          release()
-          return
-        }
-        let x: number, y: number, over: number | null
-        if (t < ENTER) {
-          const k = ease(t / ENTER)
-          x = path[0].x + (path[1].x - path[0].x) * k
-          y = path[0].y + (path[1].y - path[0].y) * k
-          over = null
-        } else {
-          const u = t - ENTER
-          const seg = Math.floor(u / (DWELL + MOVE))
-          const inSeg = u - seg * (DWELL + MOVE)
-          const a = points[Math.min(seg, points.length - 1)]
-          const b = points[Math.min(seg + 1, points.length - 1)]
-          const k = inSeg < DWELL ? 0 : ease((inSeg - DWELL) / MOVE)
-          x = a.x + (b.x - a.x) * k
-          y = a.y + (b.y - a.y) * k
-          over = k < 0.5 ? a.id : b.id
-        }
-        if (passageKeyRef.current !== startKey) {
-          stopGhost()
-          release()
-          return
-        }
-        const box = (hand.offsetParent ?? root).getBoundingClientRect()
-        hand.style.transform = `translate(${x - box.left}px, ${y - box.top}px)`
-        if (over == null) release()
-        else {
-          setHovered(over)
-          setPointer({ x, y })
-        }
-        raf = requestAnimationFrame(frame)
+      const box = (hand.offsetParent ?? root).getBoundingClientRect()
+      const at = (x: number, y: number) => `translate3d(${x - box.left}px, ${y - box.top}px, 0)`
+      // easeInOutQuad, the curve the old frame loop used.
+      const GLIDE = "cubic-bezier(0.45, 0, 0.55, 1)"
+      const keyframes: Keyframe[] = [{ offset: 0, transform: at(points[0].x + 24, points[0].y + 70), easing: GLIDE }]
+      points.forEach((p, i) => {
+        const arrive = ENTER + i * (DWELL + MOVE)
+        keyframes.push({ offset: arrive / total, transform: at(p.x, p.y), easing: "linear" })
+        if (i < points.length - 1) keyframes.push({ offset: (arrive + DWELL) / total, transform: at(p.x, p.y), easing: GLIDE })
+      })
+      keyframes.push({ offset: 1, transform: at(points[points.length - 1].x, points[points.length - 1].y) })
+      const anim = hand.animate(keyframes, { duration: total, fill: "forwards" })
+      // Each phrase's tooltip opens as the hand reaches it (the first on arrival, the rest
+      // halfway through the glide, where a real pointer would cross into the next phrase) and
+      // stays put at the phrase's resting point rather than chasing the hand.
+      const showPhrase = (p: { id: number; x: number; y: number }) => {
+        setHovered(p.id)
+        setPointer({ x: p.x, y: p.y })
       }
-      raf = requestAnimationFrame(frame)
+      timers.push(window.setTimeout(() => showPhrase(points[0]), ENTER))
+      points.slice(1).forEach((p, i) => {
+        timers.push(window.setTimeout(() => showPhrase(p), ENTER + i * (DWELL + MOVE) + DWELL + MOVE / 2))
+      })
+      timers.push(
+        window.setTimeout(() => {
+          stopGhost()
+          release()
+        }, total),
+      )
+      ghostCancel.current = () => {
+        timers.forEach((t) => window.clearTimeout(t))
+        // Keep the hand where it is while it fades out, instead of snapping to the corner.
+        try {
+          anim.commitStyles()
+        } catch {
+          // Not rendered (already unmounted): nothing to keep.
+        }
+        anim.cancel()
+      }
+      setGhostOn(true)
     }, 1200)
     return () => {
       window.clearTimeout(start)
-      cancelAnimationFrame(raf)
+      ghostCancel.current?.()
+      ghostCancel.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per page: plays when the demo first shows
   }, [])
