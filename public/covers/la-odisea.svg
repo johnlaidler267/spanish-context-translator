@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+<rect width="400" height="600" fill="#e9e1cf"/>
+
+<circle cx="200" cy="230" r="135" fill="#d9cfb8"/>
+<path d="M65 330 q35 -14 70 0 t70 0 t70 0 t60 0 v0" stroke="#5a3f6e" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M200 165 c-55 0 -78 40 -78 95 v70 q0 12 14 14 l40 6 v-70 h-14 v-38 h76 v38 h-14 v70 l40 -6 q14 -2 14 -14 v-70 c0 -55 -23 -95 -78 -95z" fill="#b5834a"/>
+<path d="M186 242 v100 h28 v-100z" fill="#d9cfb8"/>
+<path d="M150 242 h100" stroke="#d9cfb8" stroke-width="14"/>
+<path d="M200 165 q-30 -55 15 -95 q30 10 55 40 q-40 0 -70 55z" fill="#a33b2f"/>
+<rect x="16" y="16" width="368" height="568" fill="none" stroke="#2b2a44" stroke-width="2" opacity=".45"/>
+<rect x="22" y="22" width="356" height="556" fill="none" stroke="#2b2a44" stroke-width="1" opacity=".3"/>
+<line x1="170" y1="438" x2="230" y2="438" stroke="#2b2a44" stroke-width="2" opacity=".5"/>
+<text x="200" y="498" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#2b2a44">La Odisea</text>
+<text x="200" y="560" text-anchor="middle" font-family="Georgia, serif" font-size="13" letter-spacing="3" fill="#2b2a44" opacity=".75">HOMER</text></svg>

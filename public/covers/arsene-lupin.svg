@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+<rect width="400" height="600" fill="#efe6d8"/>
+
+<circle cx="200" cy="230" r="135" fill="#e2d3bd"/>
+<rect x="140" y="100" width="120" height="130" rx="6" fill="#2a2230"/>
+<rect x="140" y="200" width="120" height="18" fill="#8e2b3a"/>
+<ellipse cx="200" cy="234" rx="105" ry="20" fill="#2a2230"/>
+<circle cx="232" cy="310" r="38" fill="none" stroke="#c9a03a" stroke-width="7"/>
+<circle cx="232" cy="310" r="32" fill="#f6efe3" opacity=".6"/>
+<path d="M232 348 q-10 40 -50 50" stroke="#c9a03a" stroke-width="3" fill="none"/>
+<rect x="16" y="16" width="368" height="568" fill="none" stroke="#2a2230" stroke-width="2" opacity=".45"/>
+<rect x="22" y="22" width="356" height="556" fill="none" stroke="#2a2230" stroke-width="1" opacity=".3"/>
+<line x1="170" y1="438" x2="230" y2="438" stroke="#2a2230" stroke-width="2" opacity=".5"/>
+<text x="200" y="478" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#2a2230">Arsène Lupin</text><text x="200" y="514" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#2a2230">gentleman-cambrioleur</text>
+<text x="200" y="560" text-anchor="middle" font-family="Georgia, serif" font-size="13" letter-spacing="3" fill="#2a2230" opacity=".75">MAURICE LEBLANC</text></svg>

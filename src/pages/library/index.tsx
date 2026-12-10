@@ -422,7 +422,9 @@ export default function LibraryPage({ onStartReading, onStartDiscoverReading }: 
       setPublishPrefill({
         title: book.title,
         author: book.author ?? "",
-        text: full.text,
+        // Start where the reader starts: past the front matter parse-epub.ts detected (title
+        // page, contents, copyright), not at the top of the raw EPUB text.
+        text: full.text.slice(book.storyStartOffset),
         type: "book",
         coverImage: book.coverImage,
       })

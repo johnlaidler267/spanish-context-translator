@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+<rect width="400" height="600" fill="#1f3b4a"/>
+
+<circle cx="285" cy="120" r="38" fill="#f3e6c8"/><circle cx="300" cy="110" r="34" fill="#1f3b4a"/>
+<path d="M120 400 q10 -120 -5 -200" stroke="#0f2530" stroke-width="12" fill="none" stroke-linecap="round"/>
+<g fill="#2e6b5e"><path d="M115 200 q-60 -10 -85 30 q45 -20 85 -30z"/><path d="M115 200 q-30 -50 -80 -55 q40 20 80 55z"/><path d="M115 200 q20 -60 70 -70 q-40 30 -70 70z"/><path d="M115 200 q60 -15 85 25 q-45 -20 -85 -25z"/></g>
+<path d="M0 400 h400 v40 h-400z" fill="#0f2530"/>
+<path d="M210 230 q25 -30 50 -5 q25 -25 50 5 q-25 -12 -50 8 q-25 -20 -50 -8z" fill="#f2b84b"/>
+<g fill="#f3e6c8" opacity=".7"><circle cx="70" cy="80" r="2"/><circle cx="180" cy="60" r="2"/><circle cx="220" cy="150" r="1.5"/><circle cx="340" cy="220" r="2"/></g>
+<rect x="16" y="16" width="368" height="568" fill="none" stroke="#f3e6c8" stroke-width="2" opacity=".45"/>
+<rect x="22" y="22" width="356" height="556" fill="none" stroke="#f3e6c8" stroke-width="1" opacity=".3"/>
+<line x1="170" y1="438" x2="230" y2="438" stroke="#f3e6c8" stroke-width="2" opacity=".5"/>
+<text x="200" y="478" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#f3e6c8">Antes de</text><text x="200" y="514" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#f3e6c8">ser libres</text>
+<text x="200" y="560" text-anchor="middle" font-family="Georgia, serif" font-size="13" letter-spacing="3" fill="#f3e6c8" opacity=".75">JULIA ALVAREZ</text></svg>

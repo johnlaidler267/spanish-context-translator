@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+<rect width="400" height="600" fill="#3a2326"/>
+
+<rect x="90" y="70" width="220" height="300" rx="4" fill="#4d2f33"/>
+<path d="M90 70 l110 -40 l110 40z" fill="#2a181b"/>
+<rect x="130" y="110" width="140" height="120" fill="#e8b665" opacity=".9"/>
+<path d="M200 110 v120 M130 170 h140" stroke="#4d2f33" stroke-width="8"/>
+<g transform="rotate(-30 200 320)"><rect x="194" y="250" width="12" height="140" rx="4" fill="#8a5a3b"/><path d="M206 255 h40 q10 20 0 40 h-40z" fill="#b9c0c6"/></g>
+<rect x="60" y="370" width="280" height="8" fill="#2a181b"/>
+<rect x="16" y="16" width="368" height="568" fill="none" stroke="#f1e3d0" stroke-width="2" opacity=".45"/>
+<rect x="22" y="22" width="356" height="556" fill="none" stroke="#f1e3d0" stroke-width="1" opacity=".3"/>
+<line x1="170" y1="438" x2="230" y2="438" stroke="#f1e3d0" stroke-width="2" opacity=".5"/>
+<text x="200" y="478" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#f1e3d0">El crimen</text><text x="200" y="514" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#f1e3d0">y el castigo</text>
+<text x="200" y="560" text-anchor="middle" font-family="Georgia, serif" font-size="13" letter-spacing="3" fill="#f1e3d0" opacity=".75">FYODOR DOSTOYEVSKY</text></svg>

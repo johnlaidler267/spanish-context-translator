@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+<rect width="400" height="600" fill="#1d2233"/>
+
+<g fill="none" stroke="#e45d4a" stroke-width="5"><ellipse cx="200" cy="230" rx="130" ry="45"/><ellipse cx="200" cy="230" rx="130" ry="45" transform="rotate(60 200 230)"/><ellipse cx="200" cy="230" rx="130" ry="45" transform="rotate(-60 200 230)"/></g>
+<circle cx="200" cy="230" r="22" fill="#f2c443"/>
+<circle cx="330" cy="230" r="9" fill="#e9e4d8"/><circle cx="135" cy="118" r="9" fill="#e9e4d8"/><circle cx="135" cy="342" r="9" fill="#e9e4d8"/>
+<rect x="16" y="16" width="368" height="568" fill="none" stroke="#e9e4d8" stroke-width="2" opacity=".45"/>
+<rect x="22" y="22" width="356" height="556" fill="none" stroke="#e9e4d8" stroke-width="1" opacity=".3"/>
+<line x1="170" y1="438" x2="230" y2="438" stroke="#e9e4d8" stroke-width="2" opacity=".5"/>
+<text x="200" y="498" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#e9e4d8">Maniac</text>
+<text x="200" y="560" text-anchor="middle" font-family="Georgia, serif" font-size="13" letter-spacing="3" fill="#e9e4d8" opacity=".75">BENJAMÍN LABATUT</text></svg>

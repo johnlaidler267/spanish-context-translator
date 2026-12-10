@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+<rect width="400" height="600" fill="#f3ead2"/>
+
+<circle cx="200" cy="230" r="130" fill="#e8d9b0"/>
+<path d="M60 360 h280" stroke="#c9b27a" stroke-width="6" stroke-linecap="round"/>
+<ellipse cx="200" cy="300" rx="62" ry="58" fill="#f2c443"/>
+<circle cx="200" cy="232" r="40" fill="#f2c443"/>
+<circle cx="214" cy="224" r="5" fill="#3a2a10"/>
+<path d="M236 232 l20 6 l-20 6 z" fill="#e07b2a"/>
+<path d="M160 300 q-25 -10 -30 15 q20 5 30 -5z" fill="#e2ac2c"/>
+<path d="M185 356 v12 M215 356 v12" stroke="#e07b2a" stroke-width="5" stroke-linecap="round"/>
+<g transform="rotate(20 250 120)"><ellipse cx="250" cy="128" rx="16" ry="20" fill="#a0672c"/><path d="M232 112 q18 -14 36 0 q-18 8 -36 0z" fill="#6f4520"/><path d="M250 104 v-10" stroke="#6f4520" stroke-width="4"/></g>
+<path d="M232 160 q-6 10 -2 18 M268 150 q6 10 2 18" stroke="#c9b27a" stroke-width="3" fill="none" stroke-linecap="round"/>
+<rect x="16" y="16" width="368" height="568" fill="none" stroke="#4a3a1c" stroke-width="2" opacity=".45"/>
+<rect x="22" y="22" width="356" height="556" fill="none" stroke="#4a3a1c" stroke-width="1" opacity=".3"/>
+<line x1="170" y1="438" x2="230" y2="438" stroke="#4a3a1c" stroke-width="2" opacity=".5"/>
+<text x="200" y="478" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#4a3a1c">An Elementary</text><text x="200" y="514" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#4a3a1c">Spanish Reader</text>
+<text x="200" y="560" text-anchor="middle" font-family="Georgia, serif" font-size="13" letter-spacing="3" fill="#4a3a1c" opacity=".75">EARL STANLEY HARRISON</text></svg>

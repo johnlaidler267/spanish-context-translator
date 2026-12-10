@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+<rect width="400" height="600" fill="#f1ece0"/>
+
+<circle cx="200" cy="230" r="135" fill="#e3dccb"/>
+<g stroke="#3b3256" stroke-width="5" fill="none" stroke-linecap="round"><path d="M200 210 q-40 -40 -90 -50 M110 160 l-20 -25 M110 160 l-25 10"/><path d="M200 210 q30 -60 20 -110 M220 100 l-15 -20 M220 100 l20 -15"/><path d="M200 210 q60 -20 100 -60 M300 150 l25 -5 M300 150 l5 -25"/><path d="M200 210 q-60 30 -90 80 M110 290 l-25 0"/><path d="M200 210 q20 70 80 150 M280 360 l25 5 M280 360 l-5 25 M245 300 l25 -10"/></g>
+<circle cx="200" cy="210" r="26" fill="#b8324b"/><circle cx="200" cy="210" r="9" fill="#2e2a3d"/>
+<rect x="16" y="16" width="368" height="568" fill="none" stroke="#2e2a3d" stroke-width="2" opacity=".45"/>
+<rect x="22" y="22" width="356" height="556" fill="none" stroke="#2e2a3d" stroke-width="1" opacity=".3"/>
+<line x1="170" y1="438" x2="230" y2="438" stroke="#2e2a3d" stroke-width="2" opacity=".5"/>
+<text x="200" y="478" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#2e2a3d">Recuerdos</text><text x="200" y="514" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#2e2a3d">de mi vida</text>
+<text x="200" y="560" text-anchor="middle" font-family="Georgia, serif" font-size="13" letter-spacing="3" fill="#2e2a3d" opacity=".75">SANTIAGO RAMÓN Y CAJAL</text></svg>
