@@ -2467,7 +2467,8 @@ article span {
 @media (min-width: 64rem) {
   .discover-grid {
     gap: 1.15rem;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+    /* Always 4 across on desktop. auto-fill gave 3, 4 or 5 depending on window width. */
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
