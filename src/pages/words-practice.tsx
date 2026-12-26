@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { ArrowLeft, Check, Loader2, Lightbulb, Sparkles, X } from "lucide-react"
 import { useLandingShellNewChat } from "@/components/landing/landing-shell-layout"
@@ -297,11 +298,11 @@ function PracticeCard({
     const input = inputRef.current
     const start = input?.selectionStart ?? typed.length
     const end = input?.selectionEnd ?? typed.length
-    setTyped(typed.slice(0, start) + letter + typed.slice(end))
-    requestAnimationFrame(() => {
-      input?.focus()
-      input?.setSelectionRange(start + letter.length, start + letter.length)
-    })
+    // Render now, not next frame: setting the value moves the caret to the end, so a key pressed
+    // before the caret was put back landed at the end of the word.
+    flushSync(() => setTyped(typed.slice(0, start) + letter + typed.slice(end)))
+    input?.focus()
+    input?.setSelectionRange(start + letter.length, start + letter.length)
   }
 
   const { state: explanation, explain } = useExplanation(answerText(word.word), learning)
