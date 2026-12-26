@@ -80,6 +80,14 @@ test("warm-up leads into a round; feedback names the slip; misses come back", as
   await expect(page.getByText("Preterite", { exact: true })).toBeVisible()
 })
 
+test("the drill header gives the verb's meaning in the tense being asked for", async ({ page }) => {
+  await setupMocks(page)
+  await seedSettings(page, { tenses: ["perfect"], verbs: "common", mode: "bare" })
+  await page.goto("/learn/conjugation")
+  await page.getByRole("button", { name: "Start a round" }).click()
+  await expect(page.getByTestId("drill-meaning")).toHaveText(/^(have|has) /)
+})
+
 test("the si-clause lesson runs end to end and hands off to a one-off drill", async ({ page }) => {
   await setupMocks(page)
   await page.goto("/learn")

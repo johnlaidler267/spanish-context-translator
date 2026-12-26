@@ -17,7 +17,6 @@ import {
   type Grade,
   type TenseId,
 } from "@/lib/learn/conjugation"
-import { DRILL_VERB_MEANING } from "@/lib/learn/drill-content"
 import {
   buildMissesRound,
   buildRound,
@@ -27,6 +26,7 @@ import {
   type QuestionMode,
   type VerbSet,
 } from "@/lib/learn/drill-round"
+import { drillEnglish } from "@/lib/learn/english-forms"
 import { loadDrillSettings, loadTenseStats, recordTenseAnswer, saveDrillSettings } from "@/lib/learn/progress-storage"
 import { cn } from "@/lib/utils"
 
@@ -323,7 +323,7 @@ function DrillCard({
     onAnswered(grade, revealed ? "" : typed.trim())
   }
 
-  const meaning = DRILL_VERB_MEANING[item.verb]
+  const meaning = drillEnglish(item)
   return (
     <form
       onSubmit={(e) => {
@@ -342,7 +342,7 @@ function DrillCard({
             >
               {item.verb}
             </p>
-            {meaning && <p className="mt-1.5 text-[0.95rem] text-muted-foreground">{meaning}</p>}
+            {meaning && <p data-testid="drill-meaning" className="mt-1.5 text-[0.95rem] text-muted-foreground">{meaning}</p>}
             <p className="mt-5 font-reading text-[1.35rem] text-foreground">
               <span className="font-medium" data-testid="drill-person">
                 {personLabel(item.tense, item.person)}
