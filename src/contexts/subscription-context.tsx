@@ -7,6 +7,7 @@ import {
   useEffect,
   useLayoutEffect,
   useCallback,
+  useMemo,
   useRef,
   type ReactNode,
 } from "react"
@@ -15,12 +16,15 @@ import { useAuth } from "@/contexts/auth-context"
 
 export interface SubscriptionContextValue {
   status: SubscriptionStatus | null
+  /** True only while the plan is unknown and worth waiting for -- see SubscriptionProvider. */
   isLoading: boolean
+  /** `status` came from the server on this page load, not from the copy saved by an earlier one. */
+  isVerified: boolean
   isLapsed: boolean
   popupDismissed: boolean
   dismissPopup: () => void
-  /** Pass `{ silent: true }` to avoid full-screen loading (e.g. tab visibility refresh). */
-  recheck: (opts?: { silent?: boolean }) => Promise<void>
+  /** Refreshes the plan in the background; never brings the full-screen loading back. */
+  recheck: () => Promise<void>
 }
 
 const SubscriptionContext = createContext<SubscriptionContextValue | null>(null)
@@ -49,11 +53,33 @@ export function clearLapsedModalAck(userId: string | undefined) {
   localStorage.removeItem(lapsedModalAckKey(userId))
 }
 
+const KNOWN_STATUSES: readonly SubscriptionStatus[] = ["active", "trialing", "free", "past_due", "lapsed"]
+
+export function cachedStatusKey(userId: string) {
+  return `lector.subscription-status.${userId}`
+}
+
 /**
- * Survives React Strict Mode remounts (useRef resets; component state resets isLoading to true).
- * After the first completed check in this tab, default rechecks do not toggle the global spinner.
+ * The plan this account had the last time it was checked on this device, so a returning reader's
+ * page can open right away while the real check runs behind it. Only a display/gating hint: the
+ * server enforces plan limits itself, and nothing irreversible may be based on it (`isVerified`).
  */
-let subscriptionBlockingCheckDone = false
+export function readCachedStatus(userId: string): SubscriptionStatus | null {
+  try {
+    const raw = localStorage.getItem(cachedStatusKey(userId))
+    return KNOWN_STATUSES.find((s) => s === raw) ?? null
+  } catch {
+    return null
+  }
+}
+
+export function writeCachedStatus(userId: string, status: SubscriptionStatus) {
+  try {
+    localStorage.setItem(cachedStatusKey(userId), status)
+  } catch {
+    /* storage blocked or full -- the next load just waits for the check, as a first one does */
+  }
+}
 
 /** Cap on how long the status check may block the app shell (supabase.auth.getUser can stall on the GoTrue lock). */
 const STATUS_CHECK_TIMEOUT_MS = 3000
@@ -61,36 +87,36 @@ const STATUS_CHECK_TIMEOUT_MS = 3000
 const TIMED_OUT = Symbol("subscription-status-timeout")
 
 /** Same-module imperative handle so pages can refresh coarse status without `useContext` (avoids duplicate Vite chunks from mixed import specifiers). */
-let subscriptionRecheckImpl: ((opts?: { silent?: boolean }) => Promise<void>) | null = null
+let subscriptionRecheckImpl: (() => Promise<void>) | null = null
 
-export function invokeSubscriptionRecheck(opts?: { silent?: boolean }): Promise<void> {
-  return subscriptionRecheckImpl?.(opts) ?? Promise.resolve()
+export function invokeSubscriptionRecheck(): Promise<void> {
+  return subscriptionRecheckImpl?.() ?? Promise.resolve()
 }
 
 export function SubscriptionProvider({ children }: { children: ReactNode }) {
   const { user, isLoading: authLoading } = useAuth()
-  const [status, setStatus] = useState<SubscriptionStatus | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const userId = user?.id
+  const isRealAccount = user != null && user.is_anonymous !== true
+  /** Latest server answer, tagged with whose it is so it can never apply to a different account. */
+  const [checked, setChecked] = useState<{ userId: string | undefined; status: SubscriptionStatus } | null>(null)
+  /** The account whose first check has finished, failed or timed out. */
+  const [settledFor, setSettledFor] = useState<string | null>(null)
+  const cachedStatus = useMemo(
+    () => (userId && isRealAccount ? readCachedStatus(userId) : null),
+    [userId, isRealAccount],
+  )
+  const isVerified = checked != null && checked.userId === userId
+  const status = isVerified ? checked.status : cachedStatus
+  // The app shell waits on this. It used to wait for the network check on every single load, so
+  // each open or refresh sat on "Preparing your read…" for as long as the database took to
+  // answer (up to the 3s cap). Only an account never seen on this device has anything to wait
+  // for: guests have no plan, and everyone else starts from their last known one.
+  const isLoading = isRealAccount && status === null && settledFor !== userId
   const [popupDismissed, setPopupDismissed] = useState(false)
   /** Invalidates in-flight checks so a late result cannot apply to a newer user or newer request. */
   const requestSeqRef = useRef(0)
 
-  useEffect(() => {
-    // A guest session starting (or replacing a signed-out user) has no plan to wait on —
-    // blocking here would flash the full-screen spinner mid-session.
-    if (user?.is_anonymous === true) return
-    subscriptionBlockingCheckDone = false
-  }, [user?.id, user?.is_anonymous])
-
-  const recheck = useCallback(async (opts?: { silent?: boolean }) => {
-    const silent =
-      opts?.silent === true
-        ? true
-        : opts?.silent === false
-          ? false
-          : subscriptionBlockingCheckDone
-    if (!silent) setIsLoading(true)
-
+  const recheck = useCallback(async () => {
     const seq = ++requestSeqRef.current
     // The timeout only stops the check from blocking the shell — a slow check still applies its
     // result when it lands, so a paid user is never left asserted as "free".
@@ -99,13 +125,14 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       // A failed check (null) says nothing about the plan -- keep whatever was already known
       // (e.g. a tab-refocus recheck on a flaky connection must not demote a paid user).
       if (result.status === null) return
-      setStatus(result.status)
+      setChecked({ userId, status: result.status })
+      if (userId && isRealAccount) writeCachedStatus(userId, result.status)
       if (result.status === "lapsed") {
-        setPopupDismissed(readLapsedModalAck(user?.id))
+        setPopupDismissed(readLapsedModalAck(userId))
       } else {
         // Left the lapsed state (resubscribed, etc.) -- reset the ack so a
         // future lapse shows the popup once again instead of staying silent.
-        clearLapsedModalAck(user?.id)
+        clearLapsedModalAck(userId)
         setPopupDismissed(false)
       }
     })
@@ -120,10 +147,9 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       ])
     } finally {
       window.clearTimeout(timer)
-      setIsLoading(false)
-      subscriptionBlockingCheckDone = true
+      if (userId) setSettledFor(userId)
     }
-  }, [user?.id])
+  }, [userId, isRealAccount])
 
   useLayoutEffect(() => {
     subscriptionRecheckImpl = recheck
@@ -137,13 +163,13 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (authLoading) return
     void recheck()
-  }, [authLoading, user?.id, recheck])
+  }, [authLoading, recheck])
 
   // Refresh status when user returns to the tab (do not re-open lapsed modal if dismissed this session).
   useEffect(() => {
     const handleVisibility = () => {
       if (document.visibilityState === "visible" && (status === "lapsed" || status === "past_due")) {
-        void recheck({ silent: true })
+        void recheck()
       }
     }
     document.addEventListener("visibilitychange", handleVisibility)
@@ -151,13 +177,14 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   }, [status, recheck])
 
   const dismissPopup = useCallback(() => {
-    writeLapsedModalAck(user?.id)
+    writeLapsedModalAck(userId)
     setPopupDismissed(true)
-  }, [user?.id])
+  }, [userId])
 
   const value: SubscriptionContextValue = {
     status,
     isLoading,
+    isVerified,
     isLapsed: status === "lapsed",
     popupDismissed,
     dismissPopup,

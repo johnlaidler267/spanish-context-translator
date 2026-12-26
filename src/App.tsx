@@ -205,7 +205,7 @@ function RouteLoadingFallback() {
 export default function App() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { status: subscriptionStatus, isLapsed, popupDismissed, dismissPopup, isLoading: subscriptionLoading } = useSubscription()
+  const { status: subscriptionStatus, isLapsed, popupDismissed, dismissPopup, isLoading: subscriptionLoading, isVerified: subscriptionVerified } = useSubscription()
   const { user, isGuest, isLoading: authLoading, isSigningIn, openAuthModal } = useAuth()
 
   // The learning language follows the account across devices: apply it once auth has settled.
@@ -227,11 +227,12 @@ export default function App() {
   const isEffectivelyFreeUser =
     user != null && (subscriptionStatus == null || subscriptionStatus === "free" || isLapsed)
   // Narrower than isEffectivelyFreeUser: the plan check actually came back free/lapsed, rather
-  // than still loading (or having failed -- see checkSubscriptionStatus). For actions that can't
+  // than still loading, remembered from an earlier visit, or having failed (see
+  // checkSubscriptionStatus). For actions that can't
   // be undone once taken on a wrong guess, like moving a reader's saved place back to the free
   // preview's last page; the page-turn gate itself still uses the cautious version above.
   const isConfirmedFreeUser =
-    user != null && (subscriptionStatus === "free" || isLapsed)
+    user != null && subscriptionVerified && (subscriptionStatus === "free" || isLapsed)
 
   const [appState, setAppState] = useState<AppState>("landing")
   /** What the loading overlay says: "open" for a Discover open that ran long (nothing is being
@@ -1965,7 +1966,7 @@ export default function App() {
           />
         </Suspense>
       )}
-      {!IS_LOCAL_DEV && isLapsed && !popupDismissed && (
+      {!IS_LOCAL_DEV && subscriptionVerified && isLapsed && !popupDismissed && (
         <SubscriptionLapsedModal
           onDismiss={dismissLapsedModalAndGoHome}
           onDismissForUpgrade={dismissPopup}

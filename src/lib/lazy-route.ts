@@ -57,9 +57,8 @@ function clearReloadMark() {
  * `React.lazy` for route-level code splitting, with recovery from stale-deploy chunk
  * failures. Every deploy replaces the built JS/CSS with new content-hashed filenames;
  * a tab left open from before a deploy still runs old code that points at those now-
- * deleted filenames. This app's SPA rewrite (vercel.json) serves index.html (200,
- * text/html) for any unmatched path, including a missing asset — the browser's module
- * MIME check then rejects it and throws "Failed to fetch dynamically imported module",
+ * deleted filenames. A missing asset is a 404 (vercel.json keeps /assets/ out of the SPA
+ * rewrite, so index.html is never cached under an asset's name) and the browser throws "Failed to fetch dynamically imported module",
  * which used to be an unrecoverable crash into the top-level error boundary the moment
  * someone navigated to a lazy-loaded route (e.g. Discover) after any deploy landed.
  *

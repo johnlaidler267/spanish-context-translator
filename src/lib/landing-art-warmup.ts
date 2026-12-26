@@ -11,8 +11,14 @@ import { MOBILE_MEDIA_QUERY } from "@/contexts/viewport-context"
  *
  * Capped at MAX_WAIT_MS: decoration must never be what strands a reader on the loading bar
  * over a slow connection -- past that the page shows and the art fills in when it arrives.
+ *
+ * Only the first visit holds. After that the art is in the browser's cache and there is nothing
+ * to wait for -- yet `decode()` on an off-page image can still stall for the whole cap, which
+ * kept ready pages on the loading bar for over a second on some refreshes.
  */
 const MAX_WAIT_MS = 1200
+
+const SEEN_KEY = "lector.landing-art-seen"
 
 let ready: Promise<void> | null = null
 let settled = false
@@ -31,9 +37,19 @@ export function warmLandingArtFirstPaint(): void {
     warmed.push(img)
     return img.decode().catch(() => undefined)
   })
+  try {
+    if (localStorage.getItem(SEEN_KEY) === "1") return
+  } catch {
+    /* storage blocked -- treat every visit as the first */
+  }
   const cap = new Promise<void>((resolve) => setTimeout(resolve, MAX_WAIT_MS))
   ready = Promise.race([Promise.all(decoded).then(() => undefined), cap]).then(() => {
     settled = true
+    try {
+      localStorage.setItem(SEEN_KEY, "1")
+    } catch {
+      /* ignore */
+    }
   })
 }
 
