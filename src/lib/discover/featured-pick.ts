@@ -1,7 +1,7 @@
 import type { ContentItem } from "@/lib/discover/content-data"
 
 /**
- * Hand-picked titles for Discover's single "Featured for you" spot, each with a one-sentence
+ * Hand-picked titles for Discover's single "Featured read" spot, each with a one-sentence
  * hook and the opening lines, quoted from the text itself. At most one per language; a learner only ever sees items in their own language.
  * To change what's featured, swap the entry here.
  */

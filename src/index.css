@@ -548,7 +548,7 @@ html.lector-reading-session .global-corner-letter {
     --text-ui-xs:   0.75rem;    --track-ui-xs:   0.01em;
     --text-ui-2xs:  0.6875rem;  --track-ui-2xs:  0.015em;
 
-    /* Label — uppercase section labels, wide tracking (FEATURED FOR YOU, BROWSE) */
+    /* Label — uppercase section labels, wide tracking (FEATURED READ, THE LIBRARY) */
     --text-label-sm:  0.75rem;    --track-label-sm:  0.14em;
     --text-label-xs:  0.6875rem;  --track-label-xs:  0.16em;
     --text-label-2xs: 0.625rem;   --track-label-2xs: 0.18em;
@@ -2534,7 +2534,7 @@ article span {
 .discover-card--featured {
   flex-direction: row;
   align-items: stretch;
-  /* Ambient warm glow marks it as "featured for you" — layered behind the
+  /* Ambient warm glow marks it as the featured read — layered behind the
      card's normal shadow rather than replacing it. */
   box-shadow:
     0 0 34px -4px rgba(201, 122, 90, 0.4),
@@ -2763,6 +2763,19 @@ article span {
 .discover-card--featured .discover-card__title {
   font-size: var(--text-display-sm);
   letter-spacing: var(--track-display-sm);
+}
+
+.discover-card__eyebrow {
+  margin-bottom: 0.55rem;
+  font-family: var(--font-sans);
+  font-size: var(--text-label-2xs);
+  font-weight: 700;
+  letter-spacing: var(--track-label-2xs);
+  text-transform: uppercase;
+  color: #a8583a;
+}
+.dark .discover-card__eyebrow {
+  color: #d98f72;
 }
 
 .discover-card__hook {

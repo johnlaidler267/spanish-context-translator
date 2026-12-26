@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react"
 import type { ReactNode } from "react"
 import { useNavigate } from "react-router-dom"
-import { Compass, Library, Plus, Sparkles } from "lucide-react"
+import { Compass, Library, Plus } from "lucide-react"
 import { useLandingShellNewChat } from "@/components/landing/landing-shell-layout"
 import { DiscoverLoadingState } from "@/components/discover/discover-loading-state"
 import {
@@ -309,10 +309,7 @@ export default function DiscoverPage({ onStartReading }: DiscoverPageProps) {
           ) : (
             <>
               {featured && (
-                <section className="mb-14">
-                  <SectionHeading icon={<Sparkles className="size-4" aria-hidden />}>
-                    Featured for you
-                  </SectionHeading>
+                <section className="mb-14" aria-label="Featured read">
                   <ContentCard
                     content={featured.item}
                     featured

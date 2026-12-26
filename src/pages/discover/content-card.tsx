@@ -106,6 +106,7 @@ export function ContentCard({
       </div>
 
       <div className="discover-card__body">
+        {featured && <p className="discover-card__eyebrow">Featured read</p>}
         <p className="discover-card__author">{content.author}</p>
         {progressPercent != null && (
           // Only shown in the mobile Continue Reading row -- see .continue-reading-mobile__row in index.css.

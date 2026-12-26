@@ -1,6 +1,6 @@
 "use client"
 
-import { Library, Sparkles } from "lucide-react"
+import { Library } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 function Shimmer({ className }: { className: string }) {
@@ -54,13 +54,6 @@ export function DiscoverLoadingState() {
       aria-label="Loading discover catalog"
     >
       <div className="discover-loading__section">
-        <div className="discover-heading">
-          <span className="discover-heading__mark" aria-hidden>
-            <Sparkles className="size-4" aria-hidden />
-          </span>
-          <h2 className="discover-heading__label">Featured for you</h2>
-          <span className="discover-heading__rule" aria-hidden />
-        </div>
         <DiscoverSkeletonCard featured />
       </div>
 
