@@ -21,7 +21,7 @@ for (const width of [1024, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto("/discover")
 
-    const cards = page.locator(".discover-grid:not(.discover-grid--featured) .discover-card:not(.discover-card--skeleton)")
+    const cards = page.locator(".discover-grid .discover-card:not(.discover-card--skeleton)")
     await expect(cards).toHaveCount(10)
     const tops = await cards.evaluateAll((els) => els.map((el) => (el as HTMLElement).offsetTop))
     expect(tops.filter((top) => top === tops[0])).toHaveLength(4)

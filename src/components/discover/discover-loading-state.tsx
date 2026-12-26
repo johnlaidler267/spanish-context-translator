@@ -61,11 +61,7 @@ export function DiscoverLoadingState() {
           <h2 className="discover-heading__label">Featured for you</h2>
           <span className="discover-heading__rule" aria-hidden />
         </div>
-        <div className="discover-grid discover-grid--featured">
-          {Array.from({ length: 2 }).map((_, index) => (
-            <DiscoverSkeletonCard key={`featured-${index}`} featured />
-          ))}
-        </div>
+        <DiscoverSkeletonCard featured />
       </div>
 
       <div className="discover-loading__section">

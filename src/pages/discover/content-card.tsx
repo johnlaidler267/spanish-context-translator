@@ -11,8 +11,10 @@ import { cn } from "@/lib/utils"
 interface ContentCardProps {
   content: ContentItem
   onClick: () => void
-  /** Larger landscape treatment used by the spotlight row. */
+  /** Larger landscape treatment used by Discover's single featured spot. */
   featured?: boolean
+  /** One-sentence pitch shown under the title of the featured card. */
+  hook?: string
   onDelete?: (id: string) => void
   /** Accessible name for the delete control -- defaults to "Delete <title>" (the curator's
    *  catalog delete); the Library passes "Remove <title> from your library" instead. */
@@ -33,6 +35,7 @@ export function ContentCard({
   content,
   onClick,
   featured = false,
+  hook,
   onDelete,
   deleteLabel,
   onEdit,
@@ -53,12 +56,12 @@ export function ContentCard({
       tabIndex={0}
       onClick={onClick}
       onKeyDown={handleKeyDown}
-      aria-label={`${content.title} by ${content.author}`}
+      aria-label={`${content.title} by ${content.author}${hook ? `. ${hook}` : ""}`}
       className={cn("discover-card", featured && "discover-card--featured")}
     >
       <div className="discover-card__frame">
         <DiscoverCoverArt content={content} className="discover-card__art" eager={featured || eagerCover} />
-        <span className="discover-card__type">{contentTypeLabels[content.type]}</span>
+        {!featured && <span className="discover-card__type">{contentTypeLabels[content.type]}</span>}
         {progressPercent != null && (
           <>
             <span className="discover-card__progress">{progressPercent}% read</span>
@@ -108,6 +111,7 @@ export function ContentCard({
           </span>
         )}
         <h3 className="discover-card__title">{content.title}</h3>
+        {hook && <p className="discover-card__hook">{hook}</p>}
         <div className="discover-card__meta">
           <DifficultyMark level={difficulty} />
           <span className="discover-card__time">

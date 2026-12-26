@@ -2472,25 +2472,6 @@ article span {
   }
 }
 
-.discover-grid--featured {
-  gap: 1.1rem;
-  grid-template-columns: 1fr;
-}
-
-@media (min-width: 64rem) {
-  .discover-grid--featured {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* Featured shelf shows 4 from md up; on phones it's a tall single-column
-   stack, so trim to 3 rather than making people scroll past a 4th. */
-@media (max-width: 767px) {
-  .discover-grid--featured > *:nth-child(4) {
-    display: none;
-  }
-}
-
 /* ── Discover: content card ─────────────────────────────────────── */
 .discover-card {
   position: relative;
@@ -2548,12 +2529,12 @@ article span {
   background: #ece5da;
 }
 
-/* Spotlight items read as a shelf row: portrait cover beside the copy, so book
-   jackets keep their native proportions instead of being cropped to landscape. */
+/* The featured title: portrait cover beside the copy, so the book
+   jacket keeps its native proportions instead of being cropped to landscape. */
 .discover-card--featured {
   flex-direction: row;
   align-items: stretch;
-  /* Ambient warm glow marks these as "featured for you" — layered behind the
+  /* Ambient warm glow marks it as "featured for you" — layered behind the
      card's normal shadow rather than replacing it. */
   box-shadow:
     0 0 34px -4px rgba(201, 122, 90, 0.4),
@@ -2571,16 +2552,26 @@ article span {
 }
 
 .discover-card--featured .discover-card__frame {
-  flex: 0 0 9rem;
+  flex: 0 0 7.5rem;
   aspect-ratio: auto;
   border-right: 1px solid rgba(58, 51, 46, 0.08);
   border-bottom: none;
 }
 
 .discover-card--featured .discover-card__body {
-  min-height: 12rem;
+  min-height: 11.25rem;
   justify-content: center;
-  padding: 1.1rem 1.25rem;
+  padding: 1rem 1.1rem;
+}
+
+@media (min-width: 48rem) {
+  .discover-card--featured .discover-card__frame {
+    flex-basis: 13rem;
+  }
+  .discover-card--featured .discover-card__body {
+    min-height: 19.5rem;
+    padding: 2rem 2.75rem;
+  }
 }
 
 .discover-card__art {
@@ -2724,6 +2715,33 @@ article span {
   letter-spacing: var(--track-display-sm);
 }
 
+.discover-card__hook {
+  margin-top: 0.5rem;
+  max-width: 36rem;
+  font-family: var(--font-reading);
+  font-size: 1rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+  color: #5d4838;
+}
+
+@media (min-width: 48rem) {
+  .discover-card--featured .discover-card__title {
+    font-size: var(--text-display-lg);
+    letter-spacing: var(--track-display-lg);
+  }
+  .discover-card__hook {
+    margin-top: 0.75rem;
+    font-size: var(--text-display-sm);
+  }
+  .discover-card--featured .discover-card__meta {
+    justify-content: flex-start;
+    gap: 0.3rem 1.5rem;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+  }
+}
+
 .discover-card__meta {
   display: flex;
   flex-wrap: wrap;
@@ -2793,6 +2811,9 @@ article span {
 }
 .dark .discover-card__title {
   color: #f0e7db;
+}
+.dark .discover-card__hook {
+  color: #d3c7b8;
 }
 .dark .discover-card__author,
 .dark .discover-card__time {

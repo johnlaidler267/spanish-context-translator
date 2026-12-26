@@ -33,6 +33,7 @@ import {
 import { useLanguageLearningPreferences } from "@/hooks/use-language-learning-preferences"
 import { DISCOVER_EYEBROW, LEARNING_LANGUAGE_LABEL } from "@/lib/storage/language-learning-preferences"
 import { checkIsDiscoverCurator } from "@/lib/discover/discover-curator"
+import { pickFeatured } from "@/lib/discover/featured-pick"
 import type { ContentItem, ContentType, DifficultyLevel } from "@/lib/discover/content-data"
 
 type DiscoverPageProps = {
@@ -267,7 +268,7 @@ export default function DiscoverPage({ onStartReading }: DiscoverPageProps) {
     ? hasReadingProgress(user, selectedContent.id)
     : false
 
-  const featuredContent = learnerItems.slice(0, 4)
+  const featured = pickFeatured(learnerItems)
 
   return (
     <>
@@ -307,23 +308,19 @@ export default function DiscoverPage({ onStartReading }: DiscoverPageProps) {
             <DiscoverLoadingState />
           ) : (
             <>
-              {featuredContent.length > 0 && (
+              {featured && (
                 <section className="mb-14">
                   <SectionHeading icon={<Sparkles className="size-4" aria-hidden />}>
                     Featured for you
                   </SectionHeading>
-                  <div className="discover-grid discover-grid--featured">
-                    {featuredContent.map((item) => (
-                      <ContentCard
-                        key={item.id}
-                        content={item}
-                        featured
-                        onClick={() => handleContentClick(item)}
-                        onDelete={canManageCatalog ? (id) => void handleDeleteContent(id) : undefined}
-                        onEdit={canManageCatalog ? () => openDevEdit(item) : undefined}
-                      />
-                    ))}
-                  </div>
+                  <ContentCard
+                    content={featured.item}
+                    featured
+                    hook={featured.hook}
+                    onClick={() => handleContentClick(featured.item)}
+                    onDelete={canManageCatalog ? (id) => void handleDeleteContent(id) : undefined}
+                    onEdit={canManageCatalog ? () => openDevEdit(featured.item) : undefined}
+                  />
                 </section>
               )}
 
