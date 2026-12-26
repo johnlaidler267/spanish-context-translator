@@ -123,6 +123,26 @@ test("tapping the tense opens its lesson without giving the answer away", async 
   await expect(page.getByRole("button", { name: "Next" })).toBeFocused()
 })
 
+test("missing an irregular verb says how it changes, in the feedback and the lesson", async ({ page }) => {
+  await setupMocks(page)
+  await seedSettings(page, { tenses: ["preterite"], verbs: "irregular", mode: "bare" })
+  // Pin the question to the verb list's third irregular, tener, for yo.
+  await page.addInitScript(() => {
+    Math.random = () => 0.06
+  })
+  await page.goto("/learn/conjugation")
+  await page.getByRole("button", { name: "Start a round" }).click()
+  await expect(page.getByTestId("drill-verb")).toHaveText("tener")
+  await page.getByLabel("Your answer").fill("tení")
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("status")).toContainText("Irregular")
+  await expect(page.getByRole("status").getByTestId("irregular-note")).toContainText("tuv-")
+  await page.getByRole("button", { name: "Preterite: how this tense works" }).click()
+  const lesson = page.getByRole("dialog")
+  await expect(lesson.getByTestId("irregular-note")).toContainText("tuv-")
+  await expect(lesson.getByText("Others like it:")).toBeVisible()
+})
+
 test("the si-clause lesson runs end to end and hands off to a one-off drill", async ({ page }) => {
   await setupMocks(page)
   await page.goto("/learn")

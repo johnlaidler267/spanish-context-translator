@@ -1,9 +1,10 @@
-import { useState } from "react"
+import { Fragment, useState } from "react"
 import { CircleHelp, X } from "lucide-react"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { drillPersons, personShort, TENSE_NAME, type Person, type TenseId } from "@/lib/learn/conjugation"
+import { conjugate, drillPersons, personShort, TENSE_NAME, type Person, type TenseId } from "@/lib/learn/conjugation"
 import { englishForm } from "@/lib/learn/english-forms"
-import { buildForm, TENSE_LESSONS, type TenseLesson } from "@/lib/learn/tense-lessons"
+import { buildForm, changesElsewhere, TENSE_LESSONS, verbsLikeIt, type StemChange, type TenseLesson } from "@/lib/learn/tense-lessons"
+import { TensePicture } from "@/components/learn/tense-picture"
 import { cn } from "@/lib/utils"
 
 const LABEL = "text-label-2xs font-semibold uppercase tracking-[0.15em]"
@@ -16,7 +17,7 @@ type Props = {
   answered: boolean
 }
 
-/** The tense over a drill question. Tapping it opens a mini lesson, for tenses that have one. */
+/** The tense over a drill question. Tapping it opens a mini lesson on it. */
 export function TenseLabel({
   open,
   onOpenChange,
@@ -30,7 +31,6 @@ export function TenseLabel({
 }) {
   const lesson = TENSE_LESSONS[question.tense]
   const name = TENSE_NAME[question.tense]
-  if (!lesson) return <p className={cn(LABEL, "text-accent")}>{name}</p>
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger
@@ -67,69 +67,107 @@ export function TenseLabel({
 
 function LessonBody({ lesson, verb, tense, person: asked, answered }: Props & { lesson: TenseLesson }) {
   const persons = drillPersons(tense)
+  const answer = conjugate(verb, tense, asked)
+  // Some persons share a form (yo and él hablaba), so it's the word that stays hidden, not just the person.
+  const isHidden = (p: Person) => !answered && conjugate(verb, tense, p) === answer
   // Before answering, demonstrate on someone else and leave the asked form for the reader to build.
-  const [person, setPerson] = useState<Person>(answered ? asked : persons.find((p) => p !== asked)!)
-  const { stem, ending, irregular } = buildForm(verb, tense, person)
-  const hidden = person === asked && !answered
+  const [person, setPerson] = useState<Person>(answered ? asked : persons.find((p) => !isHidden(p))!)
+  const built = buildForm(verb, tense, person)
+  const hidden = isHidden(person)
+  const alike = verbsLikeIt(verb, tense, person)
+  const dash = tense === "perfect" ? "" : "-"
   // "will be (state, location)" and "will do, will make" are too long for a label: first meaning only.
-  const english = englishForm(verb, tense, person)?.split(/,| \(/)[0]
+  const english = englishForm(verb, tense, person)
+  const label = english?.split(/,| or | \(/)[0].replace(/!?$/, english.includes("!") ? "!" : "")
 
   return (
     <>
-      <p className={cn(LABEL, "text-accent")}>{TENSE_NAME[tense]}</p>
-      <DialogTitle className="mt-1.5 pr-8 font-serif text-[1.7rem] font-medium leading-tight text-foreground">{lesson.title}</DialogTitle>
+      <p className={cn(LABEL, "pr-8 text-accent")}>{TENSE_NAME[tense]}</p>
+      <DialogTitle className="mt-1.5 text-balance pr-8 font-serif text-[1.7rem] font-medium leading-tight text-foreground">{lesson.title}</DialogTitle>
       <DialogDescription className="mt-1 text-[0.95rem]">{lesson.gist}</DialogDescription>
 
-      <FutureTimeline label={english} />
+      <TensePicture tense={tense} label={label} />
 
-      <div className="mt-5 border-t border-border pt-5">
-        <p className="text-sm text-muted-foreground">
-          {irregular ? (
-            <>
-              <span className="font-medium text-foreground">Irregular:</span> <i className="font-reading text-base">{verb}</i> {irregular},
-              giving <i className="font-reading text-base text-primary">{stem}-</i>. The endings stay the same.
-            </>
-          ) : (
-            lesson.rule
-          )}
-        </p>
+      <div className="mt-4 border-t border-border pt-5">
+        {built.irregular ? (
+          <IrregularNote verb={verb} tense={tense} person={person} />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            <Spanish text={built.how} />
+            {changesElsewhere(verb, tense) && " This form is regular, but some of the others aren't."}
+          </p>
+        )}
         <div
           key={person}
           data-testid="lesson-build"
           className="mt-3 flex min-h-[3.5rem] flex-wrap items-center gap-x-2.5 gap-y-2 font-reading text-[1.55rem] leading-none"
         >
-          <span className="rounded-lg bg-primary/10 px-3 py-2.5 text-primary">{stem}</span>
-          <Sign>+</Sign>
-          <span className="learn-ending rounded-lg bg-accent/15 px-3 py-2.5 text-accent">{ending}</span>
+          {built.parts ? (
+            built.parts.map((part, i) => (
+              <Fragment key={part.kind}>
+                {i > 0 && <Sign>+</Sign>}
+                <span className={cn("rounded-lg px-3 py-2.5", part.kind === "verb" ? "bg-primary/10 text-primary" : "bg-accent/15 text-accent", i > 0 && "learn-ending")}>
+                  {part.text}
+                </span>
+              </Fragment>
+            ))
+          ) : (
+            <span className="rounded-lg bg-primary/10 px-3 py-2.5 text-primary">{verb}</span>
+          )}
           <span className="flex items-center gap-x-2.5 whitespace-nowrap">
-            <Sign>=</Sign>
+            <Sign>{built.parts ? "=" : "→"}</Sign>
             {hidden ? (
               <span className="font-sans text-base text-muted-foreground">your turn</span>
             ) : (
-              <span className="learn-built font-medium">
-                <span className="text-primary">{stem}</span>
-                <span className="text-accent">{ending}</span>
+              <span className="learn-built font-medium text-primary">
+                {built.parts
+                  ? built.parts.map((part, i) => (
+                      <span key={part.kind} className={part.kind === "who" ? "text-accent" : undefined}>
+                        {i > 0 && tense === "perfect" && " "}
+                        {part.text}
+                      </span>
+                    ))
+                  : built.form}
               </span>
             )}
           </span>
         </div>
 
+        {alike.length > 0 && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Others like it:{" "}
+            {alike.map(([other, stem], i) => (
+              <Fragment key={other}>
+                {i > 0 && ", "}
+                <span className="whitespace-nowrap font-reading text-base">
+                  {other} → <span className="text-foreground">{stem}{dash}</span>
+                </span>
+              </Fragment>
+            ))}
+          </p>
+        )}
+
         <div className="mt-4 grid grid-flow-col auto-cols-fr gap-1.5" role="group" aria-label="Pick who">
-          {persons.map((p) => (
-            <button
-              key={p}
-              type="button"
-              aria-pressed={p === person}
-              onClick={() => setPerson(p)}
-              className={cn(
-                "flex min-w-0 flex-col items-center gap-1 rounded-lg border py-2 transition-colors",
-                p === person ? "border-accent bg-accent/10" : "border-border hover:border-accent/50",
-              )}
-            >
-              <span className="text-[0.65rem] leading-4 text-muted-foreground min-[380px]:text-xs">{personShort(tense, p)}</span>
-              <span className="font-reading text-lg leading-none text-foreground">-{lesson.endings[p]}</span>
-            </button>
-          ))}
+          {persons.map((p) => {
+            const option = buildForm(verb, tense, p)
+            return (
+              <button
+                key={p}
+                type="button"
+                aria-pressed={p === person}
+                onClick={() => setPerson(p)}
+                className={cn(
+                  "flex min-w-0 flex-col items-center gap-1 rounded-lg border py-2 transition-colors",
+                  p === person ? "border-accent bg-accent/10" : "border-border hover:border-accent/50",
+                )}
+              >
+                <span className="text-[0.65rem] leading-4 text-muted-foreground min-[380px]:text-xs">{personShort(tense, p)}</span>
+                <span className="font-reading text-[0.8rem] leading-none text-foreground min-[380px]:text-lg min-[380px]:leading-none">
+                  {!option.parts && isHidden(p) ? "?" : option.label}
+                </span>
+              </button>
+            )
+          })}
         </div>
       </div>
 
@@ -140,29 +178,61 @@ function LessonBody({ lesson, verb, tense, person: asked, answered }: Props & { 
   )
 }
 
+/** What makes a form irregular, with the letters that change marked: ten[e]r -> ten[d]r-. */
+export function IrregularNote({ verb, tense, person }: { verb: string; tense: TenseId; person: Person }) {
+  const { change, how } = buildForm(verb, tense, person)
+  return (
+    <div data-testid="irregular-note">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <span className="rounded-full bg-red-700/10 px-2.5 py-1 text-xs font-semibold text-red-700 dark:bg-red-300/15 dark:text-red-300">
+          Irregular
+        </span>
+        {change && <ChangedStem change={change} dash={tense === "perfect" ? "" : "-"} />}
+      </p>
+      <p className="mt-2 text-sm text-muted-foreground">
+        <Spanish text={how} />
+      </p>
+    </div>
+  )
+}
+
+function ChangedStem({ change: { from, to, dropped }, dash }: { change: StemChange; dash: string }) {
+  // The letters that differ are whatever's left between the shared start and the shared end.
+  let start = 0
+  while (start < from.length && start < to.length && from[start] === to[start]) start++
+  let end = 0
+  while (end < from.length - start && end < to.length - start && from.at(-1 - end) === to.at(-1 - end)) end++
+  const cut = (s: string) => [s.slice(0, start), s.slice(start, s.length - end), s.slice(s.length - end)]
+  const [a, removed, b] = cut(from)
+  const [c, added, d] = cut(to)
+  return (
+    <span className="whitespace-nowrap font-reading text-[1.4rem] leading-none text-foreground">
+      {a}
+      {removed && <del className="text-red-700 decoration-1 dark:text-red-300">{removed}</del>}
+      {b}
+      <span className="text-muted-foreground">{dropped}</span>
+      <span className="mx-2 font-sans text-lg text-muted-foreground">→</span>
+      {c}
+      {added && <mark className="rounded bg-red-700/10 px-0.5 font-semibold text-red-700 dark:bg-red-300/15 dark:text-red-300">{added}</mark>}
+      {d}
+      {dash}
+    </span>
+  )
+}
+
 function Sign({ children }: { children: string }) {
   return <span className="font-sans text-lg text-muted-foreground">{children}</span>
 }
 
-/** Past, now, future on a line, with an arc from now to where the action happens. */
-function FutureTimeline({ label }: { label?: string }) {
-  return (
-    <div className="mt-5">
-      <svg viewBox="0 0 360 84" className="block w-full" role="img" aria-label={`Timeline: the action comes after now${label ? ` (${label})` : ""}`}>
-        <path d="M8 62H352" className="stroke-border" strokeWidth="2" strokeLinecap="round" />
-        <path d="M180 62H352" className="stroke-accent/40" strokeWidth="2" strokeLinecap="round" />
-        <path d="M184 52C204 24 256 22 282 48" pathLength={1} className="learn-arc fill-none stroke-accent" strokeWidth="2" strokeLinecap="round" />
-        <circle cx="180" cy="62" r="6" className="fill-background stroke-muted-foreground" strokeWidth="2" />
-        <circle cx="288" cy="62" r="8" className="learn-dot fill-accent" />
-        <text x="288" y="18" textAnchor="middle" className="fill-foreground text-[15px] font-medium">
-          {label}
-        </text>
-      </svg>
-      <div className="relative mt-1 h-4 text-xs text-muted-foreground" aria-hidden>
-        <span className="absolute left-0">past</span>
-        <span className="absolute left-1/2 -translate-x-1/2">now</span>
-        <span className="absolute left-[80%] -translate-x-1/2">later</span>
-      </div>
-    </div>
+/** Text with `_Spanish_` words in italics. */
+function Spanish({ text }: { text: string }) {
+  return text.split("_").map((part, i) =>
+    i % 2 === 1 ? (
+      <i key={i} className="font-reading text-base text-foreground">
+        {part}
+      </i>
+    ) : (
+      part
+    ),
   )
 }

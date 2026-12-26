@@ -5,7 +5,7 @@ import { Confetti } from "@/components/words/confetti"
 import { Button } from "@/components/ui/button"
 import { BlankSentence, ConjugationInput, DrillTopBar, GradeFeedback } from "@/components/learn/conjugation-answer"
 import { LearnHeading, LearnPageShell } from "@/components/learn/learn-page-shell"
-import { TenseLabel } from "@/components/learn/tense-lesson-dialog"
+import { IrregularNote, TenseLabel } from "@/components/learn/tense-lesson-dialog"
 import {
   gradeConjugation,
   isRight,
@@ -27,6 +27,7 @@ import {
   type QuestionMode,
   type VerbSet,
 } from "@/lib/learn/drill-round"
+import { buildForm } from "@/lib/learn/tense-lessons"
 import { drillEnglish } from "@/lib/learn/english-forms"
 import { loadDrillSettings, loadTenseStats, recordTenseAnswer, saveDrillSettings } from "@/lib/learn/progress-storage"
 import { cn } from "@/lib/utils"
@@ -381,6 +382,11 @@ function DrillCard({
 
         {result && (
           <GradeFeedback grade={result.grade} tense={item.tense} person={item.person} revealed={result.revealed}>
+            {!isRight(result.grade) && buildForm(item.verb, item.tense, item.person).irregular && (
+              <div className="mt-1.5 border-t border-border pt-3">
+                <IrregularNote verb={item.verb} tense={item.tense} person={item.person} />
+              </div>
+            )}
             {item.kind === "sentence" &&
               (showWhy ? (
                 <p className="mt-1.5 border-t border-border pt-2.5 text-sm text-muted-foreground">{item.why}</p>
