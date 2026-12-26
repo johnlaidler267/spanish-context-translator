@@ -182,7 +182,7 @@ test.describe("reopening with saved progress but no cached recap", () => {
     },
   })
 
-  test("primes a recap for next time in the background, without delaying this modal", async ({
+  test("makes a recap in the background and shows it when it lands", async ({
     page,
   }) => {
     const { recapRequestBody } = await mockChatEdgeFunctions(page)
@@ -193,13 +193,9 @@ test.describe("reopening with saved progress but no cached recap", () => {
     // ensureCloudReadingProgressPulled) means this is a resume, not a first read.
     await page.getByRole("button", { name: "Continue reading" }).click()
 
-    // The modal shows immediately from whatever was (or wasn't) cached -- here, nothing was,
-    // so it's the plain excerpt fallback, not a summary. This is the "no added latency" part:
-    // it must not wait on the network call below.
-    await expect(page.getByText("You left off around:")).toBeVisible()
-
-    // ...but a recap for *this* resume point should still have been kicked off in the
-    // background, unprompted, so it's cached and ready the *next* time this book is opened.
+    // Nothing was saved, so one is made in the background without holding up the page, and shown
+    // as soon as it lands.
     await expect.poll(recapRequestBody).not.toBeNull()
+    await expect(page.getByTestId("previously-note")).toContainText("A village wakes up by the river.")
   })
 })

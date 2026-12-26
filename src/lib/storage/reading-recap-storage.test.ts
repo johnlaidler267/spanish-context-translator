@@ -102,6 +102,33 @@ describe("reading-recap-storage", () => {
     expect(getCachedPageRecap(user, "book-1", 2, 99)).toBeNull()
   })
 
+  describe("getRecapForSavedPosition", () => {
+    it("finds a recap made on a phone, whose pages start at different sentences than this device's", async () => {
+      const { mergeCloudRecaps, getCachedPageRecap, getRecapForSavedPosition } = await import(
+        "@/lib/storage/reading-recap-storage"
+      )
+      // Left off on the phone's page 189 (sentence 856); recap is of its page 188 (sentence 852).
+      mergeCloudRecaps(user, [
+        { contentId: "book-1", summary: "He leaves.", forPageIndex: 188, forSentenceIndex: 852, updatedAt: 1 },
+      ])
+      // This device's previous page starts on sentence 848, so the exact match misses.
+      expect(getCachedPageRecap(user, "book-1", 120, 848)).toBeNull()
+      expect(getRecapForSavedPosition(user, "book-1", { pageIndex: 189, sentenceIndex: 856 })).toBe(
+        "He leaves.",
+      )
+    })
+
+    it("rejects a recap from before the reader moved on", async () => {
+      const { setCachedPageRecap, getRecapForSavedPosition } = await import(
+        "@/lib/storage/reading-recap-storage"
+      )
+      setCachedPageRecap(user, "book-1", 188, "He leaves.", 852)
+      expect(getRecapForSavedPosition(user, "book-1", { pageIndex: 195, sentenceIndex: 890 })).toBeNull()
+      expect(getRecapForSavedPosition(user, "book-1", { pageIndex: 189, sentenceIndex: 500 })).toBeNull()
+      expect(getRecapForSavedPosition(user, "book-2", { pageIndex: 189 })).toBeNull()
+    })
+  })
+
   it("falls back to the raw page-index match when no sentence anchor is available on either side", async () => {
     const { setCachedPageRecap, getCachedPageRecap } = await import(
       "@/lib/storage/reading-recap-storage"

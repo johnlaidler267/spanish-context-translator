@@ -36,7 +36,7 @@ interface ReadingProgressSyncRow {
   sentence_index?: number | null
   /** Recap half of the row (0024_reading_progress_recap.sql). Absent on a project that hasn't
    *  run that migration yet, null on rows with no recap generated -- either way the "Where you
-   *  left off" modal just falls back to its verbatim excerpt. */
+   *  left off" note just isn't shown. */
   recap_summary?: string | null
   recap_for_page_index?: number | null
   recap_for_sentence_index?: number | null
@@ -122,8 +122,8 @@ export async function deleteCloudReadingProgress(user: User | null, contentId: s
  * Latched once a write fails because the `recap_*` columns don't exist -- i.e. this project
  * hasn't run 0024_reading_progress_recap.sql yet. Everything recap-related then goes quiet for
  * the rest of the session instead of firing a doomed request after every book the reader
- * leaves; reading position and resuming keep working exactly as before, and the modal falls
- * back to its verbatim excerpt. Cleared by `resetReadingProgressSyncCache` (tests).
+ * leaves; reading position and resuming keep working exactly as before, and the recap
+ * just isn't shared between devices. Cleared by `resetReadingProgressSyncCache` (tests).
  */
 let recapColumnsMissing = false
 
@@ -228,11 +228,15 @@ let pullPromise: Promise<void> | null = null
  * Pulls all of `user`'s `reading_progress` rows and merges them into the localStorage cache.
  * Cached per user id — safe to call from render paths / effects on every mount, it only
  * actually hits the network once per signed-in user until `resetReadingProgressSyncCache` is
- * called (e.g. on sign-out) or the user id changes.
+ * called (e.g. on sign-out) or the user id changes. `refresh` pulls again regardless, for a tab
+ * coming back into view: the reader may have moved on in another device since it last looked.
  */
-export function ensureCloudReadingProgressPulled(user: User | null): Promise<void> {
+export function ensureCloudReadingProgressPulled(
+  user: User | null,
+  { refresh = false }: { refresh?: boolean } = {},
+): Promise<void> {
   const userKey = user?.id ?? null
-  if (pulledForUserKey === userKey && pullPromise) return pullPromise
+  if (!refresh && pulledForUserKey === userKey && pullPromise) return pullPromise
 
   pulledForUserKey = userKey
   if (!userKey) {

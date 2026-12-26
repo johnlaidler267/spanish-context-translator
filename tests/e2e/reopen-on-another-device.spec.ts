@@ -1,0 +1,114 @@
+/**
+ * Picking a book back up on a second device opens straight on the page, with the AI recap as a
+ * small note rather than a popup in the way.
+ *
+ * The bug: a recap made on a phone was only accepted if this device's previous page started on
+ * the very same sentence, which it almost never does, so the popup fell back to a raw excerpt --
+ * and either way it had to be closed before reading.
+ */
+
+import { test, expect, type Page } from "@playwright/test"
+import { CHAT_EDGE_FUNCTIONS_GLOB, setupMocks } from "../e2e-mocks/supabase-mock"
+
+const BOOK_TEXT = Array.from(
+  { length: 400 },
+  (_, i) => `La frase número ${i + 1} cuenta cómo el zorro corría por el bosque al amanecer.`,
+).join(" ")
+
+const progressRow = (over: Record<string, unknown>) => ({
+  content_id: "b1",
+  page_index: 40,
+  total_pages: 100,
+  sentence_index: 163,
+  updated_at: "2026-01-01T00:00:00.000Z",
+  // The phone's page before that one starts mid-way through one of this screen's pages.
+  recap_summary: "The fox crossed the forest at dawn.",
+  recap_for_page_index: 39,
+  recap_for_sentence_index: 159,
+  recap_updated_at: "2026-01-01T00:00:00.000Z",
+  ...over,
+})
+
+async function setup(page: Page, progress: Record<string, unknown>) {
+  await setupMocks(page, {
+    subscription: { status: "active", plan_id: "pro", past_due_since: null },
+    restTables: {
+      user_epubs: [
+        {
+          id: "b1",
+          title: "Libro Largo",
+          file_name: "libro.epub",
+          char_count: BOOK_TEXT.length,
+          body_text: BOOK_TEXT,
+          created_at: "2024-01-01T00:00:00.000Z",
+          updated_at: "2024-01-01T00:00:00.000Z",
+        },
+      ],
+      reading_progress: [progress],
+    },
+  })
+  // Hands each page's own text back as its translation, so the page loads without an error on top.
+  await page.route(CHAT_EDGE_FUNCTIONS_GLOB, (route) => {
+    const { messages } = route.request().postDataJSON() as { messages: { role: string; content: string }[] }
+    const text = messages.find((m) => m.role === "user")!.content.split("TEXT:\n").pop()!
+    const content = JSON.stringify([{ c: text, m: "Translation." }])
+    return route.fulfill({
+      json: { choices: [{ message: { role: "assistant", content }, finish_reason: "stop" }] },
+    })
+  })
+}
+
+async function openFromLibrary(page: Page): Promise<number> {
+  await page.getByText("Libro Largo").first().click()
+  await page.getByRole("button", { name: "Continue reading" }).click()
+  const indicator = page.getByText(/^Page \d+ of \d+$/)
+  await expect(indicator).toBeVisible({ timeout: 20_000 })
+  return Number((await indicator.innerText()).match(/\d+/)![0])
+}
+
+test("opens on the page with the phone's recap as a note, no popup", async ({ page }) => {
+  await setup(page, progressRow({}))
+  await page.goto("/library", { waitUntil: "domcontentloaded" })
+  expect(await openFromLibrary(page)).toBeGreaterThan(1)
+
+  const note = page.getByTestId("previously-note")
+  await expect(note).toContainText("The fox crossed the forest at dawn.")
+  await expect(page.getByText(/Welcome back/)).toHaveCount(0)
+  await note.getByRole("button", { name: "Dismiss recap" }).click()
+  await expect(note).toHaveCount(0)
+})
+
+test("a tab left open picks up the place reached on another device since", async ({ page }) => {
+  await setup(page, progressRow({ recap_summary: null }))
+  await page.goto("/library", { waitUntil: "domcontentloaded" })
+  await expect(page.getByText("Libro Largo").first()).toBeVisible({ timeout: 20_000 })
+
+  // Meanwhile, on the phone: read on to sentence 300.
+  await page.route("**/rest/v1/reading_progress**", (route) =>
+    route.request().method() === "GET"
+      ? route.fulfill({
+          json: [
+            progressRow({
+              page_index: 75,
+              sentence_index: 300,
+              updated_at: "2026-01-02T00:00:00.000Z",
+              recap_summary: null,
+            }),
+          ],
+        })
+      : route.fallback(),
+  )
+  const pulled = page.waitForResponse((r) => r.url().includes("/rest/v1/reading_progress"))
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")))
+  await pulled
+
+  await openFromLibrary(page)
+  const saved = await page.evaluate(() => {
+    const all = JSON.parse(localStorage.getItem("lector-reading-progress") ?? "{}") as Record<
+      string,
+      Record<string, { sentenceIndex: number }>
+    >
+    return Object.values(all)[0]!.b1!.sentenceIndex
+  })
+  expect(saved).toBeGreaterThan(280)
+})

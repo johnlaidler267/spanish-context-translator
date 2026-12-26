@@ -170,7 +170,7 @@ export type ReadingProgressRow = {
   /** One-sentence LLM recap of the page just before the resume point, so it survives a new
    *  browser/device along with the position -- see
    *  supabase/migrations/0024_reading_progress_recap.sql and src/lib/translate/page-recap.ts.
-   *  Null when none has been generated yet (the modal falls back to a verbatim excerpt). */
+   *  Null when none has been generated yet (no recap note is shown). */
   recap_summary: string | null
   /** Page `recap_summary` is of -- device-specific, only the fallback staleness check. */
   recap_for_page_index: number | null

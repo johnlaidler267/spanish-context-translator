@@ -38,7 +38,6 @@ export {
   pageSourceText,
   PARAGRAPH_BREAK_MARKER,
   resolvePageSplitLimits,
-  resumeExcerptFromPageSource,
   splitSegmentIntoPageParts,
   splitSourceIntoSentences,
 } from "@/lib/translate/page-split"

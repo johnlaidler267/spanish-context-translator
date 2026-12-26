@@ -86,8 +86,7 @@ async function reopenScenario(page: Page) {
   // Wait for the layout to land in IndexedDB (written in the background after the first open).
   await expect.poll(() => savedLayoutCount(page)).toBe(1)
 
-  // Clear whatever's on top of the reader: the "where you left off" card, and the failed
-  // translation notice (see above).
+  // Clear the failed translation notice off the reader (see above).
   const dismiss = page.getByRole("button", { name: "Dismiss", exact: true })
   while ((await dismiss.count()) > 0) await dismiss.last().click()
   await page.getByRole("button", { name: "Back" }).first().click()

@@ -26,8 +26,8 @@ export const ArticleContent = lazyRoute(() =>
   loadReadingSurface().then((m) => ({ default: m.ArticleContent })),
 )
 export const ReadMode = lazyRoute(() => loadReadingSurface().then((m) => ({ default: m.ReadMode })))
-export const WhereYouLeftOffModal = lazyRoute(() =>
-  loadReadingSurface().then((m) => ({ default: m.WhereYouLeftOffModal })),
+export const PreviouslyNote = lazyRoute(() =>
+  loadReadingSurface().then((m) => ({ default: m.PreviouslyNote })),
 )
 export const FirstReadTip = lazyRoute(() =>
   loadReadingSurface().then((m) => ({ default: m.FirstReadTip })),

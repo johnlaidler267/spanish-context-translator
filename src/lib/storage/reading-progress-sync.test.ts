@@ -149,6 +149,13 @@ describe("reading-progress-sync", () => {
       expect(fromMock).toHaveBeenCalledTimes(1)
     })
 
+    it("fetches again when asked to refresh (a tab coming back into view)", async () => {
+      const { ensureCloudReadingProgressPulled } = await import("@/lib/storage/reading-progress-sync")
+      await ensureCloudReadingProgressPulled(user)
+      await ensureCloudReadingProgressPulled(user, { refresh: true })
+      expect(fromMock).toHaveBeenCalledTimes(2)
+    })
+
     it("refetches when the user id changes", async () => {
       const { ensureCloudReadingProgressPulled } = await import("@/lib/storage/reading-progress-sync")
       await ensureCloudReadingProgressPulled(user)

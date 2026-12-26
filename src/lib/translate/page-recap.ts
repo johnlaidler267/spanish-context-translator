@@ -46,7 +46,7 @@ export function buildRecapSystemPrompt(prefs: LanguageLearningPreferences): stri
  * Calls `gemini-chat` (gemini-2.5-flash-lite) once for a one-sentence recap, in the learner's
  * native language, of `previousPageSourceText` -- raw text in the language being learned. Never throws: any failure (network, non-2xx,
  * blocked/empty response) resolves to "" so a failed call is silently absorbed and the
- * "Where you left off" modal just falls back to the free verbatim excerpt instead of
+ * book just reopens without a "Previously" note (previously-note.tsx) instead of
  * surfacing an error for what is a nice-to-have.
  */
 export async function summarizePreviousPageForRecap(
@@ -154,15 +154,18 @@ function resolveRecapTarget(params: RecapLeaveParams): {
  * No-ops (no network call at all) when `resolveRecapTarget` finds nothing to do, or when a call
  * for this same book/page is already in flight -- whichever call lands first among any callers
  * racing for the same leave/position is the only one that actually pays for a request.
+ * Resolves to the recap this call made, or null when it made none.
  */
-export async function maybeSummarizePreviousPageOnLeave(params: RecapLeaveParams): Promise<void> {
+export async function maybeSummarizePreviousPageOnLeave(
+  params: RecapLeaveParams,
+): Promise<string | null> {
   const { user, leavingAtPageIndex, pages, pageStartSentenceIndices } = params
   const target = resolveRecapTarget(params)
-  if (!target) return
+  if (!target) return null
   const { contentId, previousPageIndex, previousPageSentenceIndex, previousPageText } = target
 
   const key = `${user?.id ?? "guest"}:${contentId}:${previousPageIndex}`
-  if (recapInFlight.has(key)) return
+  if (recapInFlight.has(key)) return null
   recapInFlight.add(key)
   try {
     const summary = await summarizePreviousPageForRecap(previousPageText)
@@ -171,7 +174,7 @@ export async function maybeSummarizePreviousPageOnLeave(params: RecapLeaveParams
       // ...and to this reader's `reading_progress` row, so the one call we just paid for is
       // still there when they resume in a different browser/device -- otherwise the recap is
       // stranded in this browser's localStorage while the position itself syncs fine, and the
-      // modal falls back to its verbatim excerpt over there. Best-effort and non-blocking:
+      // book reopens without it over there. Best-effort and non-blocking:
       // see pushPageRecap, which no-ops for guests and swallows every failure.
       void pushPageRecap({
         user,
@@ -186,6 +189,7 @@ export async function maybeSummarizePreviousPageOnLeave(params: RecapLeaveParams
         },
       })
     }
+    return summary || null
   } finally {
     recapInFlight.delete(key)
   }
@@ -204,8 +208,7 @@ const beaconSent = new Set<string>()
  * handler -- even with `fetch(..., { keepalive: true })` -- is routinely cut off by the browser
  * before the response comes back, because the tab is tearing down at that exact moment. That
  * silently leaves nothing cached for this leave point, and the *next* time this book is opened,
- * "Where you left off" falls back to its verbatim excerpt instead of showing an AI summary --
- * far more often than a genuine "the LLM call failed" rate would explain. `sendBeacon` is what
+ * there's no recap ready to show -- far more often than a genuine "the LLM call failed" rate would explain. `sendBeacon` is what
  * browsers provide for exactly this moment: the request is guaranteed to actually go out even
  * as the page unloads.
  *

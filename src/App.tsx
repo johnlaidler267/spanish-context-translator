@@ -27,7 +27,7 @@ import {
   ArticleContent,
   ReadMode,
   ReadingHeader,
-  WhereYouLeftOffModal,
+  PreviouslyNote,
   FirstReadTip,
   preloadReadingSurface,
 } from "@/components/reading/reading-surface-lazy"
@@ -44,7 +44,6 @@ import {
   mergeReconciledPagesToSentences,
   pageSourceText,
   READ_MODE_CHARS_PER_STEP_MOBILE,
-  resumeExcerptFromPageSource,
   sendPageRecapBeaconOnLeave,
   splitSourceIntoSentences,
   subdivideReadStepsForDesktop,
@@ -86,7 +85,7 @@ import {
   ensureCloudReadingProgressPulled,
   pushReadingProgress,
 } from "@/lib/storage/reading-progress-sync"
-import { getCachedPageRecap } from "@/lib/storage/reading-recap-storage"
+import { getCachedPageRecap, getRecapForSavedPosition } from "@/lib/storage/reading-recap-storage"
 import { getEffectiveDisplayName } from "@/lib/storage/display-name-storage"
 import { Button } from "@/components/ui/button"
 import { AppErrorModal } from "@/components/app-error-modal"
@@ -452,17 +451,22 @@ export default function App() {
    */
   const [activeReadingIsBook, setActiveReadingIsBook] = useState(false)
   /**
-   * Set when a book/article is reopened with real saved progress (resuming past its first
-   * page) — shows the "Where you left off" modal. `summary` is a cached Gemini recap of the
-   * page before the resume point (see maybeSummarizePreviousPageOnLeave), shown when available;
-   * `excerpt` is the free verbatim fallback. Null hides the modal; a resume to page 0 (nothing
-   * meaningfully read yet) never sets this.
+   * One-sentence AI recap of the page before the one a book just reopened on, shown as a small
+   * note over the reader (PreviouslyNote). Tied to that exact page: turning it, or leaving the
+   * book, drops the note.
    */
-  const [whereLeftOff, setWhereLeftOff] = useState<{
-    title: string | null
-    summary: string | null
-    excerpt: string
+  const [recapNote, setRecapNote] = useState<{
+    contentId: string
+    pageIndex: number
+    summary: string
   } | null>(null)
+  const dismissRecapNote = useCallback(() => setRecapNote(null), [])
+  if (
+    recapNote &&
+    (recapNote.contentId !== activeReadingContentId || recapNote.pageIndex !== articlePageIndex)
+  ) {
+    setRecapNote(null)
+  }
   const [readingSessionId, setReadingSessionId] = useState(0)
   /** Increment when Read mode goes to previous article page from first step (land on last read step). */
   const [readEnterLastStepNonce, setReadEnterLastStepNonce] = useState(0)
@@ -606,6 +610,22 @@ export default function App() {
     },
     [user, refreshUsagePreflight],
   )
+
+  /**
+   * Coming back to a tab that was left open: re-check the saved reading position. It used to be
+   * read once per page load, so a computer tab left open while reading on a phone reopened the
+   * book at the old spot -- and then saved that old spot over the newer one.
+   */
+  useEffect(() => {
+    if (!user) return
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        void ensureCloudReadingProgressPulled(user, { refresh: true })
+      }
+    }
+    document.addEventListener("visibilitychange", onVisible)
+    return () => document.removeEventListener("visibilitychange", onVisible)
+  }, [user])
 
   /**
    * Discover *route chunk* prefetch: while the user is sitting on the landing page, pull
@@ -1026,45 +1046,33 @@ export default function App() {
             ? { contentId, pageIndex: initialPageIndex }
             : null
 
-        // "Where you left off" modal: only for a genuine resume past the first page —
-        // reopening fresh (including a fresh open that landed past page 0 via
-        // `initialPageRatio` — e.g. a Library book's detected story start — or a saved
-        // position that clamped back to page 0) has nothing to remind anyone of.
-        // `summary` is read from the local cache only (see reading-recap-storage.ts) — zero
-        // network calls here; it was generated once, the *last* time this book was left (see
-        // maybeSummarizePreviousPageOnLeave below), on this device or on another one: the
-        // progress pull just above also merges the recap stored on the `reading_progress` row
-        // into that same cache, which is what makes it survive a new browser/session. `excerpt` is the free verbatim fallback for
-        // when there's no cached summary yet (or it's stale — see getCachedPageRecap). The
-        // sentence-index anchor (when available) is what lets this still find a recap generated
-        // on a *different* device (e.g. desktop) whose own page-split put the same spot at a
-        // different raw page index than this device's own `initialPageIndex - 1`.
+        // Recap note: only for a genuine resume past the first page -- a fresh open (including one
+        // that landed past page 0 via `initialPageRatio`) has nothing to remind anyone of. The
+        // book itself always opens straight on the page; the note is only ever an extra on top.
+        // `getRecapForSavedPosition` is what finds a recap made on another device, whose pages
+        // start in different places than this one's -- not used when the free-plan cap moved the
+        // reader off their saved position, since that recap is about somewhere else.
         const isGenuineResume = savedProgress != null && initialPageIndex > 0
-        const resumeAnchorSentenceIndex =
-          pageStartSentenceIndicesRef.current[initialPageIndex - 1] ?? null
         const cachedResumeSummary =
           contentId && isGenuineResume
-            ? getCachedPageRecap(user, contentId, initialPageIndex - 1, resumeAnchorSentenceIndex)
+            ? (getCachedPageRecap(
+                user,
+                contentId,
+                initialPageIndex - 1,
+                pageStartSentenceIndicesRef.current[initialPageIndex - 1] ?? null,
+              ) ??
+              (initialPageIndex === rawInitialPageIndex
+                ? getRecapForSavedPosition(user, contentId, savedProgress)
+                : null))
             : null
-
-        setWhereLeftOff(
-          isGenuineResume
-            ? {
-                title: contentTitle ?? null,
-                summary: cachedResumeSummary,
-                excerpt: resumeExcerptFromPageSource(pages[initialPageIndex]!),
-              }
+        setRecapNote(
+          contentId && cachedResumeSummary
+            ? { contentId, pageIndex: initialPageIndex, summary: cachedResumeSummary }
             : null,
         )
 
-        // Background-prime the recap cache for the *next* reopen when this one has nothing
-        // cached yet (e.g. the previous session closed before the leave-triggered call --
-        // see the pagehide/cleanup effect below -- ever ran, or this position predates that
-        // fix entirely). Fire-and-forget: it can't add latency to *this* modal, which already
-        // rendered from whatever was (or wasn't) cached above. Reuses the exact same
-        // leave-triggered helper as a real leave would, so its own in-flight/cache dedupe
-        // (see maybeSummarizePreviousPageOnLeave) also protects against this racing a pagehide
-        // call for the same book/page.
+        // Nothing saved (e.g. the last session closed before its recap was made): make one now,
+        // in the background, and show it when it lands if the reader is still on this page.
         if (contentId && isGenuineResume && cachedResumeSummary == null) {
           void maybeSummarizePreviousPageOnLeave({
             user,
@@ -1072,6 +1080,8 @@ export default function App() {
             leavingAtPageIndex: initialPageIndex,
             pages,
             pageStartSentenceIndices: pageStartSentenceIndicesRef.current,
+          }).then((summary) => {
+            if (summary) setRecapNote({ contentId, pageIndex: initialPageIndex, summary })
           })
         }
 
@@ -1423,7 +1433,7 @@ export default function App() {
     setActiveReadingContentId(null)
     setActiveReadingTitle(null)
     setActiveReadingIsBook(false)
-    setWhereLeftOff(null)
+    setRecapNote(null)
     pageStartSentenceIndicesRef.current = []
     clampedResumeRef.current = null
     setPageTopFillPaddingPx([])
@@ -1946,7 +1956,7 @@ export default function App() {
               </div>
             ) : null}
           </div>
-          <FirstReadTip suppressed={!!whereLeftOff} />
+          <FirstReadTip suppressed={!!recapNote} />
         </main>
       </Suspense>
     )
@@ -1961,17 +1971,9 @@ export default function App() {
         // so this needs to surface no matter which screen is current.
         <AppErrorModal message={error} onDismiss={() => setError("")} />
       )}
-      {appState === "reading" && whereLeftOff && (
-        // Same reading chunk as the screen underneath it, and it only renders once that
-        // screen is already up — so fallback={null} just means it can't appear before the
-        // reading surface it belongs to does.
+      {appState === "reading" && recapNote && (
         <Suspense fallback={null}>
-          <WhereYouLeftOffModal
-            bookTitle={whereLeftOff.title}
-            summary={whereLeftOff.summary}
-            excerpt={whereLeftOff.excerpt}
-            onDismiss={() => setWhereLeftOff(null)}
-          />
+          <PreviouslyNote summary={recapNote.summary} onDismiss={dismissRecapNote} />
         </Suspense>
       )}
       {!IS_LOCAL_DEV && subscriptionVerified && isLapsed && !popupDismissed && (
