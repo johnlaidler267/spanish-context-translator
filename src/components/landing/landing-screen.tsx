@@ -406,7 +406,10 @@ export function LandingScreen({
   const guestPicks = useMemo(() => {
     const rank = (item: ContentItem) =>
       item.type !== "book" ? 2 : item.openToGuests ? (item.difficulty === demoLevel ? 0 : 1) : 3
-    return [...featuredForLearner].sort((a, b) => rank(a) - rank(b))
+    // Shortest first among the open books: this is labelled "Try a short read", and one of them
+    // (Platero y yo) is a full-length book.
+    const openLength = (item: ContentItem) => (item.type === "book" && item.openToGuests ? item.wordCount : 0)
+    return [...featuredForLearner].sort((a, b) => rank(a) - rank(b) || openLength(a) - openLength(b))
   }, [featuredForLearner, demoLevel])
   const guestPicksLabel =
     guestPicks[0] && (guestPicks[0].type !== "book" || guestPicks[0].openToGuests)

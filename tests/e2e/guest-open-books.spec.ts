@@ -53,3 +53,12 @@ test("landing leads with the open story for a guest", async ({ page }) => {
   await expect(titles.first()).toHaveText(OPEN_STORY.title, { timeout: 20_000 })
   await expect(page.getByText("Try a short read")).toBeVisible()
 })
+
+test("landing's short read is the short story, not a full-length open book", async ({ page }) => {
+  const longBook = { ...OPEN_STORY, id: "mock-open-long", title: "Platero y yo", word_count: 11822 }
+  await setupMocks(page, { signedIn: false, discoverItems: [longBook, OPEN_STORY] })
+  await page.goto("/")
+  await expect(page.locator(".continue-reading__row h3")).toHaveText([OPEN_STORY.title, longBook.title], {
+    timeout: 20_000,
+  })
+})
