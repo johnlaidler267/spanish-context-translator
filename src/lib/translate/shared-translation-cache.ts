@@ -20,7 +20,7 @@ import type { ReconciledItem } from "@/lib/translate/types"
  */
 const TRANSLATION_CACHE_VERSION = 1
 
-function modelVersion(): string {
+export function modelVersion(): string {
   return `${translationProvider()}:${translateModel()}:v${TRANSLATION_CACHE_VERSION}`
 }
 
@@ -40,7 +40,7 @@ export type SharedTranslationCacheScope = {
   writerUserId: string | null
 }
 
-async function hashSourceText(text: string): Promise<string> {
+export async function hashSourceText(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text)
   const digest = await crypto.subtle.digest("SHA-256", bytes)
   return Array.from(new Uint8Array(digest))

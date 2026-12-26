@@ -112,3 +112,43 @@ test("a tab left open picks up the place reached on another device since", async
   })
   expect(saved).toBeGreaterThan(280)
 })
+
+test("a page translated on one device isn't translated again on another", async ({ browser }) => {
+  // One account's saved translations, shared by a phone and a computer.
+  const rows = new Map<string, unknown>()
+  let translateCalls = 0
+
+  const readOn = async (viewport: { width: number; height: number }) => {
+    const context = await browser.newContext({ viewport })
+    const page = await context.newPage()
+    await setup(page, progressRow({}))
+    page.on("request", (r) => {
+      if (/functions\/v1\/(groq|gemini)-chat/.test(r.url()) && r.method() === "POST") translateCalls++
+    })
+    await page.route("**/rest/v1/user_epub_translations**", (route) => {
+      const req = route.request()
+      if (req.method() === "POST") {
+        const row = req.postDataJSON() as { source_hash: string; chunks: unknown }
+        rows.set(row.source_hash, row.chunks)
+        return route.fulfill({ status: 201, body: "" })
+      }
+      const hash = new URL(req.url()).searchParams.get("source_hash")!.replace("eq.", "")
+      return route.fulfill({ json: rows.has(hash) ? [{ chunks: rows.get(hash) }] : [] })
+    })
+    await page.goto("/library", { waitUntil: "domcontentloaded" })
+    await openFromLibrary(page)
+    await expect(page.locator("[data-chunk-id]").first()).toBeVisible()
+    return { page, context }
+  }
+
+  // The computer reads this page and, a few seconds later, gets the next one ready too.
+  const computer = await readOn({ width: 1280, height: 720 })
+  await expect.poll(() => rows.size).toBeGreaterThan(0)
+  await computer.context.close()
+  expect(translateCalls).toBeGreaterThan(0)
+
+  translateCalls = 0
+  const phone = await readOn({ width: 390, height: 844 })
+  expect(translateCalls).toBe(0)
+  await phone.context.close()
+})

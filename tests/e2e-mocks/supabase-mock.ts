@@ -415,6 +415,7 @@ export async function setupMocks(
   // timeout, which holds page translation up long enough for page-turn clicks to be ignored.
   // Empty by default (cache miss, empty library); override either via `restTables`.
   await mockRestTable(page, "translation_cache", [], { supabaseUrl })
+  await mockRestTable(page, "user_epub_translations", [], { supabaseUrl })
   await mockRestTable(page, "user_epubs", [], { supabaseUrl })
   for (const [table, rows] of Object.entries(options.restTables ?? {})) {
     await mockRestTable(page, table, rows, { supabaseUrl })

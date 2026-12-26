@@ -1,6 +1,6 @@
 /**
  * TypeScript types mirroring the Supabase database schema.
- * Keep in sync with supabase/migrations (e.g. 0001_subscription_management.sql, 0012_discover_catalog.sql, 0016_reading_progress.sql, 0022_reading_progress_sentence_index.sql, 0024_reading_progress_recap.sql, 0026_shared_translation_cache.sql, 0027_saved_words.sql, 0028_saved_words_practice.sql, 0035_signup_sources.sql, 0036_landing_events.sql).
+ * Keep in sync with supabase/migrations (e.g. 0001_subscription_management.sql, 0012_discover_catalog.sql, 0016_reading_progress.sql, 0022_reading_progress_sentence_index.sql, 0024_reading_progress_recap.sql, 0026_shared_translation_cache.sql, 0043_user_epub_translations.sql, 0027_saved_words.sql, 0028_saved_words_practice.sql, 0035_signup_sources.sql, 0036_landing_events.sql).
  *
  * Usage with the Supabase client:
  *   import { createClient } from '@supabase/supabase-js'
@@ -252,6 +252,22 @@ export type TranslationCacheRow = {
   updated_at: string
 }
 
+/**
+ * Full database row from `public.user_epub_translations` — a reader's saved translations of
+ * their own uploaded books (see supabase/migrations/0043_user_epub_translations.sql and
+ * src/lib/translate/private-translation-cache.ts).
+ */
+export type UserEpubTranslationRow = {
+  user_id: string
+  epub_id: string
+  source_hash: string
+  target_lang: string
+  model_version: string
+  /** `ReconciledItem[]`. */
+  chunks: unknown[]
+  created_at: string
+}
+
 // ─── Insert types (omit server-generated fields) ────────────────────────────
 
 export type UserSubscriptionInsert = Omit<
@@ -406,6 +422,12 @@ export interface Database {
         Row:    TranslationCacheRow
         Insert: Omit<TranslationCacheRow, "id" | "created_at" | "updated_at">
         Update: Partial<Omit<TranslationCacheRow, "id" | "created_at" | "updated_at">>
+        Relationships: []
+      }
+      user_epub_translations: {
+        Row:    UserEpubTranslationRow
+        Insert: Omit<UserEpubTranslationRow, "user_id" | "created_at">
+        Update: never
         Relationships: []
       }
       saved_words: {

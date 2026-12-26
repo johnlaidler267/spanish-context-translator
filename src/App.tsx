@@ -62,6 +62,7 @@ import {
 } from "@/lib/storage/book-layout-cache"
 import { TranslationCache } from "@/lib/translation-cache"
 import { assertBatchAligned, BatchedPageTranslator } from "@/lib/translate/translation-batches"
+import { loadBatchWithPrivateCache } from "@/lib/translate/private-translation-cache"
 import { loadBatchWithSharedCache } from "@/lib/translate/shared-translation-cache"
 import { cacheKeyForPastedText } from "@/lib/storage/translation-cache-storage"
 import type { ViewMode } from "@/components/reading/mode-toggle"
@@ -382,10 +383,11 @@ export default function App() {
 
   const cacheRef = useRef(new TranslationCache())
   /**
-   * For Discover content only: routes each page's translation through fixed-size batches backed
-   * by the cross-user shared cache (see translation-batches.ts / shared-translation-cache.ts), so
-   * a page someone else already read costs no LLM call. Null for anything private (pastes,
-   * Library books) -- those translate page by page as before. Read by translatePageWithUsage.
+   * Routes each page's translation through fixed-size, screen-independent batches (see
+   * translation-batches.ts) saved in the database: for Discover content, the cache shared by all
+   * readers (shared-translation-cache.ts); for a Library book, the reader's own private one
+   * (private-translation-cache.ts), so a page read on one device is ready on their others. Null
+   * for pastes -- those translate page by page. Read by translatePageWithUsage.
    */
   const pageTranslatorRef = useRef<BatchedPageTranslator | null>(null)
   /**
@@ -725,6 +727,7 @@ export default function App() {
         isBook = false,
         loadingStartedAtMs = Date.now(),
         sharedCacheDiscoverItemId = null,
+        privateCacheEpubId = null,
         savedLayout = null,
         layoutCacheVersion = null,
         quietOpen = false,
@@ -767,6 +770,9 @@ export default function App() {
          * books -- their text is private to the uploader.
          */
         sharedCacheDiscoverItemId?: string | null
+        /** Library book id, from handleLibraryStartReading only: saves its translations to the
+         *  reader's account (see pageTranslatorRef). */
+        privateCacheEpubId?: string | null
         /**
          * This book's pagination from an earlier open on this device (see book-layout-cache.ts).
          * When set, `text` is ignored (callers pass "" -- the whole point is not re-downloading
@@ -1092,23 +1098,32 @@ export default function App() {
         // the cache, anything else is treated as different content.
         const translationCacheKey = contentId ?? cacheKeyForPastedText(trimmed)
         cacheRef.current = new TranslationCache({ user, cacheKey: translationCacheKey })
-        pageTranslatorRef.current = sharedCacheDiscoverItemId
-          ? BatchedPageTranslator.create(
-              sents,
-              pages,
-              (batchText) =>
-                loadBatchWithSharedCache(
+        // Checked before it can be saved: a batch whose items don't line up with its source text
+        // can't be sliced onto pages, so it's never stored.
+        const translateBatch = async (t: string) => assertBatchAligned(t, await translatePageText(t))
+        const loadBatch = sharedCacheDiscoverItemId
+          ? (batchText: string) =>
+              loadBatchWithSharedCache(
+                {
+                  discoverItemId: sharedCacheDiscoverItemId,
+                  writerUserId: user && !user.is_anonymous ? user.id : null,
+                },
+                batchText,
+                translateBatch,
+              )
+          : privateCacheEpubId
+            ? (batchText: string) =>
+                loadBatchWithPrivateCache(
                   {
-                    discoverItemId: sharedCacheDiscoverItemId,
-                    writerUserId: user && !user.is_anonymous ? user.id : null,
+                    epubId: privateCacheEpubId,
+                    targetLang: getStoredLanguageLearningPreferences().native,
                   },
                   batchText,
-                  // Checked before it can be stored: a batch whose items don't line up with its
-                  // source text can't be sliced onto pages, so it's never shared.
-                  async (t) => assertBatchAligned(t, await translatePageText(t)),
-                ),
-              translatePageText,
-            )
+                  translateBatch,
+                )
+            : null
+        pageTranslatorRef.current = loadBatch
+          ? BatchedPageTranslator.create(sents, pages, loadBatch, translatePageText)
           : null
         setSourcePages(pages)
         setArticlePageIndex(initialPageIndex)
@@ -1351,6 +1366,7 @@ export default function App() {
             contentTitle: book.title,
             initialPageRatio,
             isBook: true,
+            privateCacheEpubId: book.id,
             savedLayout,
           }),
         )
@@ -1387,6 +1403,7 @@ export default function App() {
         contentTitle: book.title,
         initialPageRatio,
         isBook: true,
+        privateCacheEpubId: book.id,
         loadingStartedAtMs,
         layoutCacheVersion,
       })
