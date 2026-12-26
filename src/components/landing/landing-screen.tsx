@@ -683,15 +683,10 @@ export function LandingScreen({
             style={{ lineHeight: "1.15" }}
           >
             <span className="hero-greeting-gradient">
-              <em>{heroGreeting}</em>
-              {displayName ? (
-                <>
-                  {" "}
-                  <em>{displayName}</em>
-                </>
-              ) : null}
-            </span>
-            ,{" "}
+              <em>
+                {heroGreeting},{displayName ? ` ${displayName},` : ""}
+              </em>
+            </span>{" "}
             <span className="wordmark-ink">{heroTailPhrase}</span>
           </h1>
           </>
