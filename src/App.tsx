@@ -70,6 +70,7 @@ import type { ReadingTheme } from "@/components/reading/theme-toggle"
 import { getStoredLandingDraft, setStoredLandingDraft } from "@/lib/storage/landing-draft-storage"
 import { getStoredReadingTheme, setStoredReadingTheme } from "@/lib/storage/theme-storage"
 import { isLandingArtReady, whenLandingArtReady } from "@/lib/landing-art-warmup"
+import { resumeLineFromSentences } from "@/lib/reading/resume-line"
 import { getReadingProgressEntry, setReadingProgress } from "@/lib/storage/reading-progress-storage"
 import {
   chooseLanguageLearningPreferences,
@@ -1488,7 +1489,14 @@ export default function App() {
     // undefined only if this page index is somehow out of range, which setReadingProgress /
     // pushReadingProgress both already treat as "no anchor, fall back to pageIndex."
     const sentenceIndex = pageStartSentenceIndicesRef.current[articlePageIndex]
-    setReadingProgress(user, activeReadingContentId, articlePageIndex, totalPages, sentenceIndex)
+    setReadingProgress(
+      user,
+      activeReadingContentId,
+      articlePageIndex,
+      totalPages,
+      sentenceIndex,
+      resumeLineFromSentences(sourcePages[articlePageIndex] ?? []),
+    )
     // Cross-device sync (debounced) on top of the localStorage write above -- see
     // reading-progress-sync.ts. No-ops for a null user.
     pushReadingProgress(user, activeReadingContentId, articlePageIndex, totalPages, sentenceIndex)

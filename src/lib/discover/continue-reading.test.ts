@@ -54,7 +54,7 @@ describe("buildContinueReadingItems", () => {
 
     const items = buildContinueReadingItems(recent, catalog, library, 5, "spanish")
 
-    expect(items).toEqual([
+    expect(items).toMatchObject([
       { kind: "library", book: library[0], percent: 30 },
       { kind: "discover", content: catalog[0], percent: 30 },
     ])
@@ -104,7 +104,7 @@ describe("buildContinueReadingItems", () => {
 
     const items = buildContinueReadingItems(recent, [], library, 5, "spanish")
 
-    expect(items).toEqual([{ kind: "library", book: library[0], percent: null }])
+    expect(items).toMatchObject([{ kind: "library", book: library[0], percent: null }])
   })
 
   it("shows the same book only once when it exists under two ids, keeping the most recent", () => {
@@ -125,7 +125,7 @@ describe("buildContinueReadingItems", () => {
 
     const items = buildContinueReadingItems(recent, catalog, library, 2, "spanish")
 
-    expect(items).toEqual([
+    expect(items).toMatchObject([
       { kind: "library", book: library[1], percent: 30 },
       { kind: "library", book: library[2], percent: 30 },
     ])

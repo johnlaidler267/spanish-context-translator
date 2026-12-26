@@ -154,6 +154,29 @@ export async function readBookLayout(
   }
 }
 
+/**
+ * A few of the book's sentences from `sentenceIndex` on, from whatever layout is saved for it --
+ * sentences don't depend on the screen, so unlike readBookLayout this ignores the page box.
+ */
+export async function readSavedSentences(
+  ownerId: string,
+  contentId: string,
+  sentenceIndex: number,
+  count: number,
+): Promise<string[]> {
+  try {
+    const db = await openDb()
+    if (!db) return []
+    const tx = db.transaction(LAYOUT_STORE, "readonly")
+    const saved = (await requestResult(tx.objectStore(LAYOUT_STORE).get(cacheKey(ownerId, contentId)))) as
+      | StoredLayout
+      | undefined
+    return saved?.sents.slice(sentenceIndex, sentenceIndex + count) ?? []
+  } catch {
+    return []
+  }
+}
+
 async function touch(db: IDBDatabase, key: string): Promise<void> {
   try {
     const tx = db.transaction(RECENCY_STORE, "readwrite")

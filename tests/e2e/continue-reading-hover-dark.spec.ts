@@ -48,7 +48,7 @@ for (const theme of ["light", "dark"] as const) {
       },
     )
     await page.goto("/")
-    const card = page.locator(".continue-reading__row .discover-card").first()
+    const card = page.locator(".resume-card").first()
     await expect(card).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(theme === "dark")
 

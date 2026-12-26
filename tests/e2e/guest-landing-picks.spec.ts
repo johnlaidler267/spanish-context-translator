@@ -30,7 +30,7 @@ test.describe("mobile", () => {
     await expect(page.locator(".landing-demo-title").getByText("Slide over any phrase")).toBeVisible()
     await expect(page.locator(".landing-demo-title").getByText("Hover any phrase")).toBeHidden()
     await expect(page.locator(".landing-guest-pick-line")).toContainText("Despacito")
-    await expect(page.locator(".continue-reading-mobile__row")).toHaveCount(0)
+    await expect(page.locator(".resume-cards")).toHaveCount(0)
   })
 })
 

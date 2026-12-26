@@ -34,6 +34,9 @@ interface ProgressEntry {
    * those fall back to `pageIndex`-based resume (see `getReadingProgressEntry`).
    */
   sentenceIndex?: number
+  /** The sentence they stopped on, for the landing page's main Continue Reading card. This
+   *  browser only -- the cloud row doesn't carry it. */
+  resumeLine?: string
 }
 
 /** One recently-viewed item, newest first -- see `getRecentlyViewedProgress`. */
@@ -42,6 +45,8 @@ export interface RecentlyViewedEntry {
   pageIndex: number
   totalPages?: number
   updatedAt: number
+  sentenceIndex?: number
+  resumeLine?: string
 }
 
 type UserProgressMap = Record<string, ProgressEntry>
@@ -124,6 +129,7 @@ export function setReadingProgress(
   pageIndex: number,
   totalPages?: number,
   sentenceIndex?: number,
+  resumeLine?: string,
 ): void {
   if (!Number.isFinite(pageIndex) || pageIndex < 0) return
   const all = readAll()
@@ -134,6 +140,7 @@ export function setReadingProgress(
     updatedAt: Date.now(),
     ...(Number.isFinite(totalPages) && (totalPages as number) > 0 ? { totalPages } : {}),
     ...(Number.isFinite(sentenceIndex) && (sentenceIndex as number) >= 0 ? { sentenceIndex } : {}),
+    ...(resumeLine ? { resumeLine } : {}),
   }
 
   const entries = Object.entries(scoped)
@@ -162,6 +169,8 @@ export function getRecentlyViewedProgress(user: User | null, limit: number): Rec
       pageIndex: entry.pageIndex,
       totalPages: entry.totalPages,
       updatedAt: entry.updatedAt,
+      sentenceIndex: entry.sentenceIndex,
+      resumeLine: entry.resumeLine,
     }))
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, limit)
@@ -210,6 +219,11 @@ export function mergeCloudProgress(user: User | null, rows: CloudProgressRow[]):
       ...(row.totalPages != null && row.totalPages > 0 ? { totalPages: row.totalPages } : {}),
       ...(row.sentenceIndex != null && row.sentenceIndex >= 0
         ? { sentenceIndex: row.sentenceIndex }
+        : {}),
+      // The cloud copy of this browser's own last page turn lands a moment "newer" than the
+      // local one; it's the same place, so the sentence saved with it still holds.
+      ...(existing?.resumeLine && existing.sentenceIndex != null && existing.sentenceIndex === row.sentenceIndex
+        ? { resumeLine: existing.resumeLine }
         : {}),
     }
     changed = true

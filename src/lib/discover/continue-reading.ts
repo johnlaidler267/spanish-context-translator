@@ -2,6 +2,7 @@ import type { ContentItem } from "@/lib/discover/content-data"
 import { itemsForLearningLanguage } from "@/lib/discover/discover-catalog"
 import type { LearningLanguage } from "@/lib/storage/language-learning-preferences"
 import { libraryBooksForLearningLanguage, type LibraryEpub } from "@/lib/storage/epub-library"
+import { minutesLeft } from "@/lib/reading/resume-line"
 import type { RecentlyViewedEntry } from "@/lib/storage/reading-progress-storage"
 
 /** Same rounding/clamp as reading-progress-storage.ts's `getReadingProgressPercent` -- kept in
@@ -24,8 +25,17 @@ function bookKey(title: string, author: string | null): string {
  *  one of the reader's own uploaded books, tagged so the caller knows which card/resume handler
  *  to use for it. */
 export type ContinueReadingItem =
-  | { kind: "discover"; content: ContentItem; percent: number | null }
-  | { kind: "library"; book: LibraryEpub; percent: number | null }
+  | ({ kind: "discover"; content: ContentItem } & ContinueReadingPosition)
+  | ({ kind: "library"; book: LibraryEpub } & ContinueReadingPosition)
+
+interface ContinueReadingPosition {
+  percent: number | null
+  /** Rough minutes to the end; null when the page count was never recorded. */
+  minutesLeft: number | null
+  /** The sentence they stopped on, when this browser knows it. */
+  resumeLine: string | null
+  sentenceIndex: number | null
+}
 
 /**
  * Merges "recently viewed" progress entries (which cover Discover items and personal-library
@@ -70,10 +80,14 @@ export function buildContinueReadingItems(
     const key = content ? bookKey(content.title, content.author) : bookKey(book!.title, book!.author)
     if (seenBooks.has(key)) continue
     seenBooks.add(key)
+    const position = {
+      percent: percentFor(entry),
+      minutesLeft: minutesLeft(entry, content ? { words: content.wordCount } : { chars: book!.charCount }),
+      resumeLine: entry.resumeLine ?? null,
+      sentenceIndex: entry.sentenceIndex ?? null,
+    }
     result.push(
-      content
-        ? { kind: "discover", content, percent: percentFor(entry) }
-        : { kind: "library", book: book!, percent: percentFor(entry) },
+      content ? { kind: "discover", content, ...position } : { kind: "library", book: book!, ...position },
     )
   }
 

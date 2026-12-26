@@ -1,9 +1,10 @@
 "use client"
 
-import { useRef, useState } from "react"
-import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent } from "react"
+import { useState } from "react"
+import type { CSSProperties } from "react"
 import { BookOpen, Loader2, Trash2, UploadCloud } from "lucide-react"
 import type { LibraryEpub } from "@/lib/storage/epub-library"
+import { useTapOpen } from "@/hooks/use-tap-open"
 import { cn } from "@/lib/utils"
 
 /**
@@ -32,6 +33,56 @@ function hashString(value: string): number {
     hash = (hash * 31 + value.charCodeAt(i)) | 0
   }
   return Math.abs(hash)
+}
+
+/** An upload's own cover, or a generated plate when it has none (or it fails to load). */
+export function LibraryCoverArt({ book, isOpening = false }: { book: LibraryEpub; isOpening?: boolean }) {
+  const [coverBroken, setCoverBroken] = useState(false)
+  const coverImage = book.coverImage
+  const showCoverImage = Boolean(coverImage) && !coverBroken
+
+  const palette = COVER_PALETTE[hashString(book.title) % COVER_PALETTE.length]!
+  const coverStyle = {
+    "--cover-accent": palette.accent,
+    "--cover-ink": palette.ink,
+    "--cover-wash": palette.wash,
+  } as CSSProperties
+
+  return (
+    <div
+      className={cn("discover-cover", !showCoverImage && "discover-cover--plate")}
+      style={showCoverImage ? undefined : coverStyle}
+    >
+      {showCoverImage ? (
+        <>
+          <img
+            src={coverImage!}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="discover-cover__img"
+            onError={() => setCoverBroken(true)}
+          />
+          <div className="discover-cover__vignette" aria-hidden />
+          {isOpening && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/25">
+              <Loader2 className="discover-cover__motif animate-spin text-white" aria-hidden />
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <span className="discover-cover__rule" aria-hidden />
+          {isOpening ? (
+            <Loader2 className="discover-cover__motif animate-spin" aria-hidden />
+          ) : (
+            <BookOpen className="discover-cover__motif" aria-hidden />
+          )}
+          <p className="discover-cover__plate-title">{book.title}</p>
+        </>
+      )}
+    </div>
+  )
 }
 
 interface LibraryCardProps {
@@ -74,90 +125,13 @@ export function LibraryCard({
   isOpening = false,
   disabled = false,
 }: LibraryCardProps) {
-  const [coverBroken, setCoverBroken] = useState(false)
-  const coverImage = book.coverImage
-  const showCoverImage = Boolean(coverImage) && !coverBroken
-
-  const palette = COVER_PALETTE[hashString(book.title) % COVER_PALETTE.length]!
-  const coverStyle = {
-    "--cover-accent": palette.accent,
-    "--cover-ink": palette.ink,
-    "--cover-wash": palette.wash,
-  } as CSSProperties
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (disabled) return
-    if (event.key !== "Enter" && event.key !== " ") return
-    event.preventDefault()
-    onOpen()
-  }
-
-  /**
-   * Touch fallback for the long-standing "first tap on a library book does nothing, the second
-   * one works" report (see fa4efac and b1c67aa, which each fixed a different contributing cause
-   * and neither of which closed it out).
-   *
-   * A `click` from a touchscreen is *derived*: the browser decides after the gesture finishes
-   * whether the touch was a tap at all, and can simply decline to fire `click` -- e.g. when the
-   * finger drifted enough to look like the start of a scroll, or when the gesture also moved the
-   * mobile URL bar. Nothing in React sees that; the tap just vanishes, and the next tap (with the
-   * page now settled) works. Rather than keep guessing at which specific heuristic is suppressing
-   * it, open on `pointerup` for touch pointers directly, with our own tap test: the pointer must
-   * not have travelled more than TAP_SLOP_PX, must not have been cancelled (`pointercancel` is
-   * how the browser says "this became a scroll"), and must have lasted less than TAP_MAX_MS.
-   *
-   * `suppressClickUntil` then swallows the synthetic `click` the browser may still deliver right
-   * after, so `onOpen` runs exactly once per tap. That matters here: on the Library page `onOpen`
-   * just shows the preview modal (idempotent), but the landing page's Continue Reading row wires
-   * the same card straight into opening a book.
-   */
-  const TAP_SLOP_PX = 10
-  const TAP_MAX_MS = 700
-  const CLICK_SUPPRESS_MS = 900
-  const touchStart = useRef<{ x: number; y: number; time: number } | null>(null)
-  const suppressClickUntil = useRef(0)
-
-  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== "touch") return
-    touchStart.current = { x: event.clientX, y: event.clientY, time: Date.now() }
-  }
-
-  const handlePointerCancel = () => {
-    touchStart.current = null
-  }
-
-  const handlePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== "touch") return
-    const start = touchStart.current
-    touchStart.current = null
-    if (disabled || !start) return
-    if (Date.now() - start.time > TAP_MAX_MS) return
-    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > TAP_SLOP_PX) return
-    // A tap on the delete button bubbles up here too -- that button stops the *click*, but
-    // pointer events reach us first, so check the real target before treating it as a card tap.
-    if (event.target instanceof Element && event.target.closest(".discover-card__tools")) return
-    suppressClickUntil.current = Date.now() + CLICK_SUPPRESS_MS
-    onOpen()
-  }
-
-  const handleClick = () => {
-    if (disabled) return
-    if (Date.now() < suppressClickUntil.current) {
-      suppressClickUntil.current = 0
-      return
-    }
-    onOpen()
-  }
+  const tapHandlers = useTapOpen(onOpen, disabled)
 
   return (
     <div
       role="button"
       tabIndex={disabled ? -1 : 0}
-      onClick={disabled ? undefined : handleClick}
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerCancel}
-      onKeyDown={handleKeyDown}
+      {...tapHandlers}
       aria-busy={isOpening || undefined}
       aria-label={
         progressPercent != null
@@ -167,48 +141,10 @@ export function LibraryCard({
       className={cn("discover-card", disabled && "pointer-events-none opacity-60")}
     >
       <div className="discover-card__frame">
-        <div
-          className={cn("discover-cover", !showCoverImage && "discover-cover--plate")}
-          style={showCoverImage ? undefined : coverStyle}
-        >
-          {showCoverImage ? (
-            <>
-              <img
-                src={coverImage!}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="discover-cover__img"
-                onError={() => setCoverBroken(true)}
-              />
-              <div className="discover-cover__vignette" aria-hidden />
-              {isOpening && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/25">
-                  <Loader2 className="discover-cover__motif animate-spin text-white" aria-hidden />
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              <span className="discover-cover__rule" aria-hidden />
-              {isOpening ? (
-                <Loader2 className="discover-cover__motif animate-spin" aria-hidden />
-              ) : (
-                <BookOpen className="discover-cover__motif" aria-hidden />
-              )}
-              <p className="discover-cover__plate-title">{book.title}</p>
-            </>
-          )}
-        </div>
+        <LibraryCoverArt book={book} isOpening={isOpening} />
         <span className="discover-card__type">Book</span>
         {progressPercent != null && (
-          <>
-            <span className="discover-card__progress">{progressPercent}% read</span>
-            {/* Only shown in the desktop Continue Reading row -- see .continue-reading__row in index.css. */}
-            <span className="discover-card__progress-bar" aria-hidden>
-              <span style={{ width: `${progressPercent}%` }} />
-            </span>
-          </>
+          <span className="discover-card__progress">{progressPercent}% read</span>
         )}
 
         {(onDelete || onPublish) && (
@@ -249,12 +185,6 @@ export function LibraryCard({
 
       <div className="discover-card__body">
         {book.author && <p className="discover-card__author">{book.author}</p>}
-        {progressPercent != null && (
-          // Only shown in the mobile Continue Reading row -- see .continue-reading-mobile__row in index.css.
-          <span className="discover-card__progress-inline">
-            {progressPercent}%<span className="sr-only"> read</span>
-          </span>
-        )}
         <h3 className="discover-card__title">{book.title}</h3>
         <div className="discover-card__meta">
           <span className="discover-card__time">

@@ -2647,16 +2647,7 @@ article span {
   backdrop-filter: blur(8px);
 }
 
-/* Thin reading-progress bar along the cover's bottom edge. Hidden by default -- only the desktop
-   Continue Reading row turns it on (see .continue-reading__row below). */
-.discover-card__progress-bar {
-  display: none;
-}
-.discover-card__progress-inline {
-  display: none;
-}
-
-/* Progress pill -- landing page's Continue Reading row (opposite corner from the type badge). */
+/* Progress pill -- Library cards (opposite corner from the type badge). */
 .discover-card__progress {
   position: absolute;
   right: 0.7rem;
@@ -3505,8 +3496,8 @@ article span {
   color: rgba(234, 224, 213, 0.75);
 }
 
-/* Continue Reading — landing page, desktop only. Sits where the sample excerpt normally
-   does (see landing-continue-reading.tsx); cards reuse .discover-card so the row reads as
+/* Short-read picks — landing page, desktop only, for anyone with nothing read yet (see
+   landing-screen.tsx); cards reuse .discover-card so the row reads as
    the same "book" object as Discover instead of a one-off tile style.
    A grid with auto-fill/auto-fit tracks (like .discover-grid above) wraps to as many rows
    as it takes to lay out every item -- fine for a full shelf, but this row is capped at
@@ -3569,52 +3560,20 @@ article span {
   font-size: var(--text-ui-sm);
 }
 /* Difficulty + time line is useful browsing Discover's full shelf, but this row is
-   just "pick up where you left off" -- the cover's progress pill already says how far
-   in, so drop the meta line to keep each card shorter. */
+   a few quick picks, so drop the meta line to keep each card shorter. */
 .continue-reading__row .discover-card__meta {
   display: none;
-}
-/* Progress pill moves to the top corner opposite the type badge: bottom-right sat on top of a
-   plate cover's author line (clipping it, or hiding it outright under a two-line title), and
-   the bar below now carries "how far in" along that bottom edge instead. */
-.continue-reading__row .discover-card__progress {
-  top: 0.6rem;
-  right: 0.6rem;
-  bottom: auto;
 }
 .continue-reading__row .discover-card__type {
   top: 0.6rem;
   left: 0.6rem;
 }
-.continue-reading__row .discover-card__type,
-.continue-reading__row .discover-card__progress {
+.continue-reading__row .discover-card__type {
   padding: 0.12rem 0.45rem;
 }
-/* Nudge a plate cover's motif/title down so they clear the two badges now sharing the top edge. */
+/* Nudge a plate cover's motif/title down so they clear the type badge on the top edge. */
 .continue-reading__row .discover-cover--plate {
   padding: 2rem 1rem 1rem;
-}
-.continue-reading__row .discover-card__progress-bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 2;
-  display: block;
-  height: 3px;
-  background: rgba(58, 51, 46, 0.1);
-}
-.continue-reading__row .discover-card__progress-bar > span {
-  display: block;
-  height: 100%;
-  border-radius: 0 999px 999px 0;
-  background: linear-gradient(90deg, #c97a5a, #b5654a);
-}
-.dark .continue-reading__row .discover-card__progress-bar {
-  background: rgba(234, 224, 213, 0.12);
-}
-.dark .continue-reading__row .discover-card__progress-bar > span {
-  background: linear-gradient(90deg, #d9906f, #c97a5a);
 }
 /* Title leads (it's what the reader is scanning for), author follows as the quieter line. */
 .continue-reading__row .discover-card__body {
@@ -3631,210 +3590,180 @@ article span {
   font-size: var(--text-label-2xs);
 }
 
-/* Single-item variant (see continueReadingRowClass in landing-continue-reading.tsx). One
-   portrait card centered under the full-width composer read as a stray tile, so a lone item
-   becomes a landscape shelf card like Discover's spotlight row: small portrait cover beside
-   the copy, wide enough to hold its own under the textbox, and shorter than the portrait
-   card so the landing still fits in one viewport. */
-.continue-reading__row--solo .discover-card {
-  flex: 0 1 28rem;
+/* Continue Reading — landing page. The last book read is one wide card with the sentence the
+   reader stopped on; the others are small beside it (desktop, up to 3) or under it (phone, 1).
+   Built on .discover-card so hover, press and dark mode match every other book on the site. */
+.resume-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.resume-cards__others {
+  display: flex;
   min-width: 0;
-  max-width: 28rem;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.resume-card {
   flex-direction: row;
   align-items: stretch;
+  height: 3.75rem;
+  border-radius: 0.75rem;
 }
-.continue-reading__row--solo .discover-card__frame {
-  flex: 0 0 6.25rem;
+.resume-card .discover-card__frame {
+  flex: none;
+  height: 100%;
   aspect-ratio: 2 / 3;
   border-right: 1px solid rgba(58, 51, 46, 0.08);
   border-bottom: none;
 }
-.dark .continue-reading__row--solo .discover-card__frame {
+.dark .resume-card .discover-card__frame {
   border-right-color: rgba(234, 224, 213, 0.09);
 }
-/* Too narrow for two badges -- the body already says what it is, so only "how far in" stays. */
-.continue-reading__row--solo .discover-card__type {
-  display: none;
-}
-.continue-reading__row--solo .discover-card__progress {
-  top: 0.45rem;
-  left: 0.45rem;
-  right: auto;
-}
-/* The body carries the title now, so a plate cover drops back to just its motif rather than
-   repeating the title in a cramped column. */
-.continue-reading__row--solo .discover-cover--plate {
-  padding: 0.6rem;
-}
-.continue-reading__row--solo .discover-cover__plate-title,
-.continue-reading__row--solo .discover-cover__plate-author {
-  display: none;
-}
-.continue-reading__row--solo .discover-cover__rule {
-  inset: 0.4rem;
-}
-.continue-reading__row--solo .discover-cover__motif {
-  margin-bottom: 0;
-}
-/* Room to breathe: normal-weight two-line title, and the meta line the strip hides comes
-   back. Plain column + order instead of the strip's column-reverse, which would float the
-   meta line above the title. */
-.continue-reading__row--solo .discover-card__body {
-  flex-direction: column;
+.resume-card .discover-card__body {
   justify-content: center;
-  padding: 0.9rem 1.15rem;
+  padding: 0.4rem 0.9rem;
 }
-.continue-reading__row--solo .discover-card__title {
-  order: 0;
-  font-size: var(--text-display-xs);
-  letter-spacing: var(--track-display-xs);
-  -webkit-line-clamp: 2;
-}
-.continue-reading__row--solo .discover-card__author {
-  order: 1;
-  margin-top: 0.2rem;
-  font-size: var(--text-ui-sm);
-}
-.continue-reading__row--solo .discover-card__meta {
-  order: 2;
-  display: flex;
-  justify-content: flex-start;
-  margin-top: 0.7rem;
-}
-
-/* Continue Reading — landing page, mobile only. Same content/handlers as .continue-reading
-   above (see landing-continue-reading.tsx, which renders both from one data fetch) but a
-   shorter, two-up layout: two reduced-height rectangle cards side by side, sized to the
-   .landing-column's own width so they line up with the composer below them, instead of the
-   desktop row's taller portrait covers and horizontal-scroll strip -- there's no room to
-   scroll a strip above the fold on a phone, and only ever 2 cards are shown here (see
-   MAX_MOBILE_CONTINUE_READING_ITEMS) so there's nothing to scroll to anyway. */
-/* No extra margin: the filigree divider now sits between this row and the composer (see
-   landing-screen.tsx), which is what keeps the two reading as distinct sections. */
-.continue-reading-mobile__row {
-  display: flex;
-  justify-content: center;
-  gap: 0.6rem;
-}
-.continue-reading-mobile__row .discover-card {
-  min-width: 0;
-  flex: 1 1 0;
-  /* Same fix as .continue-reading__row above: without a cap, a lone card (only 1 item in
-     reading history -- MAX_MOBILE_CONTINUE_READING_ITEMS is a max of 2, not a guarantee)
-     grows via flex-grow to fill the entire row by itself. 15rem keeps the normal 2-card
-     layout (each well under the cap) unaffected while stopping a solo card at a sane width. */
-  max-width: 15rem;
-  /* Slightly less rounded than the desktop/Discover card (1rem) -- at this row's small,
-     compact card size 1rem reads as noticeably "pill-like" right above the composer's
-     near-square corners below; this keeps the cards clearly rounded while narrowing that gap. */
-  border-radius: 0.75rem;
-}
-.continue-reading-mobile .sample-excerpt-label {
-  margin-bottom: 0.5rem;
-}
-.continue-reading-mobile__row .discover-card__frame {
-  /* aspect-ratio is width/height, so a *larger* ratio is a *shorter* frame -- the
-     previous 1.6/1 here had this backwards (it was meant to shrink the frame vs. the
-     desktop row's 4/3, but 1.6/1 is taller than even that). 2.4/1 restores the actual
-     "short, landscape-like" proportion the row was designed around. 2/1 rather than 2.4/1:
-     at 2.4 the crop kept only a thin band of the cover (heads cut off, a book jacket reduced
-     to one strip of sky), for ~12px the phone can afford now the pill no longer sits on it. */
-  aspect-ratio: 2 / 1;
-}
-/* Type badge (BOOK/ARTICLE/...) is redundant at this size and crowds the corner opposite the
-   progress pill -- drop it so the shorter frame reads as cover art, not a cluttered label. */
-.continue-reading-mobile__row .discover-card__type {
-  display: none;
-}
-/* The "% read" pill covered about half of a cover this small -- a thin bar along the cover's
-   bottom edge (same as the desktop row) says "how far in" without hiding the art. */
-.continue-reading-mobile__row .discover-card__progress {
-  display: none;
-}
-.continue-reading-mobile__row .discover-card__progress-bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 2;
-  display: block;
-  height: 3px;
-  background: rgba(58, 51, 46, 0.1);
-}
-.continue-reading-mobile__row .discover-card__progress-bar > span {
-  display: block;
-  height: 100%;
-  border-radius: 0 999px 999px 0;
-  background: linear-gradient(90deg, #c97a5a, #b5654a);
-}
-.dark .continue-reading-mobile__row .discover-card__progress-bar {
-  background: rgba(234, 224, 213, 0.12);
-}
-.dark .continue-reading-mobile__row .discover-card__progress-bar > span {
-  background: linear-gradient(90deg, #d9906f, #c97a5a);
-}
-.continue-reading-mobile__row .discover-cover--plate {
-  padding: 0.5rem 0.6rem;
-}
-.continue-reading-mobile__row .discover-cover__rule {
-  inset: 0.35rem;
-}
-.continue-reading-mobile__row .discover-cover__motif {
-  width: 1rem;
-  height: 1rem;
-  margin-bottom: 0.25rem;
-}
-.continue-reading-mobile__row .discover-cover__plate-title {
-  font-size: var(--text-ui-sm);
-  -webkit-line-clamp: 2;
-}
-.continue-reading-mobile__row .discover-cover__plate-author {
-  margin-top: 0.1rem;
-  font-size: var(--text-label-2xs);
-}
-.continue-reading-mobile__row .discover-card__body {
-  padding: 0.5rem 0.6rem 0.55rem;
-}
-/* Author and progress share the top line (author truncates, the percentage never does), with
-   the title spanning below -- a grid rather than wrapping the two in a new element, since the
-   card markup is shared with Discover. The percentage is the explicit "you started this" cue
-   now that the row has no "Continue reading" label and the pill is gone. */
-.continue-reading-mobile__row .discover-card__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 0.4rem;
-  align-items: baseline;
-}
-.continue-reading-mobile__row .discover-card__author {
-  grid-column: 1;
-  grid-row: 1;
-}
-.continue-reading-mobile__row .discover-card__progress-inline {
-  display: block;
-  grid-column: 2;
-  grid-row: 1;
-  font-family: var(--font-sans);
-  font-size: var(--text-label-2xs);
-  font-variant-numeric: tabular-nums;
-  color: #8a7a6d;
-}
-.dark .continue-reading-mobile__row .discover-card__progress-inline {
-  color: #a2958a;
-}
-.continue-reading-mobile__row .discover-card__title {
-  grid-column: 1 / -1;
-  grid-row: 2;
-}
-.continue-reading-mobile__row .discover-card__author {
-  font-size: var(--text-label-2xs);
-}
-.continue-reading-mobile__row .discover-card__title {
-  margin-top: 0.1rem;
-  font-size: var(--text-ui-sm);
+.resume-card .discover-card__title {
+  flex: none;
+  margin-top: 0;
+  font-size: var(--text-ui-base);
+  letter-spacing: var(--track-ui-base);
+  font-weight: 500;
   -webkit-line-clamp: 1;
 }
-.continue-reading-mobile__row .discover-card__meta {
+/* Covers this narrow have no room for a generated plate's words: just its motif. */
+.resume-card .discover-cover--plate {
+  padding: 0.3rem;
+}
+.resume-card .discover-cover__plate-title,
+.resume-card .discover-cover__plate-author {
   display: none;
+}
+.resume-card .discover-cover__rule {
+  inset: 0.3rem;
+  border-radius: 0.3rem;
+}
+.resume-card .discover-cover__motif {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-bottom: 0;
+}
+.resume-card__left {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.2rem;
+  font-family: var(--font-sans);
+  font-size: var(--text-ui-xs);
+  letter-spacing: var(--track-ui-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #7a6b5e;
+}
+.dark .resume-card__left {
+  color: #a99c8e;
+}
+
+.resume-card--lead {
+  height: 10rem;
+}
+.resume-card--lead .discover-card__body {
+  padding: 0.75rem 1rem;
+}
+.resume-card--lead .discover-card__author {
+  flex: none;
+}
+.resume-card--lead .resume-card__left {
+  margin-top: auto;
+}
+.resume-card__line {
+  display: -webkit-box;
+  overflow: hidden;
+  /* Italic p and j lean left past their own box; the clamp's overflow would shave them. */
+  margin: auto 0 auto -0.2em;
+  padding-left: 0.2em;
+  font-family: var(--font-reading);
+  font-size: 1.0625rem;
+  font-style: italic;
+  line-height: 1.3;
+  text-wrap: pretty;
+  color: #2d2621;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.dark .resume-card__line {
+  color: #f0e7db;
+}
+/* No sentence known (last read on another device): the title takes the space instead. */
+.resume-card--no-line .discover-card__title.discover-card__title {
+  font-size: var(--text-display-md);
+  letter-spacing: var(--track-display-md);
+  -webkit-line-clamp: 2;
+}
+.resume-card--no-line .discover-card__author {
+  margin-top: 0.25rem;
+}
+.resume-card--no-line .resume-card__left.resume-card__left {
+  margin-top: 1rem;
+}
+.resume-card__bar {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(58, 51, 46, 0.12);
+}
+.resume-card__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #c97a5a, #b5654a);
+}
+.dark .resume-card__bar {
+  background: rgba(234, 224, 213, 0.14);
+}
+.dark .resume-card__bar > span {
+  background: linear-gradient(90deg, #d9906f, #c97a5a);
+}
+
+@media (min-width: 48rem) {
+  .resume-cards {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.7rem;
+    height: 12.5rem;
+  }
+  .resume-cards__others {
+    flex: 1 1 0;
+    gap: 0.6rem;
+  }
+  /* The small cards share the wide one's height, so one or two of them just get bigger. */
+  .resume-card {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
+  }
+  .resume-card--lead {
+    flex: 1.7 1 0;
+    /* Only reached when it's the lone book: wide enough to hold its own under the composer. */
+    max-width: 34rem;
+    border-radius: 1rem;
+  }
+  .resume-card--lead .discover-card__body {
+    padding: 1.1rem 1.35rem;
+  }
+  .resume-card--lead .discover-card__title {
+    font-size: var(--text-display-xs);
+    letter-spacing: var(--track-display-xs);
+  }
+  .resume-card__line {
+    font-size: 1.25rem;
+  }
+  .resume-cards__others:not(:has(> :nth-child(3))) .discover-card__title {
+    -webkit-line-clamp: 3;
+  }
 }
 
 /** Details sheet — “How do I remember this?” loading dots (matches prototype bounce) */

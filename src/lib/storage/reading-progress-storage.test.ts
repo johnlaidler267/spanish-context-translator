@@ -155,3 +155,33 @@ describe("getRecentlyViewedContentIdsAllScopes", () => {
     expect(getRecentlyViewedContentIdsAllScopes(2)).toHaveLength(2)
   })
 })
+
+describe("the sentence the reader stopped on", () => {
+  beforeEach(() => {
+    vi.stubGlobal("window", {})
+    vi.stubGlobal("localStorage", makeMemoryStorage())
+    vi.resetModules()
+  })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  const cloudRow = (sentenceIndex: number) => ({
+    contentId: "book-1",
+    pageIndex: 4,
+    totalPages: 10,
+    updatedAt: Date.now() + 5000,
+    sentenceIndex,
+  })
+
+  it("survives the cloud copy of the same position, but not a newer position from another device", async () => {
+    const { setReadingProgress, mergeCloudProgress, getRecentlyViewedProgress } = await import(
+      "@/lib/storage/reading-progress-storage"
+    )
+    setReadingProgress(user, "book-1", 4, 10, 42, "Me quedé mirando el papel.")
+    mergeCloudProgress(user, [cloudRow(42)])
+    expect(getRecentlyViewedProgress(user, 1)[0]!.resumeLine).toBe("Me quedé mirando el papel.")
+
+    mergeCloudProgress(user, [{ ...cloudRow(90), updatedAt: Date.now() + 9000 }])
+    expect(getRecentlyViewedProgress(user, 1)[0]!.resumeLine).toBeUndefined()
+  })
+})

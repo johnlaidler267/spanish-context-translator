@@ -8,13 +8,12 @@ function Shimmer({ className }: { className: string }) {
 }
 
 /**
- * Exported so the landing page's Continue Reading row reserves space with the very same box
+ * Exported so the landing page's short-read picks row reserves space with the very same box
  * the real card occupies — a second, hand-sized placeholder would drift out of sync with
  * `.discover-card`'s dimensions and reintroduce the shift it exists to prevent.
  *
- * `compact` matches the Continue Reading rows specifically: both clamp the title to one line
- * and hide the meta line (see `.continue-reading__row` / `.continue-reading-mobile__row` in
- * index.css), so the grid's two-line title would make the placeholder taller than what
+ * `compact` matches that row specifically: it clamps the title to one line and hides the meta
+ * line (see `.continue-reading__row` in index.css), so the grid's two-line title would make the placeholder taller than what
  * replaces it.
  */
 export function DiscoverSkeletonCard({

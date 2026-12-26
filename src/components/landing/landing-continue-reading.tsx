@@ -2,9 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import type { User } from "@supabase/supabase-js"
-import { ContentCard } from "@/pages/discover/content-card"
-import { LibraryCard } from "@/components/library/library-card"
-import { DiscoverSkeletonCard } from "@/components/discover/discover-loading-state"
+import { ResumeCards, ResumeCardsSkeleton } from "@/components/landing/resume-cards"
 import { fetchDiscoverCatalog, readCachedDiscoverItems } from "@/lib/discover/discover-catalog"
 import { buildContinueReadingItems } from "@/lib/discover/continue-reading"
 import {
@@ -27,14 +25,15 @@ import {
 } from "@/lib/storage/continue-reading-library"
 import { getRecentlyViewedProgress } from "@/lib/storage/reading-progress-storage"
 import { ensureCloudReadingProgressPulled } from "@/lib/storage/reading-progress-sync"
+import { readSavedSentences } from "@/lib/storage/book-layout-cache"
+import { resumeLineFromSentences } from "@/lib/reading/resume-line"
 import { useViewport } from "@/contexts/viewport-context"
 import { useLanguageLearningPreferences } from "@/hooks/use-language-learning-preferences"
 import type { ContentItem } from "@/lib/discover/content-data"
 
-// MAX_CONTINUE_READING_ITEMS (4) keeps the desktop row from overflowing into a horizontal
-// scrollbar -- see .continue-reading__row in index.css. MAX_MOBILE_CONTINUE_READING_ITEMS (2):
-// mobile shows two reduced-height cards side by side (.continue-reading-mobile__row), the first
-// two of the same recency-ordered list. Both live in continue-reading-library.ts because its
+// MAX_CONTINUE_READING_ITEMS (4) on desktop: the last book as one wide card, up to three more
+// stacked beside it. MAX_MOBILE_CONTINUE_READING_ITEMS (2) on phones: the same wide card with one
+// more under it. See .resume-cards in index.css. Both live in continue-reading-library.ts because its
 // pre-mount warm-up needs them to know which covers to fetch.
 
 /**
@@ -48,16 +47,6 @@ const RECENT_LOOKBACK_ITEMS = 25
 
 /** Longest the row will hold its placeholders waiting for a source that may never answer. */
 const SETTLE_TIMEOUT_MS = 2500
-
-/**
- * A lone portrait card under the full-width composer reads as a stray tile, so a single item
- * switches the desktop row to a landscape "shelf" card instead (see
- * .continue-reading__row--solo in index.css). Applied to the placeholders too, keyed on the
- * reserved count, so a one-book reader doesn't see a portrait skeleton swap to landscape.
- */
-function continueReadingRowClass(count: number) {
-  return count === 1 ? "continue-reading__row continue-reading__row--solo" : "continue-reading__row"
-}
 
 interface UseLandingContinueReadingOptions {
   user: User | null
@@ -232,6 +221,25 @@ export function useLandingContinueReading({
     }
   }, [missingCoverKey, user])
 
+  // Progress saved before the stopping sentence was recorded: recover it from the book's saved
+  // page layout, if this browser has one.
+  const lead = items[0]
+  const leadId = lead ? (lead.kind === "discover" ? lead.content.id : lead.book.id) : null
+  const lookupIndex = lead && !lead.resumeLine ? lead.sentenceIndex : null
+  const lookupKey = user && leadId && lookupIndex != null ? `${user.id}:${leadId}:${lookupIndex}` : null
+  const [recovered, setRecovered] = useState<{ key: string; line: string } | null>(null)
+  useEffect(() => {
+    if (!lookupKey || !user || !leadId || lookupIndex == null) return
+    let cancelled = false
+    void readSavedSentences(user.id, leadId, lookupIndex, 4).then((sentences) => {
+      if (!cancelled) setRecovered({ key: lookupKey, line: resumeLineFromSentences(sentences) })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [lookupKey, user, leadId, lookupIndex])
+  const savedLine = recovered && recovered.key === lookupKey ? recovered.line : null
+
   // Every source has answered. Until they all have, the row must not render what it has so
   // far: the three disagree about both membership and order while they land, and mobile shows
   // only two cards, so each partial answer visibly swapped a book out — catalog cache alone,
@@ -276,20 +284,18 @@ export function useLandingContinueReading({
   // fallback below rather than flashing placeholders at a reader who may have no history.
   if (!resolved && reservedCount === 0) return { ...(isMobile ? { mobileRow: mobileFallback, desktopRow: null } : { mobileRow: null, desktopRow: fallback }), isFirstVisit }
 
-  if (!resolved) {
-    const placeholders = (count: number) =>
-      Array.from({ length: count }, (_, i) => (
-        <DiscoverSkeletonCard key={`placeholder-${i}`} compact />
-      ))
-
-    return isMobile
+  const wrap = (cards: ReactNode, busy = false) =>
+    isMobile
       ? {
           isFirstVisit,
+          // No "Continue reading" label on mobile: it stacked a second line of small caps right
+          // under the greeting, and these are the reader's own books, recognized on sight.
+          // Caller renders this as a sibling of the filigree divider and composer form, inside
+          // their shared flex wrapper (see landing-screen.tsx) -- order-1 puts it above the
+          // divider (order-2), which then separates it from the composer (order-3).
           mobileRow: (
-            <div className="continue-reading-mobile w-full order-1" aria-busy="true">
-              <div className="continue-reading-mobile__row">
-                {placeholders(Math.min(reservedCount, MAX_MOBILE_CONTINUE_READING_ITEMS))}
-              </div>
+            <div className="continue-reading-mobile w-full order-1" aria-busy={busy || undefined}>
+              {cards}
             </div>
           ),
           desktopRow: null,
@@ -297,93 +303,25 @@ export function useLandingContinueReading({
       : {
           isFirstVisit,
           mobileRow: null,
+          // Desktop: sits where the sample excerpt normally does, below the composer.
           desktopRow: (
-            <div
-              className="continue-reading w-full order-3 md:order-3 mt-0 md:mt-1"
-              aria-busy="true"
-            >
+            <div className="continue-reading w-full order-3 md:order-3 mt-0 md:mt-1" aria-busy={busy || undefined}>
               <p className="sample-excerpt-label text-center">Continue reading</p>
-              <div className={continueReadingRowClass(reservedCount)}>
-                {placeholders(Math.min(reservedCount, MAX_CONTINUE_READING_ITEMS))}
-              </div>
+              {cards}
             </div>
           ),
         }
-  }
+
+  if (!resolved) return wrap(<ResumeCardsSkeleton count={Math.min(reservedCount, visibleCount)} />, true)
 
   if (items.length === 0) return { ...(isMobile ? { mobileRow: mobileFallback, desktopRow: null } : { mobileRow: null, desktopRow: fallback }), isFirstVisit }
 
-  const mobileItems = items.slice(0, MAX_MOBILE_CONTINUE_READING_ITEMS)
-
-  // On mobile, render only mobileRow; on desktop, render only desktopRow. Viewport is detected
-  // in main.jsx before React mounts to avoid first-paint flicker. This eliminates the
-  // duplication of rendering both rows in the DOM and hiding one with CSS.
-  if (isMobile) {
-    return {
-      isFirstVisit,
-      // No "Continue reading" label on mobile: it stacked a second line of small caps right
-      // under the greeting, and the row only ever holds the reader's own recently-opened books,
-      // which they recognize on sight -- the progress bar and the percentage beside the author
-      // (see .continue-reading-mobile__row in index.css) say "in progress" without a heading.
-      // Caller renders this as a sibling of the filigree divider and composer form, inside
-      // their shared flex wrapper (see landing-screen.tsx) -- order-1 puts it above the divider
-      // (order-2), which then separates it from the composer (order-3).
-      mobileRow: (
-        <div className="continue-reading-mobile w-full order-1">
-          <div className="continue-reading-mobile__row">
-            {mobileItems.map((item) =>
-              item.kind === "discover" ? (
-                <ContentCard
-                  key={`mobile-discover-${item.content.id}`}
-                  content={item.content}
-                  onClick={() => onContinue(item.content)}
-                  progressPercent={item.percent}
-                  eagerCover
-                />
-              ) : (
-                <LibraryCard
-                  key={`mobile-library-${item.book.id}`}
-                  book={item.book}
-                  progressPercent={item.percent}
-                  onOpen={() => onOpenLibraryBook(item.book)}
-                />
-              ),
-            )}
-          </div>
-        </div>
-      ),
-      desktopRow: null,
-    }
-  }
-
-  return {
-    isFirstVisit,
-    mobileRow: null,
-    // Desktop: sits where the sample excerpt normally does, below the composer.
-    desktopRow: (
-      <div className="continue-reading w-full order-3 md:order-3 mt-0 md:mt-1">
-        <p className="sample-excerpt-label text-center">Continue reading</p>
-        <div className={continueReadingRowClass(items.length)}>
-          {items.map((item) =>
-            item.kind === "discover" ? (
-              <ContentCard
-                key={`discover-${item.content.id}`}
-                content={item.content}
-                onClick={() => onContinue(item.content)}
-                progressPercent={item.percent}
-                eagerCover
-              />
-            ) : (
-              <LibraryCard
-                key={`library-${item.book.id}`}
-                book={item.book}
-                progressPercent={item.percent}
-                onOpen={() => onOpenLibraryBook(item.book)}
-              />
-            ),
-          )}
-        </div>
-      </div>
-    ),
-  }
+  return wrap(
+    <ResumeCards
+      items={items.slice(0, visibleCount)}
+      resumeLine={items[0]!.resumeLine ?? savedLine}
+      onContinue={onContinue}
+      onOpenLibraryBook={onOpenLibraryBook}
+    />,
+  )
 }

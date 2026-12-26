@@ -22,7 +22,7 @@ interface ContentCardProps {
    *  catalog delete); the Library passes "Remove <title> from your library" instead. */
   deleteLabel?: string
   onEdit?: () => void
-  /** 1-100. Shown as a small pill on the cover (landing page's Continue Reading row). */
+  /** 1-100. Shown as a small pill on the cover (Library cards). */
   progressPercent?: number | null
   /**
    * Skip lazy loading for this card's cover. For the handful of cards that are reliably
@@ -66,13 +66,7 @@ export function ContentCard({
         <DiscoverCoverArt content={content} className="discover-card__art" eager={featured || eagerCover} />
         {!featured && <span className="discover-card__type">{contentTypeLabels[content.type]}</span>}
         {progressPercent != null && (
-          <>
-            <span className="discover-card__progress">{progressPercent}% read</span>
-            {/* Only shown in the desktop Continue Reading row -- see .continue-reading__row in index.css. */}
-            <span className="discover-card__progress-bar" aria-hidden>
-              <span style={{ width: `${progressPercent}%` }} />
-            </span>
-          </>
+          <span className="discover-card__progress">{progressPercent}% read</span>
         )}
 
         {(onEdit || onDelete) && (
@@ -108,12 +102,6 @@ export function ContentCard({
       <div className="discover-card__body">
         {featured && <p className="discover-card__eyebrow">Featured read</p>}
         <p className="discover-card__author">{content.author}</p>
-        {progressPercent != null && (
-          // Only shown in the mobile Continue Reading row -- see .continue-reading-mobile__row in index.css.
-          <span className="discover-card__progress-inline">
-            {progressPercent}%<span className="sr-only"> read</span>
-          </span>
-        )}
         <h3 className="discover-card__title">{content.title}</h3>
         {hook && <p className="discover-card__hook">{hook}</p>}
         <div className="discover-card__meta">
