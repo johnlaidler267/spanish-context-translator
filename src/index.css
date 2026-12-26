@@ -2394,6 +2394,41 @@ article span {
   color: #a99c8e;
 }
 
+/* Gil (the fish from the reels) sitting on the featured card's top edge, legs over the side.
+   A background image so only the current theme's drawing is downloaded. */
+.discover-gil {
+  position: absolute;
+  z-index: 2;
+  right: 3.5rem;
+  bottom: calc(100% - 39px);
+  width: 104px;
+  aspect-ratio: 136 / 230;
+  background: url("/gil/reading.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+.dark .discover-gil {
+  background-image: url("/gil/reading-dark.svg");
+}
+@media (max-width: 1023px) {
+  .discover-gil {
+    right: 0.75rem;
+    bottom: calc(100% - 23px);
+    width: 62px;
+  }
+  /* Keeps the intro text clear of his bowl. Curators' upload button already narrows it. */
+  .discover-masthead:not(:has(.discover-trigger)) .discover-masthead__lede {
+    padding-right: 5.25rem;
+  }
+}
+/* Smallest phones: lift his feet clear of the "Featured read" label. */
+@media (max-width: 360px) {
+  .discover-gil {
+    right: 0.25rem;
+    bottom: calc(100% - 13px);
+    width: 54px;
+  }
+}
+
 /* ── Discover: section headings ─────────────────────────────────── */
 .discover-heading {
   display: flex;

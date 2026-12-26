@@ -309,7 +309,8 @@ export default function DiscoverPage({ onStartReading }: DiscoverPageProps) {
           ) : (
             <>
               {featured && (
-                <section className="mb-14" aria-label="Featured read">
+                <section className="relative mb-14" aria-label="Featured read">
+                  <span className="discover-gil" aria-hidden />
                   <ContentCard
                     content={featured.item}
                     featured
