@@ -5,6 +5,7 @@ import { Confetti } from "@/components/words/confetti"
 import { Button } from "@/components/ui/button"
 import { BlankSentence, ConjugationInput, DrillTopBar, GradeFeedback } from "@/components/learn/conjugation-answer"
 import { LearnHeading, LearnPageShell } from "@/components/learn/learn-page-shell"
+import { TenseLabel } from "@/components/learn/tense-lesson-dialog"
 import {
   gradeConjugation,
   isRight,
@@ -296,7 +297,9 @@ function DrillCard({
   const [typed, setTyped] = useState("")
   const [result, setResult] = useState<{ grade: Grade; revealed: boolean } | null>(null)
   const [showWhy, setShowWhy] = useState(false)
+  const [lessonOpen, setLessonOpen] = useState(false)
   const inputRef = useRef<{ focus: () => void }>(null)
+  const nextRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (!result) inputRef.current?.focus()
@@ -304,7 +307,7 @@ function DrillCard({
 
   // Once answered, Enter anywhere moves on (a focused button or link keeps its own Enter).
   useEffect(() => {
-    if (!result) return
+    if (!result || lessonOpen) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Enter" || e.repeat || e.isComposing || e.defaultPrevented) return
       if (e.target instanceof Element && e.target.closest("button, a, textarea, select")) return
@@ -313,7 +316,7 @@ function DrillCard({
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [result, onNext])
+  }, [result, lessonOpen, onNext])
 
   const answer = (revealed: boolean) => {
     if (result || (!revealed && !typed.trim())) return
@@ -333,7 +336,16 @@ function DrillCard({
     >
       <DrillTopBar value={position / total} label={`${position + 1} of ${total}`} onClose={onQuit} closeLabel="End round" />
       <div className="pt-8 sm:pt-12">
-        <p className="text-label-2xs font-semibold uppercase tracking-[0.15em] text-accent">{TENSE_NAME[item.tense]}</p>
+        <TenseLabel
+          verb={item.verb}
+          tense={item.tense}
+          person={item.person}
+          answered={result != null}
+          open={lessonOpen}
+          onOpenChange={setLessonOpen}
+          // Back to what the reader was doing: typing, or moving on.
+          onClosed={() => (result ? nextRef : inputRef).current?.focus()}
+        />
         {item.kind === "bare" ? (
           <>
             <p
@@ -383,7 +395,7 @@ function DrillCard({
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
           {result ? (
             <>
-              <Button type="button" className="rounded-full px-7" onClick={onNext}>
+              <Button ref={nextRef} type="button" className="rounded-full px-7" onClick={onNext}>
                 {position + 1 === total ? "See results" : "Next"}
               </Button>
               <span className="text-xs text-muted-foreground max-sm:hidden">Enter ↵</span>

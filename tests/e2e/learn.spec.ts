@@ -88,6 +88,41 @@ test("the drill header gives the verb's meaning in the tense being asked for", a
   await expect(page.getByTestId("drill-meaning")).toHaveText(/^(have|has) /)
 })
 
+test("tapping the tense opens its lesson without giving the answer away", async ({ page }) => {
+  await setupMocks(page)
+  await seedSettings(page, { tenses: ["future"], verbs: "common", mode: "bare" })
+  await page.goto("/learn/conjugation")
+  await page.getByRole("button", { name: "Start a round" }).click()
+  const { verb, person } = await currentQuestion(page)
+  const right = FORMS[verb].future[person]
+  const trigger = page.getByRole("button", { name: "Future: how this tense works" })
+  const lesson = page.getByRole("dialog")
+  const build = lesson.getByTestId("lesson-build")
+  const short = ["yo", "tú", "él", "nosotros", "vosotros", "ellos"][person]
+
+  await trigger.click()
+  await expect(lesson.getByRole("heading", { name: "It hasn't happened yet" })).toBeVisible()
+  await expect(build).not.toContainText(right)
+  await lesson.getByRole("button", { name: new RegExp(`^${short} ?-`) }).click()
+  await expect(build).toContainText("your turn")
+  await expect(build).not.toContainText(right)
+
+  // Closing goes straight back to typing. Once answered, the lesson shows the finished word, and
+  // Enter inside it doesn't skip to the next question.
+  await page.keyboard.press("Escape")
+  const answer = page.getByLabel("Your answer")
+  await expect(answer).toBeFocused()
+  await answer.fill(right)
+  await answer.press("Enter")
+  await trigger.click()
+  await expect(build).toContainText(right)
+  await page.keyboard.press("Enter")
+  await expect(lesson).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(page.getByText("1 of 10")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Next" })).toBeFocused()
+})
+
 test("the si-clause lesson runs end to end and hands off to a one-off drill", async ({ page }) => {
   await setupMocks(page)
   await page.goto("/learn")

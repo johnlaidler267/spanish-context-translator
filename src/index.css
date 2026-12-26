@@ -4266,8 +4266,18 @@ article span {
 }
 .learn-choice--lesson:hover .learn-ribbon { height: 58px; }
 
+/* Tense lesson: the arc draws from now to the action, and the ending slides onto the verb. */
+@keyframes learn-arc-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes learn-dot-in { from { transform: scale(0); } to { transform: none; } }
+@keyframes learn-ending-in { from { opacity: 0; transform: translateX(1.5rem); } to { opacity: 1; transform: none; } }
+@keyframes learn-built-in { from { opacity: 0; } to { opacity: 1; } }
+.learn-arc { stroke-dasharray: 1; animation: learn-arc-draw 600ms 250ms ease-out both; }
+.learn-dot { transform-box: fill-box; transform-origin: center; animation: learn-dot-in 260ms 780ms cubic-bezier(0.3, 0.8, 0.3, 1.4) both; }
+.learn-ending { animation: learn-ending-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.learn-built { animation: learn-built-in 260ms 280ms ease-out both; }
+
 @media (prefers-reduced-motion: reduce) {
-  .learn-wheel-word { animation: none; }
+  .learn-wheel-word, .learn-arc, .learn-dot, .learn-ending, .learn-built { animation: none; }
   .learn-fan i, .learn-ribbon { transition: none; }
 }
 
