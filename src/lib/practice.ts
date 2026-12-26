@@ -12,6 +12,7 @@
 import type { SavedWordReviewRow } from "@/lib/db-types"
 import type { SavedWord } from "@/lib/saved-words"
 import { supabase } from "@/lib/supabase"
+import { readCachedReviews, writeCachedReviews } from "@/lib/storage/saved-words-cache"
 
 export const ROUND_SIZE = 10
 
@@ -184,6 +185,23 @@ export function checkAnswer(typed: string, expected: string[]): AnswerMatch {
 
 const REVIEW_SELECT = "id, review_stage, due_at, last_reviewed_at, review_count, lapse_count"
 
+function byWordId(rows: SavedWordReviewRow[]): Map<string, ReviewState> {
+  return new Map(rows.map(({ id, ...review }) => [id, { ...NEW_REVIEW_STATE, ...review }]))
+}
+
+/** Progress as last seen on this device, to show until `loadReviewStates` answers. */
+export function readCachedReviewStates(userId: string, language: string): Map<string, ReviewState> {
+  return byWordId(readCachedReviews(userId, language) ?? [])
+}
+
+export function cacheReviewStates(userId: string, language: string, states: Map<string, ReviewState>) {
+  writeCachedReviews(
+    userId,
+    language,
+    [...states].map(([id, review]) => ({ id, ...review })),
+  )
+}
+
 /**
  * Review state for the given language's saved words, by word id. `saves: false` means the
  * review columns aren't available (migration 0028 not applied), so progress won't be kept.
@@ -194,7 +212,7 @@ export async function loadReviewStates(
   const { data, error } = await supabase.from("saved_words").select(REVIEW_SELECT).eq("language", language)
   if (error || !data) return { states: new Map(), saves: false }
   const rows = data as unknown as SavedWordReviewRow[]
-  return { states: new Map(rows.map(({ id, ...review }) => [id, { ...NEW_REVIEW_STATE, ...review }])), saves: true }
+  return { states: byWordId(rows), saves: true }
 }
 
 export async function saveReviewState(id: string, review: ReviewState): Promise<boolean> {

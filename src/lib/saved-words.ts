@@ -5,11 +5,13 @@
  * A small in-memory store (one list per learning language) sits in front of the table so the
  * details sheet's Save button and the Words page agree instantly; `useSavedWords` reads it via
  * useSyncExternalStore. Saving needs a real (non-anonymous) account -- callers check
- * `canSaveWords(user)` and offer sign-in otherwise.
+ * `canSaveWords(user)` and offer sign-in otherwise. The list is also kept on the device
+ * (saved-words-cache.ts), so a page load starts from it instead of waiting on the server.
  */
 import type { User } from "@supabase/supabase-js"
 import type { SavedWordRow } from "@/lib/db-types"
 import { supabase } from "@/lib/supabase"
+import { readCachedWords, writeCachedWords } from "@/lib/storage/saved-words-cache"
 import type { LearningLanguage } from "@/lib/storage/language-learning-preferences"
 
 export type SavedWord = SavedWordRow
@@ -68,13 +70,26 @@ const EMPTY: LanguageState = { words: [], loaded: false, loading: false, error: 
 const stateByLanguage = new Map<string, LanguageState>()
 const listeners = new Set<() => void>()
 let storeUserId: string | null = null
+/** Bumped when a save/remove starts and ends, so a list fetched around one is known to be stale. */
+let changeSeq = 0
+/** Rows shown before the server has confirmed them carry this id prefix. */
+const PENDING_ID_PREFIX = "pending:"
 
 function emit() {
   for (const l of listeners) l()
 }
 
 function setState(language: string, patch: Partial<LanguageState>) {
-  stateByLanguage.set(language, { ...(stateByLanguage.get(language) ?? EMPTY), ...patch })
+  const next = { ...(stateByLanguage.get(language) ?? EMPTY), ...patch }
+  stateByLanguage.set(language, next)
+  // Only a complete list is worth keeping: before the first load it may hold just a new word.
+  if (patch.words && next.loaded && storeUserId) {
+    writeCachedWords(
+      storeUserId,
+      language,
+      next.words.filter((w) => !w.id.startsWith(PENDING_ID_PREFIX)),
+    )
+  }
   emit()
 }
 
@@ -100,7 +115,14 @@ export async function loadSavedWords(user: User | null, language: LearningLangua
   if (!canSaveWords(user)) return
   const current = getSavedWordsState(language)
   if (current.loading) return
-  setState(language, { loading: true, error: null })
+  // An empty copy isn't used: "no words yet" is worth confirming before saying it.
+  const cached = current.loaded ? null : readCachedWords(user.id, language)
+  setState(language, {
+    loading: true,
+    error: null,
+    ...(cached?.length && current.words.length === 0 ? { words: cached, loaded: true } : {}),
+  })
+  const seqAtStart = changeSeq
   const { data, error } = await supabase
     .from("saved_words")
     .select(SELECT)
@@ -110,6 +132,11 @@ export async function loadSavedWords(user: User | null, language: LearningLangua
   if (error) {
     setState(language, { loading: false, error: "Couldn't load your saved words." })
     return
+  }
+  // The reader can save or remove words while this runs; its answer may predate that change.
+  if (changeSeq !== seqAtStart) {
+    setState(language, { loading: false })
+    return loadSavedWords(user, language)
   }
   setState(language, { words: (data ?? []) as SavedWord[], loaded: true, loading: false })
 }
@@ -129,7 +156,7 @@ export async function saveWord(
   // Optimistic: show the word as saved right away (the Save button flips with no network wait),
   // then swap in the real row -- or roll back if the upsert fails.
   const previous = getSavedWordsState(language).words
-  const pendingId = `pending:${savedWordKey(word)}`
+  const pendingId = `${PENDING_ID_PREFIX}${savedWordKey(word)}`
   const pending: SavedWord = {
     id: pendingId,
     user_id: user.id,
@@ -144,6 +171,7 @@ export async function saveWord(
   setState(language, {
     words: [pending, ...previous.filter((w) => savedWordKey(w.word) !== savedWordKey(word))],
   })
+  changeSeq++
   const { data, error } = await supabase
     .from("saved_words")
     .upsert(
@@ -159,6 +187,7 @@ export async function saveWord(
     )
     .select(SELECT)
     .single()
+  changeSeq++
   if (error || !data) {
     setState(language, { words: getSavedWordsState(language).words.filter((w) => w.id !== pendingId) })
     return { error: "Couldn't save this word. Try again." }
@@ -172,7 +201,9 @@ export async function saveWord(
 export async function removeSavedWord(id: string, language: LearningLanguage): Promise<{ error: string | null }> {
   const previous = getSavedWordsState(language).words
   setState(language, { words: previous.filter((w) => w.id !== id) })
+  changeSeq++
   const { error } = await supabase.from("saved_words").delete().eq("id", id)
+  changeSeq++
   if (error) {
     setState(language, { words: previous })
     return { error: "Couldn't remove this word. Try again." }

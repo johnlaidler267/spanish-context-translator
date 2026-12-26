@@ -14,6 +14,7 @@ import { supabase, getCachedSupabaseUser } from "@/lib/supabase"
 import { clearGuestUses } from "@/lib/subscription/guest-usage"
 import { recordSignupSource } from "@/lib/signup-source"
 import { invalidateLibraryCache } from "@/lib/storage/library-catalog"
+import { clearSavedWordsCache } from "@/lib/storage/saved-words-cache"
 import { invalidateContinueReadingLibrary } from "@/lib/storage/continue-reading-library"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -193,6 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // session's cached books before its own fetch resolves.
           invalidateLibraryCache()
           invalidateContinueReadingLibrary()
+          clearSavedWordsCache()
         }
       },
     )

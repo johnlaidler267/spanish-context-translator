@@ -12,6 +12,7 @@ import { useSavedWords } from "@/hooks/use-saved-words"
 import { fetchMemoryTrickViaEdge } from "@/lib/groq-edge"
 import {
   answerText,
+  cacheReviewStates,
   checkAnswer,
   isDue,
   loadReviewStates,
@@ -52,7 +53,8 @@ type Feedback = { match: AnswerMatch; outcome: Outcome; answer: string; overridd
 export default function WordsPracticePage() {
   const navigate = useNavigate()
   const { registerNewChat } = useLandingShellNewChat()
-  const { openAuthModal } = useAuth()
+  const { user, openAuthModal } = useAuth()
+  const userId = user?.id
   const { words, loaded, loading, error, canSave, language } = useSavedWords()
   const languageLabel = LEARNING_LANGUAGE_LABEL[language]
   // "Practice these" on the Words page limits the rounds to one book/article's words.
@@ -81,6 +83,11 @@ export default function WordsPracticePage() {
       cancelled = true
     }
   }, [loaded, language])
+
+  // Keep the Words page's saved copy current, so going back there shows this round's progress.
+  useEffect(() => {
+    if (userId && reviews?.saves) cacheReviewStates(userId, reviews.language, reviews.states)
+  }, [userId, reviews])
 
   const practiceWords = useMemo<PracticeWord[]>(() => {
     if (!reviews || reviews.language !== language) return []

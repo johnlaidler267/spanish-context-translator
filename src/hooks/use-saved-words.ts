@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react"
+import { useCallback, useLayoutEffect, useMemo, useSyncExternalStore } from "react"
 import { useAuth } from "@/contexts/auth-context"
 import { useLanguageLearningPreferences } from "@/hooks/use-language-learning-preferences"
 import {
@@ -18,7 +18,8 @@ export function useSavedWords() {
   const { learning } = useLanguageLearningPreferences()
   const state = useSyncExternalStore(subscribeSavedWords, () => getSavedWordsState(learning))
 
-  useEffect(() => {
+  // Layout effect: the copy kept on this device is in place before the first paint.
+  useLayoutEffect(() => {
     void loadSavedWords(user, learning)
   }, [user, learning])
 

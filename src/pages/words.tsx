@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { useAuth } from "@/contexts/auth-context"
 import { useSavedWords } from "@/hooks/use-saved-words"
 import { loadSourceAuthors } from "@/lib/source-authors"
-import { loadReviewStates, makeCloze, type ReviewState } from "@/lib/practice"
+import { cacheReviewStates, loadReviewStates, makeCloze, readCachedReviewStates, type ReviewState } from "@/lib/practice"
 import type { SavedWord } from "@/lib/saved-words"
 import { LEARNING_LANGUAGE_LABEL, WORDS_EYEBROW } from "@/lib/storage/language-learning-preferences"
 import { cn } from "@/lib/utils"
@@ -186,7 +186,8 @@ function WordRow({
 export default function WordsPage() {
   const navigate = useNavigate()
   const { registerNewChat } = useLandingShellNewChat()
-  const { openAuthModal } = useAuth()
+  const { user, openAuthModal } = useAuth()
+  const userId = user?.id
   const { words, loaded, loading, error, canSave, remove, save, language } = useSavedWords()
   const [openId, setOpenId] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -212,16 +213,20 @@ export default function WordsPage() {
   }, [navigate, registerNewChat])
 
   // Practice progress lives on the same rows; without it every word just reads as "New".
-  useEffect(() => {
-    if (!canSave || !loaded) return
+  // Starts from this device's copy, like the words themselves, and loads alongside them.
+  useLayoutEffect(() => {
+    if (!canSave || !userId) return
     let cancelled = false
-    void loadReviewStates(language).then(({ states }) => {
-      if (!cancelled) setReviews(states)
+    setReviews(readCachedReviewStates(userId, language))
+    void loadReviewStates(language).then(({ states, saves }) => {
+      if (cancelled || !saves) return
+      setReviews(states)
+      cacheReviewStates(userId, language, states)
     })
     return () => {
       cancelled = true
     }
-  }, [canSave, loaded, language])
+  }, [canSave, userId, language])
 
   const languageLabel = LEARNING_LANGUAGE_LABEL[language]
 
@@ -327,7 +332,7 @@ export default function WordsPage() {
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading your words…
       </div>
     )
-  } else if (error) {
+  } else if (error && !loaded) {
     body = <p className="text-sm text-muted-foreground">{error}</p>
   } else if (listed.length === 0) {
     body = (
