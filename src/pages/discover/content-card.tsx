@@ -15,6 +15,8 @@ interface ContentCardProps {
   featured?: boolean
   /** One-sentence pitch shown under the title of the featured card. */
   hook?: string
+  /** The book's first lines, in its own language, shown beside the featured copy on wide screens. */
+  opening?: string
   onDelete?: (id: string) => void
   /** Accessible name for the delete control -- defaults to "Delete <title>" (the curator's
    *  catalog delete); the Library passes "Remove <title> from your library" instead. */
@@ -36,6 +38,7 @@ export function ContentCard({
   onClick,
   featured = false,
   hook,
+  opening,
   onDelete,
   deleteLabel,
   onEdit,
@@ -121,6 +124,13 @@ export function ContentCard({
           {content.isPrivate && <span className="discover-card__time">· Private</span>}
         </div>
       </div>
+
+      {opening && (
+        <figure className="discover-card__opening">
+          <figcaption>How it opens</figcaption>
+          <blockquote lang={content.language.toLowerCase() === "french" ? "fr" : "es"}>{opening}</blockquote>
+        </figure>
+      )}
     </div>
   )
 }

@@ -10,6 +10,7 @@ describe("pickFeatured", () => {
     const result = pickFeatured([contentItems[1], contentItems[2], pick])
     expect(result?.item).toBe(pick)
     expect(result?.hook).toMatch(/tax clerk/)
+    expect(result?.opening).toMatch(/^Me llamo Gil/)
   })
 
   it("falls back to the first item, without a hook, when the pick isn't in the catalog", () => {

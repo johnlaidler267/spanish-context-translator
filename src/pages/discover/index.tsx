@@ -317,6 +317,7 @@ export default function DiscoverPage({ onStartReading }: DiscoverPageProps) {
                     content={featured.item}
                     featured
                     hook={featured.hook}
+                    opening={featured.opening}
                     onClick={() => handleContentClick(featured.item)}
                     onDelete={canManageCatalog ? (id) => void handleDeleteContent(id) : undefined}
                     onEdit={canManageCatalog ? () => openDevEdit(featured.item) : undefined}

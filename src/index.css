@@ -2566,11 +2566,61 @@ article span {
 
 @media (min-width: 48rem) {
   .discover-card--featured .discover-card__frame {
-    flex-basis: 13rem;
+    flex: none;
+    align-self: center;
+    width: 11.5rem;
+    aspect-ratio: 2 / 3;
+    margin: 1.75rem 0 1.75rem 1.75rem;
+    border: none;
+    border-radius: 0.4rem;
+    box-shadow: 0 18px 32px -14px rgba(40, 28, 18, 0.55);
   }
   .discover-card--featured .discover-card__body {
-    min-height: 19.5rem;
-    padding: 2rem 2.75rem;
+    padding: 1.75rem 2.25rem;
+  }
+}
+
+/* The book's own first lines: fills the wide card's right side with something to read. Dropped
+   on narrower screens, where the cover and copy already fill the card. */
+.discover-card__opening {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .discover-card__opening {
+    display: flex;
+    flex: 0 0 38%;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.9rem;
+    border-left: 1px solid rgba(58, 51, 46, 0.09);
+    background: rgba(201, 122, 90, 0.07);
+    padding: 1.75rem 2.25rem;
+  }
+  .discover-card__opening figcaption {
+    font-family: var(--font-sans);
+    font-size: var(--text-label-2xs);
+    font-weight: 700;
+    letter-spacing: var(--track-label-2xs);
+    text-transform: uppercase;
+    color: #8a7a6d;
+  }
+  .discover-card__opening blockquote {
+    font-family: var(--font-reading);
+    font-size: var(--text-display-md);
+    font-style: italic;
+    line-height: 1.35;
+    text-wrap: pretty;
+    color: #2d2621;
+  }
+  .dark .discover-card__opening {
+    border-left-color: rgba(234, 224, 213, 0.1);
+  }
+  .dark .discover-card__opening figcaption {
+    color: #a2958a;
+  }
+  .dark .discover-card__opening blockquote {
+    color: #f0e7db;
   }
 }
 
@@ -2721,7 +2771,7 @@ article span {
   font-family: var(--font-reading);
   font-size: 1rem;
   line-height: 1.4;
-  text-wrap: pretty;
+  text-wrap: balance;
   color: #5d4838;
 }
 
