@@ -21,7 +21,7 @@ import { type DetailState } from "@/hooks/use-chunk-details"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { useSavedWords } from "@/hooks/use-saved-words"
 import { useAuth } from "@/contexts/auth-context"
-import type { AutoCharacterCard } from "@/lib/characters/auto-characters"
+import { markName, type AutoCharacterCard } from "@/lib/characters/auto-characters"
 import type { CharacterCard } from "@/lib/characters/character-cards"
 import type { SavedWordDraft } from "@/lib/saved-words"
 
@@ -326,7 +326,11 @@ function AutoCharacterCardContent({
       {quotes.map((q) => (
         <div key={q.label}>
           <p className={CARD_LABEL}>{q.label}</p>
-          <p className="font-serif text-sm text-foreground/85 leading-relaxed" translate="no">{q.text}</p>
+          <p className="font-serif text-sm text-foreground/85 leading-relaxed" translate="no">
+            {markName(q.text!, card.name).map(({ text, isName }, i) =>
+              isName ? <strong key={i} className="font-bold text-foreground">{text}</strong> : text,
+            )}
+          </p>
         </div>
       ))}
       {onExplainWord && (

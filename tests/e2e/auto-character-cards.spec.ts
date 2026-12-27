@@ -58,6 +58,7 @@ test("a name in an uploaded book opens an automatic card", async ({ page }) => {
   await expect(card).toContainText("su hermana (his/her sister)")
   await expect(card).toContainText("Su hermana Marta llegó tarde a Sevilla.")
   await expect(card).toContainText("—¿Dónde estabas, Marta? —preguntó Octavio Nébel desde la puerta.")
+  await expect(card.locator("strong")).toHaveText(["Marta", "Marta"])
   await page.getByRole("button", { name: "Close details" }).click()
   await expect(sheet).toHaveCount(0)
 

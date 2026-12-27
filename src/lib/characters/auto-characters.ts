@@ -277,6 +277,19 @@ function quoteAt(text: string, at: number): string | null {
   return head + text.slice(start, end).trim().replace(/\s+/g, " ") + tail
 }
 
+/** Splits a quote so the character's name, or any part of it, can be shown in bold. */
+export function markName(quote: string, name: string): { text: string; isName: boolean }[] {
+  const parts = new Set(name.split(" "))
+  const pieces: { text: string; isName: boolean }[] = []
+  for (const [text] of quote.matchAll(/[\p{L}\p{M}-]+|[^\p{L}\p{M}-]+/gu)) {
+    const isName = parts.has(text)
+    const last = pieces.at(-1)
+    if (last?.isName === isName) last.text += text
+    else pieces.push({ text, isName })
+  }
+  return pieces
+}
+
 /** Little words that share a chunk with a name: "a Marta", "con don Luis". */
 const LEADING = set("a al de del con para y e o por don doña señor señora señorita à de d et avec pour monsieur madame mademoiselle")
 
