@@ -227,7 +227,7 @@ export function LandingScreen({
   const landingColumnRef = useRef<HTMLDivElement>(null)
   const composerFormRef = useRef<HTMLFormElement>(null)
   const composerSubmitBtnRef = useRef<HTMLButtonElement>(null)
-  const { registerNewChat } = useLandingShellNewChat()
+  const { registerNewChat, menuOpen } = useLandingShellNewChat()
   const handleNewChat = useCallback(() => {
     setText("")
     window.setTimeout(() => textareaRef.current?.focus(), 0)
@@ -687,6 +687,7 @@ export function LandingScreen({
                 level={demoLevel}
                 onChangeLevel={setDemoLevel}
                 copy={demoCopy}
+                menuOpen={menuOpen}
               />
             </>
           ) : (

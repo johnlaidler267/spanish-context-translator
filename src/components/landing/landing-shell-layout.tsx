@@ -9,6 +9,8 @@ import type { ReadingTheme } from "@/components/reading/theme-toggle"
 export type LandingShellOutletContext = {
   registerNewChat: (handler: (() => void) | null) => void
   sidebarInsetPx: number
+  /** The phone menu is open over the page. */
+  menuOpen: boolean
 }
 
 export function useLandingShellNewChat(): LandingShellOutletContext {
@@ -63,7 +65,7 @@ export function LandingShellLayout({
     newChatHandlerRef.current?.()
   }, [])
 
-  const outletContext: LandingShellOutletContext = { registerNewChat, sidebarInsetPx }
+  const outletContext: LandingShellOutletContext = { registerNewChat, sidebarInsetPx, menuOpen: mobileSidebarOpen }
 
   return (
     <div className="landing-route-shell landing-route-enter relative z-10 flex h-[100dvh] min-h-0 min-w-0 w-full flex-1 flex-row overflow-hidden max-md:min-h-0 max-md:flex-1">

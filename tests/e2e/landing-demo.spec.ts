@@ -122,6 +122,19 @@ test.describe("phone", () => {
     await expect(nudge).toHaveCount(0)
   })
 
+  test("opening the menu shuts the walkthrough's tooltip, so it can't sit on top of the menu", async ({ page }) => {
+    await setupMocks(page, { signedIn: false })
+    await page.goto("/")
+    await expect(page.locator("[data-popup]")).toBeVisible({ timeout: 20_000 })
+    await page.getByRole("button", { name: /menu/i }).first().click()
+    await expect(page.getByRole("dialog", { name: "Navigation" })).toBeVisible()
+    await expect(page.locator(".landing-demo__hand--on")).toHaveCount(1)
+    // Shut tooltips can stay in the page at opacity 0.
+    await expect
+      .poll(() => page.locator("[data-popup]").evaluateAll((els) => els.filter((el) => getComputedStyle(el).opacity !== "0").length), { timeout: 1_000 })
+      .toBe(0)
+  })
+
   test("the visitor's own touch stops the hand at once", async ({ page }) => {
     await setupMocks(page, { signedIn: false })
     await page.goto("/")
