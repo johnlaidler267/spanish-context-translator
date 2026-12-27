@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react"
 
-// Coordinates are the drawing's own (viewBox of public/gil/peek-no-pupil.svg). The file has no pupil; it's
-// drawn here, on top, clipped to the part of the eye below his heavy eyelid.
+// Coordinates are the drawing's own (viewBox of public/gil/peek-bare.svg). The file has no pupil and no
+// bubbles; they move, so they're drawn here, on top. The pupil is clipped to the part of the eye
+// below his heavy eyelid.
 const VIEW_BOX = "30 -16 140 128"
 const EYE = { x: 83, y: 61 }
 const REST = { x: 80, y: 62 }
@@ -9,7 +10,15 @@ const REACH = { x: 6.5, y: 3 }
 /** Cursor distance (px) at which he's looking as far that way as he can. */
 const FULL_LOOK_PX = 160
 
-/** Gil peeking over the search bar, his eye following the cursor. Decorative. */
+/** Resting spots, shown to people who prefer less motion. Otherwise each rises from his mouth
+ *  to the waterline (see .composer-gil__bubble). */
+const BUBBLES = [
+  { x: 55, y: 80, r: 2.5 },
+  { x: 60, y: 66, r: 3 },
+  { x: 53, y: 50, r: 3.5 },
+]
+
+/** Gil peeking over the search bar, blowing bubbles, his eye following the cursor. Decorative. */
 export function ComposerGil() {
   const boxRef = useRef<HTMLSpanElement>(null)
   const pupilRef = useRef<SVGCircleElement>(null)
@@ -56,6 +65,9 @@ export function ComposerGil() {
   return (
     <span ref={boxRef} className="composer-gil" aria-hidden>
       <svg viewBox={VIEW_BOX}>
+        {BUBBLES.map(({ x, y, r }) => (
+          <circle key={r} className="composer-gil__bubble" cx={x} cy={y} r={r} />
+        ))}
         <clipPath id="gil-open-eye">
           <path d="M72 56 A11 11 0 0 0 94 56Z" />
         </clipPath>
