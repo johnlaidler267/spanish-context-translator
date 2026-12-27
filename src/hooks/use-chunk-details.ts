@@ -10,6 +10,7 @@
  */
 
 import { useCallback, useRef, useState } from "react"
+import type { AutoCharacterCard } from "@/lib/characters/auto-characters"
 import type { CharacterCard } from "@/lib/characters/character-cards"
 import { fetchChunkDetailsViaEdge } from "@/lib/groq-edge"
 import {
@@ -30,7 +31,7 @@ type LookupDetail =
     }
   | { type: "llm"; text: string }
 
-export type DetailState = LookupDetail | { type: "character"; card: CharacterCard }
+export type DetailState = LookupDetail | { type: "character"; card: CharacterCard | AutoCharacterCard }
 
 export interface ChunkDetailsState {
   /** The raw target-language text of the currently selected chunk. */
@@ -40,8 +41,8 @@ export interface ChunkDetailsState {
   error:       string | null
   /** Open the details box for a chunk. Triggers LLM lookup. */
   fetchDetails: (chunk: string, sentence: string) => void
-  /** Open the details box on a character's card. No lookup: the card ships with the book. */
-  showCharacter: (chunk: string, card: CharacterCard) => void
+  /** Open the details box on a character's card. No lookup needed. */
+  showCharacter: (chunk: string, card: CharacterCard | AutoCharacterCard) => void
   /** Dismiss / close the details box. */
   close: () => void
 }
@@ -295,7 +296,7 @@ export function useChunkDetails(): ChunkDetailsState {
       })
   }, [])
 
-  const showCharacter = useCallback((chunk: string, card: CharacterCard) => {
+  const showCharacter = useCallback((chunk: string, card: CharacterCard | AutoCharacterCard) => {
     requestIdRef.current++ // a lookup still in flight must not replace the card
     setActiveChunk(chunk)
     setDetail({ type: "character", card })

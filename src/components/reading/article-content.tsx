@@ -643,11 +643,6 @@ export function ArticleContent({
                       reconciledItemsText(items.slice(0, itemIndex)),
                       reconciledItemsText(items.slice(itemIndex + 1)),
                     )
-                    if (card) {
-                      setDetailsSaveDraft(null)
-                      chunkDetails.showCharacter(item.chunk, card)
-                      return
-                    }
                     setDetailsSaveDraft({
                       word: chunkTextForWordDisplay(item.chunk),
                       meaning: item.meaning,
@@ -655,6 +650,10 @@ export function ArticleContent({
                       sentence: sentenceAround(pageText, item.chunk),
                       sourceTitle: bookTitle,
                     })
+                    if (card) {
+                      chunkDetails.showCharacter(item.chunk, card)
+                      return
+                    }
                     // Just the sentence around the word, not the whole page: a page is thousands of
                     // characters per tap, which ate into the details model's per-minute token limit
                     // (lookups then failed) and diluted the explanation.
@@ -850,6 +849,11 @@ export function ArticleContent({
         onClose={handleDetailsClose}
         sidebarInsetPx={sidebarInsetPx}
         saveDraft={chunkDetails.activeChunk ? detailsSaveDraft : null}
+        onExplainWord={() => {
+          if (chunkDetails.activeChunk && detailsSaveDraft) {
+            chunkDetails.fetchDetails(chunkDetails.activeChunk, detailsSaveDraft.sentence ?? "")
+          }
+        }}
       />
     </div>
     {showTranslationErrorModal && (

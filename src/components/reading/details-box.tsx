@@ -21,6 +21,7 @@ import { type DetailState } from "@/hooks/use-chunk-details"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { useSavedWords } from "@/hooks/use-saved-words"
 import { useAuth } from "@/contexts/auth-context"
+import type { AutoCharacterCard } from "@/lib/characters/auto-characters"
 import type { CharacterCard } from "@/lib/characters/character-cards"
 import type { SavedWordDraft } from "@/lib/saved-words"
 
@@ -50,6 +51,8 @@ export interface DetailsBoxProps {
   sidebarInsetPx?: number
   /** Gloss + sentence for the word being looked at; enables the Save button. */
   saveDraft?: SavedWordDraft | null
+  /** Swap an automatic character card, which can be wrong about a word, for the normal explanation. */
+  onExplainWord?: () => void
 }
 
 export function DetailsBox({
@@ -61,6 +64,7 @@ export function DetailsBox({
   className,
   sidebarInsetPx = 0,
   saveDraft = null,
+  onExplainWord,
 }: DetailsBoxProps) {
   const open = Boolean(activeChunk?.trim())
   const card = detail?.type === "character" ? detail.card : null
@@ -207,7 +211,7 @@ export function DetailsBox({
               >
                 {headerWord}
               </span>
-              {saveDraft && <SaveWordButton draft={saveDraft} />}
+              {saveDraft && !card && <SaveWordButton draft={saveDraft} />}
               <button
                 type="button"
                 onClick={onClose}
@@ -238,7 +242,7 @@ export function DetailsBox({
               )}
 
               {detail && !loading && !error && (
-                <DetailContent detail={detail} />
+                <DetailContent detail={detail} onExplainWord={onExplainWord} />
               )}
             </div>
 
@@ -284,8 +288,68 @@ function CharacterCardContent({ card }: { card: CharacterCard }) {
   )
 }
 
-function DetailContent({ detail }: { detail: DetailState }) {
-  if (detail.type === "character") return <CharacterCardContent card={detail.card} />
+const CARD_LABEL = "mb-1.5 text-label-2xs uppercase text-muted-foreground font-sans leading-snug"
+
+/** A card worked out from an uploaded book's own text: facts and quotes, no summary. */
+function AutoCharacterCardContent({
+  card,
+  onExplainWord,
+}: {
+  card: AutoCharacterCard
+  onExplainWord?: () => void
+}) {
+  const quotes = [
+    { label: "First mentioned", text: card.firstMention },
+    { label: "Last mentioned", text: card.lastMention },
+  ].filter((q) => q.text)
+  return (
+    <div className="max-h-[45dvh] space-y-3 overflow-y-auto" data-testid="character-card">
+      <div className="space-y-1 text-sm font-sans text-foreground/85 leading-relaxed">
+        <p>
+          {card.mentions > 1
+            ? `A name in this book, mentioned ${card.mentions} times so far.`
+            : "A name in this book. This is the first mention."}
+        </p>
+        {card.calledAs.length > 0 && (
+          <p>
+            Called{" "}
+            {card.calledAs.map(({ phrase, gloss }, i) => (
+              <span key={phrase}>
+                {i > 0 && ", "}
+                <span className="font-serif text-reading-warm" translate="no">{phrase}</span> ({gloss})
+              </span>
+            ))}
+          </p>
+        )}
+        {card.oftenWith.length > 0 && <p>Often appears with {card.oftenWith.join(", ")}</p>}
+      </div>
+      {quotes.map((q) => (
+        <div key={q.label}>
+          <p className={CARD_LABEL}>{q.label}</p>
+          <p className="font-serif text-sm text-foreground/85 leading-relaxed" translate="no">{q.text}</p>
+        </div>
+      ))}
+      {onExplainWord && (
+        <button
+          type="button"
+          onClick={onExplainWord}
+          className="py-1 text-xs font-sans text-muted-foreground underline underline-offset-2 hover:text-foreground"
+        >
+          Not a character? Explain the word
+        </button>
+      )}
+    </div>
+  )
+}
+
+function DetailContent({ detail, onExplainWord }: { detail: DetailState; onExplainWord?: () => void }) {
+  if (detail.type === "character") {
+    return "auto" in detail.card ? (
+      <AutoCharacterCardContent card={detail.card} onExplainWord={onExplainWord} />
+    ) : (
+      <CharacterCardContent card={detail.card} />
+    )
+  }
 
   if (detail.type === "llm_verb") {
     return (

@@ -597,17 +597,16 @@ export function ReadMode({
                       ].join(" "),
                       ` ${joinReadChunks(currentSentence.chunks.slice(index + 1))}`,
                     )
-                    if (card) {
-                      setDetailsSaveDraft(null)
-                      chunkDetails.showCharacter(chunk.text, card)
-                      return
-                    }
                     setDetailsSaveDraft({
                       word: chunkTextForWordDisplay(chunk.text),
                       meaning: chunk.meaning,
                       literal: chunk.literal,
                       sentence: sentenceAround(currentSentenceText, chunk.text),
                     })
+                    if (card) {
+                      chunkDetails.showCharacter(chunk.text, card)
+                      return
+                    }
                     chunkDetails.fetchDetails(chunk.text, currentSentenceText)
                   }}
                   onDoubleClickMenuOnly={() => {
@@ -699,6 +698,11 @@ export function ReadMode({
         onClose={handleDetailsClose}
         sidebarInsetPx={sidebarInsetPx}
         saveDraft={chunkDetails.activeChunk ? detailsSaveDraft : null}
+        onExplainWord={() => {
+          if (chunkDetails.activeChunk && detailsSaveDraft) {
+            chunkDetails.fetchDetails(chunkDetails.activeChunk, detailsSaveDraft.sentence ?? "")
+          }
+        }}
       />
     </div>
   )

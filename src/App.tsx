@@ -453,6 +453,8 @@ export default function App() {
    * "what's currently open" state above.
    */
   const [activeReadingIsBook, setActiveReadingIsBook] = useState(false)
+  /** True for a Library upload: names get automatic character cards (see useCharacterCards). */
+  const [activeReadingIsUpload, setActiveReadingIsUpload] = useState(false)
   /**
    * One-sentence AI recap of the page before the one a book just reopened on, shown as a small
    * note over the reader (PreviouslyNote). Tied to that exact page: turning it, or leaving the
@@ -1131,6 +1133,7 @@ export default function App() {
         setActiveReadingContentId(contentId ?? null)
         setActiveReadingTitle(contentTitle ?? null)
         setActiveReadingIsBook(isBook)
+        setActiveReadingIsUpload(privateCacheEpubId != null)
         setReadingSessionId((k) => k + 1)
         setReadEnterLastStepNonce(0)
         setReadLastConsumedEnterNonce(0)
@@ -1451,6 +1454,7 @@ export default function App() {
     setActiveReadingContentId(null)
     setActiveReadingTitle(null)
     setActiveReadingIsBook(false)
+    setActiveReadingIsUpload(false)
     setRecapNote(null)
     pageStartSentenceIndicesRef.current = []
     clampedResumeRef.current = null
@@ -1480,7 +1484,12 @@ export default function App() {
   const handleExitReadingToHome = useCallback(() => exitReading("home"), [exitReading])
 
   const totalPages = sourcePages.length
-  const findCharacter = useCharacterCards(activeReadingContentId, sourcePages, articlePageIndex)
+  const findCharacter = useCharacterCards(
+    activeReadingContentId,
+    sourcePages,
+    articlePageIndex,
+    activeReadingIsUpload,
+  )
 
   /**
    * Free-plan reading-cap indicator (see `freeReadingPagesPerBook` in tiers.ts and the actual
