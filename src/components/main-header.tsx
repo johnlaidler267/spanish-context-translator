@@ -83,6 +83,8 @@ interface MainHeaderProps {
    * Default false: a plain in-flow header at every width.
    */
   stickyStacked?: boolean
+  /** Receives an empty element left of the theme button, for the page below to fill. */
+  slotRef?: (el: HTMLElement | null) => void
 }
 
 /** Owns the centered pill-chip shell so it can collapse to nothing — never a blank shell. */
@@ -312,6 +314,7 @@ export function MainHeader({
   variant = "fixed",
   backdropClassName = "bg-background",
   stickyStacked = false,
+  slotRef,
 }: MainHeaderProps) {
   const stacked = variant === "stacked"
   const isMdUp = useMediaQuery("(min-width: 768px)")
@@ -416,6 +419,7 @@ export function MainHeader({
             ) : null}
           </div>
           <div className="flex items-center gap-2 md:gap-3 pointer-events-auto shrink-0">
+            {slotRef && <span ref={slotRef} className="main-header-slot contents" />}
             {showThemeToggle ? (
               <button
                 onClick={() => onThemeChange(theme === "light" ? "dark" : "light")}

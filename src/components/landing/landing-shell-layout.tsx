@@ -9,6 +9,8 @@ import type { ReadingTheme } from "@/components/reading/theme-toggle"
 export type LandingShellOutletContext = {
   registerNewChat: (handler: (() => void) | null) => void
   sidebarInsetPx: number
+  /** Spot in the top bar, left of the theme button, where a page can put a button of its own. */
+  headerSlot: HTMLElement | null
   /** The phone menu is open over the page. */
   menuOpen: boolean
 }
@@ -53,6 +55,7 @@ export function LandingShellLayout({
   const headerVariant = isCardGridPage ? "stacked" : "fixed"
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [sidebarInsetPx, setSidebarInsetPx] = useState(0)
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
   const onSidebarLayoutChange = useCallback((layout: LandingSidebarLayout) => {
     setSidebarInsetPx(layout.desktopRailPx)
   }, [])
@@ -65,7 +68,7 @@ export function LandingShellLayout({
     newChatHandlerRef.current?.()
   }, [])
 
-  const outletContext: LandingShellOutletContext = { registerNewChat, sidebarInsetPx, menuOpen: mobileSidebarOpen }
+  const outletContext: LandingShellOutletContext = { registerNewChat, sidebarInsetPx, headerSlot, menuOpen: mobileSidebarOpen }
 
   return (
     <div className="landing-route-shell landing-route-enter relative z-10 flex h-[100dvh] min-h-0 min-w-0 w-full flex-1 flex-row overflow-hidden max-md:min-h-0 max-md:flex-1">
@@ -95,6 +98,7 @@ export function LandingShellLayout({
             onMenuClick={() => setMobileSidebarOpen(true)}
             contentInsetLeftPx={sidebarInsetPx}
             variant={headerVariant}
+            slotRef={setHeaderSlot}
             // Discover paints its own background on this wrapper
             // (`discover-shell-bg` above) all the way up behind the header.
             // Desktop: only the inner `.discover-scroll-surface` scrolls, so

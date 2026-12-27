@@ -3613,6 +3613,11 @@ article span {
   .mobile-plan-chip-row > * {
     pointer-events: auto;
   }
+  /* With a page's own button beside the theme one (the daily challenge), centered between the
+     menu and that button instead: on a 320px phone the pill otherwise covers it. */
+  header:has(.main-header-slot:not(:empty)) .mobile-plan-chip-row {
+    padding-right: 3.75rem;
+  }
   /* Doubled class for specificity: the padding this overrides comes from a Tailwind
      `max-md:pt-[...]` utility, which ties with a single class and would win on source order. */
   .landing-column.landing-column {
@@ -3686,6 +3691,70 @@ article span {
 }
 @media (min-width: 1024px) {
   .composer-gil { display: block; }
+}
+
+/* Daily challenge button in the top bar. Until today's is done it's a slip of paper lettered like
+   the greeting; afterwards just the calendar page, as quiet as the theme button beside it. */
+.daily-button {
+  --terracotta: #a94f33;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  color: var(--foreground);
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+.dark .daily-button { --terracotta: #e0906f; }
+.daily-button:hover { background-color: color-mix(in srgb, var(--muted) 50%, transparent); }
+.daily-button__page { flex: none; width: 1.35rem; height: 1.35rem; }
+.daily-button__band { fill: var(--terracotta); }
+.daily-button--waiting,
+.daily-button--waiting:hover {
+  width: auto;
+  height: 2.5rem;
+  padding: 0 1.1rem 0 0.85rem;
+  background-color: #fffdf8;
+  border: 1px solid color-mix(in srgb, var(--terracotta) 38%, transparent);
+  box-shadow: 0 1px 2px rgba(90, 50, 30, 0.06), 0 8px 20px -12px rgba(120, 60, 35, 0.45);
+}
+.dark .daily-button--waiting, .dark .daily-button--waiting:hover { background-color: #262422; }
+.daily-button--waiting:hover { border-color: var(--terracotta); }
+.daily-button__label {
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  font-style: italic;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--terracotta);
+}
+@media (max-width: 767px) {
+  .daily-button { height: 2.75rem; width: 2.75rem; }
+  .daily-button__page { width: 1.5rem; height: 1.5rem; }
+  .daily-button--waiting, .daily-button--waiting:hover { width: auto; }
+}
+/* Short phones put the plan pill in this row too, so there's no room for the word. */
+@media (max-width: 767px) and (max-height: 740px) {
+  .daily-button--waiting, .daily-button--waiting:hover { width: 2.5rem; padding: 0; }
+  .daily-button__label { display: none; }
+}
+
+/* Daily challenge finish: a pen circles today's date, then the sentence inks in word by word, the
+   way it now reads. Only on finishing; reopening shows it all in place. */
+.daily-date { position: relative; display: flex; flex-direction: column; align-items: center; padding: 1.45rem 2.3rem 1.2rem; color: #b5593b; }
+.dark .daily-date { color: #e0906f; }
+.daily-date__month { font-family: var(--font-serif); font-size: 0.95rem; font-style: italic; line-height: 1; color: var(--muted-foreground); }
+.daily-date__day { margin-top: 0.15rem; font-family: var(--font-serif); font-size: 2.6rem; font-weight: 500; line-height: 1; font-variant-numeric: lining-nums; color: var(--foreground); }
+.daily-date__ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.daily-date__ring path { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1; }
+@keyframes daily-ring { from { stroke-dashoffset: 1; opacity: 0; } 4% { opacity: 1; } to { stroke-dashoffset: 0; } }
+@keyframes daily-ink { from { opacity: 0.16; } to { opacity: 1; } }
+.daily-finish .daily-date__ring path { animation: daily-ring 850ms 250ms cubic-bezier(0.45, 0.05, 0.25, 1) backwards; }
+.daily-finish .daily-ink { animation: daily-ink 420ms calc(850ms + var(--word) * 65ms) ease-out backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .daily-finish * { animation: none !important; }
 }
 
 /* Folio number — bottom-right of text input, pencil grey metadata */
