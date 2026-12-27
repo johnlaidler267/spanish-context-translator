@@ -1,13 +1,13 @@
 "use client"
 
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { Fragment, useCallback, useEffect, useRef, useState } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { BsTranslate } from "react-icons/bs"
 import { cn } from "@/lib/utils"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { LexaLensWordmark } from "@/components/lexa-lens-wordmark"
 import { LandingSidebarProfile } from "@/components/landing/landing-sidebar-profile"
-import { SketchBox, SketchIcon, SketchRule, SketchShading } from "@/components/landing/sketch-icon"
+import { SketchIcon } from "@/components/landing/sketch-icon"
 
 const SIDEBAR_EXPANDED_PX = 256
 const SIDEBAR_COLLAPSED_PX = 72
@@ -19,7 +19,7 @@ const HOVER_COLLAPSE_DELAY_MS = 250
 // this is the reader's personal shelf of uploaded EPUBs.
 //
 // Grouped by what the reader is doing (reading vs. studying) so the list stays scannable as
-// pages get added. Indices into this flat list drive the active indicator below.
+// pages get added.
 const NAV_ITEMS = [
   { to: "/", label: "Home", icon: "home", group: "Read" },
   { to: "/discover", label: "Discover", icon: "discover", group: "Read" },
@@ -106,44 +106,7 @@ export function LandingSidebar({
             ? 4
             : -1
 
-  const navWrapRef = useRef<HTMLDivElement>(null)
-  const navItemRefs = useRef<(HTMLAnchorElement | null)[]>(NAV_ITEMS.map(() => null))
   const previousPathnameRef = useRef(pathname)
-  const [navIndicator, setNavIndicator] = useState({ top: 0, height: 0, opacity: 0 })
-
-  const syncNavIndicator = useCallback(() => {
-    const wrap = navWrapRef.current
-    if (!wrap) return
-    if (navActiveIndex < 0) {
-      setNavIndicator((prev) => ({ ...prev, opacity: 0 }))
-      return
-    }
-    const el = navItemRefs.current[navActiveIndex]
-    if (!el) return
-    const w = wrap.getBoundingClientRect()
-    const r = el.getBoundingClientRect()
-    setNavIndicator({
-      top: r.top - w.top,
-      height: r.height,
-      opacity: 1,
-    })
-  }, [navActiveIndex])
-
-  useLayoutEffect(() => {
-    syncNavIndicator()
-  }, [syncNavIndicator])
-
-  useEffect(() => {
-    const wrap = navWrapRef.current
-    if (!wrap) return
-    const ro = new ResizeObserver(() => syncNavIndicator())
-    ro.observe(wrap)
-    window.addEventListener("resize", syncNavIndicator)
-    return () => {
-      ro.disconnect()
-      window.removeEventListener("resize", syncNavIndicator)
-    }
-  }, [syncNavIndicator])
 
   useEffect(() => {
     if (!isMdUp) {
@@ -199,7 +162,7 @@ export function LandingSidebar({
 
   const navItemClass = (active: boolean) =>
     cn(
-      "group relative z-10 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm tracking-[-0.008em]",
+      "sketch-nav group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm tracking-[-0.008em]",
       "transition-colors duration-200 ease-out",
       "outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
       active
@@ -244,27 +207,12 @@ export function LandingSidebar({
           />
         </Link>
       </div>
-      <SketchRule className="mx-3" />
 
       <nav
         className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-3", compactRail && "px-2")}
         aria-label="Main"
       >
-        <div ref={navWrapRef} className="relative flex min-h-0 flex-col gap-1">
-          <div
-            aria-hidden
-            className={cn(
-              "landing-sidebar-nav-indicator pointer-events-none z-0",
-              "motion-safe:transition-[transform,height,opacity] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]",
-            )}
-            style={{
-              height: navIndicator.height || undefined,
-              opacity: navIndicator.opacity,
-              transform: `translateY(${navIndicator.top}px)`,
-            }}
-          >
-            <SketchShading shape={compactRail ? "rail" : "wide"} />
-          </div>
+        <div className="flex min-h-0 flex-col gap-1">
           {NAV_ITEMS.map(({ to, label, icon, group }, index) => {
             const active = index === navActiveIndex
             const startsGroup = index === 0 || NAV_ITEMS[index - 1].group !== group
@@ -272,7 +220,7 @@ export function LandingSidebar({
               <Fragment key={to}>
                 {startsGroup &&
                   (compactRail ? (
-                    index > 0 && <SketchRule className="mx-3 my-2" />
+                    index > 0 && <div aria-hidden className="pen-rule pen-rule--short mx-3 my-3" />
                   ) : (
                     // Same italic editorial voice as the page eyebrows (.discover-masthead__eyebrow),
                     // with a hairline trailing off to the right.
@@ -283,13 +231,10 @@ export function LandingSidebar({
                       )}
                     >
                       <span className="opacity-90">{group}</span>
-                      <SketchRule className="flex-1" />
+                      <span aria-hidden className="pen-rule flex-1" />
                     </p>
                   ))}
                 <Link
-                  ref={(el) => {
-                    navItemRefs.current[index] = el
-                  }}
                   to={to}
                   onClick={to === "/" ? handleGoHome : undefined}
                   aria-current={active ? "page" : undefined}
@@ -297,7 +242,7 @@ export function LandingSidebar({
                   className={navItemClass(active)}
                 >
                   <SketchIcon name={icon} colored={active} />
-                  <span className={cn("truncate", compactRail && "sr-only")}>{label}</span>
+                  <span className={compactRail ? "sr-only" : "sketch-nav__label"}>{label}</span>
                 </Link>
               </Fragment>
             )
@@ -310,12 +255,11 @@ export function LandingSidebar({
           "mt-auto flex w-full shrink-0 flex-col bg-background pb-[env(safe-area-inset-bottom,0px)] md:pb-0",
         )}
       >
-        <SketchRule className="mx-3" />
         <div className={cn("p-3", compactRail && "px-2")}>
           <button
             type="button"
             className={cn(
-              "sketch-button group relative flex w-full items-center justify-center rounded-lg px-3 py-2.5 text-sm font-medium tracking-[-0.008em] text-foreground",
+              "sketch-button group flex w-full items-center justify-center px-3 py-2.5 text-sm font-medium tracking-[-0.008em] text-foreground",
               "disabled:pointer-events-none disabled:opacity-50",
               "outline-none focus-visible:ring-2 focus-visible:ring-ring",
               compactRail ? "px-0" : "gap-2.5",
@@ -324,9 +268,8 @@ export function LandingSidebar({
             onClick={handleNewChat}
             disabled={disabled}
           >
-            <SketchBox shape={compactRail ? "rail" : "wide"} />
             <SketchIcon name="translate" colored />
-            <span className={cn(compactRail ? "sr-only" : "relative")}>New translation</span>
+            <span className={cn(compactRail && "sr-only")}>New translation</span>
           </button>
         </div>
         <LandingSidebarProfile
