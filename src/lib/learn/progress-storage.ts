@@ -86,3 +86,16 @@ export function markLessonCompleted(id: string) {
   const done = loadCompletedLessons()
   if (!done.includes(id)) writeJson(LEARN_LESSONS_DONE_KEY, [...done, id])
 }
+
+export const LEARN_WRITTEN_KEY = "lexalens-learn-written"
+
+/** Ids of the "Write it" sentences the reader has done, oldest first. */
+export function loadWrittenSentences(): string[] {
+  const raw = readJson(LEARN_WRITTEN_KEY)
+  return Array.isArray(raw) ? raw.filter((v): v is string => typeof v === "string") : []
+}
+
+/** Moves a sentence to the end of the list, so repeats start with the ones written longest ago. */
+export function markSentenceWritten(id: string) {
+  writeJson(LEARN_WRITTEN_KEY, [...loadWrittenSentences().filter((d) => d !== id), id])
+}

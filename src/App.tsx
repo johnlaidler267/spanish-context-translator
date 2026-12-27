@@ -16,6 +16,7 @@ const LearnPage = lazyRoute(() => import("@/pages/learn"))
 const LearnConjugationPage = lazyRoute(() => import("@/pages/learn/conjugation"))
 const LearnLessonsPage = lazyRoute(() => import("@/pages/learn/lessons"))
 const LearnLessonPage = lazyRoute(() => import("@/pages/learn/lesson"))
+const LearnWritePage = lazyRoute(() => import("@/pages/learn/write"))
 const UpgradePage = lazyRoute(() => import("@/pages/upgrade"))
 const TermsPage = lazyRoute(() => import("@/pages/terms"))
 const PrivacyPage = lazyRoute(() => import("@/pages/privacy"))
@@ -2057,6 +2058,7 @@ export default function App() {
             <Route path="words/practice" element={<WordsPracticePage />} />
             <Route path="learn" element={<LearnPage />} />
             <Route path="learn/conjugation" element={<LearnConjugationPage />} />
+            <Route path="learn/write" element={<LearnWritePage />} />
             <Route path="learn/lessons" element={<LearnLessonsPage />} />
             <Route path="learn/lessons/:lessonId" element={<LearnLessonPage />} />
           </Route>

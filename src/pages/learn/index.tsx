@@ -6,11 +6,12 @@ import { listTenses } from "@/lib/learn/conjugation"
 import { buildWarmUp, weakestTense } from "@/lib/learn/drill-round"
 import { useLanguageLearningPreferences } from "@/hooks/use-language-learning-preferences"
 import { LESSON_LANGUAGES, lessonsFor } from "@/lib/learn/lessons"
-import { loadCompletedLessons, loadDrillSettings, loadTenseStats, recordTenseAnswer } from "@/lib/learn/progress-storage"
+import { WRITE_ROUND_SIZE, WRITE_SENTENCES } from "@/lib/learn/write-sentences"
+import { loadCompletedLessons, loadDrillSettings, loadTenseStats, loadWrittenSentences, recordTenseAnswer } from "@/lib/learn/progress-storage"
 
 /**
- * Learn landing: a warm-up question, then the way into conjugation drills or mini lessons.
- * Warm-up and conjugation are Spanish-only, so French learners get just the lessons.
+ * Learn landing: a warm-up question, then the way into conjugation drills, writing or mini lessons.
+ * Warm-up, conjugation and writing are Spanish-only, so French learners get just the lessons.
  */
 export default function LearnPage() {
   const navigate = useNavigate()
@@ -22,6 +23,7 @@ export default function LearnPage() {
 
   const weak = weakestTense(settings.tenses, stats)
   const [completed] = useState(loadCompletedLessons)
+  const [written] = useState(loadWrittenSentences)
   const { learning } = useLanguageLearningPreferences()
   const hasConjugation = learning === "spanish"
   const lessons = lessonsFor(learning)
@@ -91,7 +93,7 @@ export default function LearnPage() {
         </div>
       </div>
 
-      <div className="mt-8 grid gap-3.5 md:grid-cols-2 lg:mt-12 lg:gap-5">
+      <div className="mt-8 grid gap-3.5 lg:mt-12 lg:grid-cols-3 lg:gap-5">
         <LearnChoiceCard
           to="/learn/conjugation"
           variant="conjugation"
@@ -108,6 +110,25 @@ export default function LearnPage() {
             </>
           }
           action="10 questions"
+        />
+        <LearnChoiceCard
+          to="/learn/write"
+          variant="write"
+          title="Write it"
+          description="Put a sentence into Spanish, then see how the book said it."
+          next={
+            written.length === 0 ? (
+              <>Tap any phrase when you&apos;re stuck</>
+            ) : (
+              <>
+                <span className="font-medium text-foreground">
+                  {written.length} of {WRITE_SENTENCES.length}
+                </span>{" "}
+                written
+              </>
+            )
+          }
+          action={`${WRITE_ROUND_SIZE} sentences`}
         />
         {lessonsCard}
       </div>

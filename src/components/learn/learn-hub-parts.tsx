@@ -116,7 +116,9 @@ export function WarmUpCard({
   )
 }
 
-/** The landing's two doors. Each gets a small motif: fanned verb cards, or a book ribbon. */
+const CHOICE_CLASS = { conjugation: "learn-choice--conj", write: "learn-choice--write", lessons: "learn-choice--lesson" }
+
+/** The landing's doors. Each gets a small motif: fanned verb cards, a line being written, or a book ribbon. */
 export function LearnChoiceCard({
   to,
   variant,
@@ -126,19 +128,23 @@ export function LearnChoiceCard({
   action,
 }: {
   to: string
-  variant: "conjugation" | "lessons"
+  variant: "conjugation" | "write" | "lessons"
   title: string
   description: string
   next: React.ReactNode
   action: string
 }) {
   return (
-    <Link to={to} className={cn("learn-choice group", variant === "conjugation" ? "learn-choice--conj" : "learn-choice--lesson")}>
+    <Link to={to} className={cn("learn-choice group", CHOICE_CLASS[variant])}>
       {variant === "conjugation" ? (
         <span className="learn-fan" aria-hidden>
           <i>-é</i>
           <i>-aste</i>
           <i>-ó</i>
+        </span>
+      ) : variant === "write" ? (
+        <span className="learn-line" aria-hidden>
+          <i>así</i>
         </span>
       ) : (
         <span className="learn-ribbon" aria-hidden />
