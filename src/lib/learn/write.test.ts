@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it, vi } from "vitest"
-import { checkWriting, firstLetters } from "@/lib/learn/write-check"
+import { checkWriting, firstLetters, isSlip } from "@/lib/learn/write-check"
 import { parseVerdict } from "@/lib/learn/write-ai-check"
-import { pickWriteRound, quoteOf, WRITE_ROUND_SIZE, WRITE_SENTENCES } from "@/lib/learn/write-sentences"
+import { pickWriteRound, quoteOf, wordingsOf, WRITE_ROUND_SIZE, WRITE_SENTENCES } from "@/lib/learn/write-sentences"
 
 vi.mock("@/lib/supabase", () => ({ supabase: {} }))
 
@@ -26,7 +26,7 @@ describe("write-it sentences", () => {
   it.each(WRITE_SENTENCES.map((s) => [s.id, s] as const))("%s accepts its own text and every alternative", (_, s) => {
     expect(checkWriting(s, quoteOf(s)).kind).toBe("same")
     s.phrases.forEach((p, i) =>
-      p.also?.forEach((alt) => {
+      wordingsOf(p).slice(1).forEach((alt) => {
         const typed = s.phrases.map((q, k) => (k === i ? alt : q.es)).join(" ")
         expect(checkWriting(s, typed).kind, typed).toBe("variant")
       }),
@@ -39,6 +39,25 @@ describe("write-it sentences", () => {
 })
 
 describe("checkWriting", () => {
+  it("takes another word, an optional pronoun and a slip together", () => {
+    const r = checkWriting(sentence("tranquilo-contento"), "El está muy tranquilo y muy felz")
+    expect(r).toMatchObject({ kind: "variant", accents: true, misspelled: ["feliz"] })
+    expect(text(r.yours)).toEqual([])
+  })
+
+  it.each([
+    ["felz", "feliz", true],
+    ["supermecado", "supermercado", true],
+    ["tranqiulo", "tranquilo", true],
+    ["llego", "llega", false],
+    ["lleva", "llega", false],
+    ["cansadas", "cansados", false],
+    ["empeza", "empieza", false],
+    ["dorme", "duerme", false],
+  ])("a slip? %s for %s: %s", (typed, want, slip) => {
+    expect(isSlip(typed, want)).toBe(slip)
+  })
+
   it("takes missing accents, but says so", () => {
     expect(checkWriting(sentence("sabado-supermercado"), "el sabado por la mañana lucia va al supermercado")).toMatchObject({
       kind: "same",
@@ -73,10 +92,21 @@ it("shows first letters without punctuation", () => {
   expect(firstLetters("¿Dónde está?")).toEqual(["D____", "e___"])
 })
 
-it("reads the AI verdict, fenced or not, and refuses anything else", () => {
-  expect(parseVerdict('```json\n{"works": true, "note": "Fine. "}\n```')).toEqual({ works: true, note: "Fine." })
-  expect(parseVerdict('{"works": "yes", "note": "x"}')).toBeNull()
-  expect(parseVerdict("Looks good!")).toBeNull()
+describe("the AI verdict", () => {
+  const verdict = (kinds: string[]) => JSON.stringify({ problems: kinds.map((kind) => ({ kind, what: "x" })), note: "Note. " })
+
+  it("only fails an answer for grammar or meaning", () => {
+    expect(parseVerdict("```json\n" + verdict([]) + "\n```")).toEqual({ works: true, note: "Note." })
+    expect(parseVerdict(verdict(["wording", "spelling"]))?.works).toBe(true)
+    expect(parseVerdict(verdict(["wording", "grammar"]))?.works).toBe(false)
+    expect(parseVerdict(verdict(["meaning"]))?.works).toBe(false)
+  })
+
+  it("refuses anything it can't read", () => {
+    expect(parseVerdict(verdict(["style"]))).toBeNull()
+    expect(parseVerdict('{"works": true, "note": "x"}')).toBeNull()
+    expect(parseVerdict("Looks good!")).toBeNull()
+  })
 })
 
 describe("pickWriteRound", () => {

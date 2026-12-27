@@ -15,7 +15,7 @@ const reply = (content: string) => ({
 test("help in steps, then a round with every kind of answer", async ({ page }) => {
   await setupMocks(page)
   const asked: string[] = []
-  let answer = reply('{"works": true, "note": "You put the time first, which is fine."}')
+  let answer = reply('{"problems": [{"kind": "wording", "what": "order"}], "note": "You put the time first, which is fine."}')
   await page.route(CHAT_EDGE_FUNCTIONS_GLOB, (route) => {
     if (route.request().method() === "OPTIONS") return route.fallback()
     asked.push(route.request().postData() ?? "")
@@ -61,7 +61,7 @@ test("help in steps, then a round with every kind of answer", async ({ page }) =
   await next.click()
 
   // 4. The AI says it doesn't.
-  answer = reply('{"works": false, "note": "Use está for how he feels right now."}')
+  answer = reply('{"problems": [{"kind": "grammar", "what": "ser"}], "note": "Use está for how he feels right now."}')
   await box.fill("Es muy tranquilo y muy contento")
   await page.keyboard.press("Enter")
   await expect(status).toContainText("Use está for how he feels right now.")

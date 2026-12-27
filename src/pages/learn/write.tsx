@@ -324,6 +324,14 @@ function WriteResult({
           {headline(result, verdict, claimed)}
         </p>
         {result !== "shown" && result.accents && <p className="mt-1 text-sm text-muted-foreground">Just mind the accents.</p>}
+        {result !== "shown" && result.misspelled.length > 0 && (
+          <p className="mt-1 text-sm text-muted-foreground">
+            Check the spelling:{" "}
+            <span lang="es" translate="no" className="font-reading text-lg text-foreground">
+              {result.misspelled.join(", ")}
+            </span>
+          </p>
+        )}
         {judged?.note && !claimed && <p className="mt-1 text-[0.95rem] text-foreground">{judged.note}</p>}
         {verdict === "asking" && (
           <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">

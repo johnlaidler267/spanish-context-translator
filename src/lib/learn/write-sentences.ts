@@ -12,6 +12,8 @@ export type WritePhrase = {
   nudge?: string
   /** Other wordings that are just as right. */
   also?: string[]
+  /** The subject pronoun Spanish leaves out here. Writing it anyway is just as right. */
+  who?: string
 }
 
 export type WriteSentence = {
@@ -76,9 +78,9 @@ export const WRITE_SENTENCES: WriteSentence[] = [
     book: ROSA,
     setup: "The missing cat turns up in a wooden box at the market.",
     phrases: [
-      { en: "He's very calm", es: "Está muy tranquilo", nudge: "How he is right now, so it's estar and not ser.", also: ["Está muy calmado"] },
+      { en: "He's very calm", es: "Está muy tranquilo", nudge: "How he is right now, so it's estar and not ser.", also: ["Está muy calmado"], who: "él" },
       { en: "and", es: "y" },
-      { en: "very happy.", es: "muy contento.", nudge: "The book uses a word close to “content.”", also: ["muy feliz"] },
+      { en: "very happy.", es: "muy contento.", nudge: "The book uses a word close to “content.”", also: ["muy feliz", "feliz", "contento"] },
     ],
   },
   {
@@ -86,7 +88,7 @@ export const WRITE_SENTENCES: WriteSentence[] = [
     book: TORTILLA,
     setup: "Lucía is back from the supermarket.",
     phrases: [
-      { en: "At home,", es: "En casa,", nudge: "Two words. Spanish skips “the” and “her” here." },
+      { en: "At home,", es: "En casa,", nudge: "Spanish says “in house.” Two words." },
       { en: "Lucía", es: "Lucía" },
       {
         en: "starts to cook.",
@@ -101,7 +103,7 @@ export const WRITE_SENTENCES: WriteSentence[] = [
     book: ROSA,
     setup: "Señora Rosa explains why she's worried about her cat.",
     phrases: [
-      { en: "He's always", es: "Siempre está", nudge: "Where he is, so it's estar. “Always” goes first.", also: ["Está siempre"] },
+      { en: "He's always", es: "Siempre está", nudge: "Where he is, so it's estar. “Always” goes first.", also: ["Está siempre", "Siempre él está"], who: "él" },
       { en: "at the window", es: "en la ventana", nudge: "Spanish says “in the window.”" },
       { en: "in the morning.", es: "por la mañana.", nudge: "Not en. Parts of the day take por.", also: ["en la mañana", "por las mañanas"] },
     ],
@@ -131,7 +133,7 @@ export const WRITE_SENTENCES: WriteSentence[] = [
       { en: "Lucía", es: "Lucía" },
       { en: "is sad,", es: "está triste,", nudge: "A feeling right now, so it's estar and not ser." },
       BUT,
-      { en: "she doesn't have time", es: "no tiene tiempo", nudge: "The verb is tener. “No” goes right before it." },
+      { en: "she doesn't have time", es: "no tiene tiempo", nudge: "The verb is tener. “No” goes right before it.", who: "ella" },
       { en: "to cry.", es: "para llorar.", nudge: "Spanish says “for” and then the plain verb.", also: ["de llorar"] },
     ],
   },
@@ -172,7 +174,7 @@ export const WRITE_SENTENCES: WriteSentence[] = [
       {
         en: "I'm going to eat you,",
         es: "Te voy a comer,",
-        nudge: "Ir + a + the plain verb. The small word for “you” can go first.",
+        nudge: "Ir + a + the plain verb. The small word for “you” can go before all of it.",
         also: ["Voy a comerte", "Yo te voy a comer"],
       },
       { en: "bee.", es: "abeja.", nudge: "It starts with a and ends with a." },
@@ -192,8 +194,8 @@ export const WRITE_SENTENCES: WriteSentence[] = [
     book: SELVA,
     setup: "The old alligator breaks the news to the others.",
     phrases: [
-      { en: "We have nothing left", es: "Ya no tenemos nada", nudge: "Spanish says “now we don't have nothing.” Two negatives are fine.", also: ["No nos queda nada", "Ya no nos queda nada"] },
-      { en: "to eat.", es: "que comer.", nudge: "“That” and the plain verb.", also: ["para comer"] },
+      { en: "We have nothing left", es: "Ya no tenemos nada", nudge: "Spanish says “now we don't have nothing.” Two negatives are fine.", also: ["No nos queda nada", "Ya no nos queda nada"], who: "nosotros" },
+      { en: "to eat.", es: "que comer.", nudge: "Spanish says “that” here, then the plain verb.", also: ["para comer"] },
     ],
   },
   {
@@ -207,7 +209,7 @@ export const WRITE_SENTENCES: WriteSentence[] = [
         nudge: "The verb is pensar. What was on his mind at the time takes the imperfect.",
         also: ["Yo pensaba", "Pensé", "Creía", "Yo creía"],
       },
-      { en: "he was", es: "que era", nudge: "Spanish needs “that” here. What he is, so ser." },
+      { en: "he was", es: "que era", nudge: "Spanish needs “that” here. What he is, so ser.", also: ["que él era"] },
       { en: "a street cat.", es: "un gato de la calle.", nudge: "Spanish says “a cat of the street.”", also: ["un gato callejero"] },
     ],
   },
@@ -250,10 +252,10 @@ export const WRITE_SENTENCES: WriteSentence[] = [
     book: ROSA,
     setup: "What the cat gets up to every Monday, says the fishmonger.",
     phrases: [
-      { en: "I give him", es: "Le doy", nudge: "The verb is dar. “To him” goes in front of it.", also: ["Yo le doy"] },
+      { en: "I give him", es: "Le doy", nudge: "The verb is dar. “To him” goes in front of it.", who: "yo" },
       { en: "a bit of fish", es: "un poco de pescado" },
-      { en: "and then", es: "y después", nudge: "“And afterwards.”", also: ["y luego", "y entonces"] },
-      { en: "he sleeps here", es: "duerme aquí", nudge: "The verb is dormir, and its o changes to ue.", also: ["él duerme aquí"] },
+      { en: "and then", es: "y después", nudge: "Spanish says “and afterwards.”", also: ["y luego", "y entonces"] },
+      { en: "he sleeps here", es: "duerme aquí", nudge: "The verb is dormir, and its o changes to ue.", who: "él" },
       { en: "all morning.", es: "toda la mañana.", nudge: "Spanish says “all the morning.”" },
     ],
   },
@@ -264,7 +266,7 @@ export const WRITE_SENTENCES: WriteSentence[] = [
     phrases: [
       { en: "You will live here,", es: "Usted vivirá aquí,", nudge: "A formal “you,” and the future: the ending goes on the whole verb.", also: ["Vivirá aquí", "Usted va a vivir aquí"] },
       { en: "and I", es: "y yo" },
-      { en: "in my own house.", es: "en mi casa.", nudge: "Spanish just says “in my house.” No second verb needed.", also: ["en mi propia casa"] },
+      { en: "in my own house.", es: "en mi casa.", nudge: "Spanish just says “in my house.”", also: ["en mi propia casa"] },
     ],
   },
   {
@@ -272,7 +274,7 @@ export const WRITE_SENTENCES: WriteSentence[] = [
     book: SELVA,
     setup: "A fox runs up with news about a man.",
     phrases: [
-      { en: "He has fought", es: "¡Ha peleado", nudge: "Haber + the past form of pelear.", also: ["Ha luchado", "Él ha peleado"] },
+      { en: "He has fought", es: "¡Ha peleado", nudge: "Haber + the past form of pelear.", also: ["Ha luchado"], who: "él" },
       { en: "a tiger!", es: "con un tigre!", nudge: "Spanish fights “with” someone.", also: ["contra un tigre"] },
     ],
   },
@@ -282,7 +284,7 @@ export const WRITE_SENTENCES: WriteSentence[] = [
     setup: "Now it's the man who has fallen ill.",
     phrases: [
       { en: "After that", es: "Después", nudge: "One word, with an accent.", also: ["Después de eso", "Luego"] },
-      { en: "he couldn't get up", es: "no pudo levantarse", nudge: "Poder in the preterite, then levantar with -se on the end.", also: ["no se pudo levantar"] },
+      { en: "he couldn't get up", es: "no pudo levantarse", nudge: "Poder in the preterite, then levantar with -se on the end.", also: ["no se pudo levantar"], who: "él" },
       { en: "anymore.", es: "más.", nudge: "Spanish just says “more.”" },
     ],
   },
@@ -292,7 +294,7 @@ export const WRITE_SENTENCES: WriteSentence[] = [
     setup: "The alligators have spent the whole day building a dam.",
     phrases: [
       { en: "And since", es: "Y como", nudge: "Spanish says “and as.”", also: ["Y ya que", "Y puesto que"] },
-      { en: "they were very tired,", es: "estaban muy cansados,", nudge: "How they were feeling: estar, in the imperfect." },
+      { en: "they were very tired,", es: "estaban muy cansados,", nudge: "How they were feeling: estar, in the imperfect.", who: "ellos" },
       { en: "they lay down to sleep", es: "se acostaron a dormir", nudge: "The verb is acostarse. One finished action, so preterite.", also: ["se echaron a dormir", "se tumbaron a dormir"] },
       { en: "on the beach.", es: "en la playa." },
     ],
@@ -319,6 +321,12 @@ export const WRITE_SENTENCES: WriteSentence[] = [
     ],
   },
 ]
+
+/** Every wording of a phrase that counts as right, the book's first. */
+export function wordingsOf(p: WritePhrase): string[] {
+  const all = [p.es, ...(p.also ?? [])]
+  return p.who ? [...all, ...all.map((w) => `${p.who} ${w}`)] : all
+}
 
 export const quoteOf = (s: WriteSentence) => s.phrases.map((p) => p.es).join(" ")
 export const englishOf = (s: WriteSentence) => s.phrases.map((p) => p.en).join(" ")
