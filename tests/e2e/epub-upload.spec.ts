@@ -87,9 +87,9 @@ test.use({
 test("uploading an EPUB flows through translate into the reading view", async ({ page }) => {
   const epubBuffer = await buildSampleEpub()
 
-  // The "Upload EPUB" control lives on the Library page, not the landing page. Feed the file
+  // The "Read your own book" control lives on the Library page, not the landing page. Feed the file
   // straight to the (visually hidden, but real) <input type="file"> rather than clicking the
-  // "Upload EPUB" button and waiting for a native filechooser -- same approach library-smoke.spec.ts
+  // button and waiting for a native filechooser -- same approach library-smoke.spec.ts
   // uses for its own upload test, and more reliable than a real OS file-picker round trip.
   await page.goto("/library")
 

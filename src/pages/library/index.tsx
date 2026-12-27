@@ -2,14 +2,13 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { BookOpen, Plus, Upload } from "lucide-react"
 import { useLandingShellNewChat } from "@/components/landing/landing-shell-layout"
 import { beginRouteTransition, cancelRouteTransition } from "@/lib/route-transition-shell"
 import { useAuth } from "@/contexts/auth-context"
 import { BookSignInDialog } from "@/components/auth/book-sign-in-dialog"
 import { supabase } from "@/lib/supabase"
 import { ensureSessionForGroq } from "@/lib/groq-edge"
-import { Button } from "@/components/ui/button"
+import { AddBookButton, AddBookTile } from "@/components/library/add-book-tile"
 import { LibraryCard } from "@/components/library/library-card"
 import { LibraryPreviewModal } from "@/components/library/library-preview-modal"
 import {
@@ -53,7 +52,6 @@ import {
   ensureCloudReadingProgressPulled,
 } from "@/lib/storage/reading-progress-sync"
 import { deleteBookLayout } from "@/lib/storage/book-layout-cache"
-import { cn } from "@/lib/utils"
 import { useLanguageLearningPreferences } from "@/hooks/use-language-learning-preferences"
 import { LIBRARY_EYEBROW } from "@/lib/storage/language-learning-preferences"
 
@@ -449,7 +447,7 @@ export default function LibraryPage({ onStartReading, onStartDiscoverReading }: 
   return (
     <div className="discover-scroll-surface flex min-h-0 flex-1 touch-pan-y flex-col overflow-y-auto overflow-x-hidden [-webkit-overflow-scrolling:touch] font-sans">
       <main className="animate-fade-in-up mx-auto w-full max-w-7xl px-4 pb-16 pt-6 sm:px-6 md:pt-10 lg:px-8 lg:pt-12">
-        <header className="discover-masthead">
+        <header className="discover-masthead discover-masthead--library">
           <div className="min-w-0 flex-1">
             <p className="discover-masthead__eyebrow">{LIBRARY_EYEBROW[learning]}</p>
             <h1 className="discover-masthead__title">My Library</h1>
@@ -458,19 +456,6 @@ export default function LibraryPage({ onStartReading, onStartDiscoverReading }: 
               left off.
             </p>
           </div>
-          <Button
-            variant="outline"
-            className="discover-trigger shrink-0"
-            onClick={handleUploadClick}
-            disabled={uploading}
-          >
-            {uploading ? (
-              <Upload className="size-4 animate-pulse" aria-hidden />
-            ) : (
-              <Plus className="size-4" aria-hidden />
-            )}
-            {uploading ? "Reading your book…" : "Upload EPUB"}
-          </Button>
           <input
             ref={fileInputRef}
             type="file"
@@ -510,23 +495,16 @@ export default function LibraryPage({ onStartReading, onStartDiscoverReading }: 
             <span className="corner corner-tr" aria-hidden />
             <span className="corner corner-bl" aria-hidden />
             <span className="corner corner-br" aria-hidden />
-            <BookOpen className="discover-empty__icon" aria-hidden />
             <h3 className="discover-empty__title">No books yet</h3>
             <p className="discover-empty__text">
-              Upload an EPUB, or start a book in Discover, and it'll show up here with your reading
+              Add a book of your own, or start one in Discover, and it'll show up here with your reading
               progress every time you come back.
             </p>
-            <Button
-              variant="outline"
-              className={cn("discover-trigger mt-4", uploading && "pointer-events-none opacity-60")}
-              onClick={handleUploadClick}
-            >
-              <Plus className="size-4" aria-hidden />
-              Upload your first book
-            </Button>
+            <AddBookButton onClick={handleUploadClick} uploading={uploading} />
           </div>
         ) : (
           <div className="discover-grid">
+            <AddBookTile onClick={handleUploadClick} uploading={uploading} />
             {entries.map((entry) =>
               entry.kind === "upload" ? (
                 <LibraryCard

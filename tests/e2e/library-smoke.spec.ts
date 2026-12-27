@@ -57,6 +57,7 @@ test("uploading an EPUB saves it and shows it in the library list", async ({ pag
   await setupMocks(page, { restTables: { user_epubs: [] } })
   await page.goto("/library")
   await expect(page.getByText("No books yet")).toBeVisible()
+  await expect(page.getByRole("button", { name: /Read your own book/ })).toBeVisible()
 
   const epubBuffer = await buildMinimalEpubBuffer("Mi Libro de Prueba")
   await page.locator('input[type="file"]').setInputFiles({
@@ -70,6 +71,36 @@ test("uploading an EPUB saves it and shows it in the library list", async ({ pag
   // `.first()`: the card renders the title both on its cover plate and in its body (same as
   // Discover's ContentCard/DiscoverCoverArt do for a title with no cover image).
   await expect(page.getByText("Mi Libro de Prueba").first()).toBeVisible()
+})
+
+test("the add-a-book tile comes first in the grid and opens the file picker", async ({ page }) => {
+  await setupMocks(page, {
+    restTables: {
+      user_epubs: [
+        {
+          id: "mock-epub-1",
+          title: "Mi Libro Guardado",
+          file_name: "mi-libro-guardado.epub",
+          char_count: 58,
+          created_at: "2024-01-01T00:00:00.000Z",
+          updated_at: "2024-01-01T00:00:00.000Z",
+        },
+      ],
+    },
+  })
+  await page.goto("/library")
+  const tile = page.locator(".discover-grid > :first-child")
+  await expect(tile).toHaveText(/Read your own book/)
+
+  const chooserPromise = page.waitForEvent("filechooser")
+  await tile.click()
+  const chooser = await chooserPromise
+  await chooser.setFiles({
+    name: "otro.epub",
+    mimeType: "application/epub+zip",
+    buffer: await buildMinimalEpubBuffer("Otro Libro"),
+  })
+  await expect(page.getByText("Otro Libro").first()).toBeVisible()
 })
 
 test("shows reading progress on a saved book and resumes it on click", async ({ page }) => {

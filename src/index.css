@@ -920,7 +920,7 @@ article span {
 }
 .dark .voice-mic-glow {
   box-shadow: 0 0 14px rgba(232, 168, 140, 0.22);
-  opacity: 0.42;
+  opacity: 0.32;
 }
 
 /* ── outside the box: light cream on dark bg ── */
@@ -2389,7 +2389,7 @@ article span {
     width: 62px;
   }
   /* Keeps the intro text clear of his bowl. Curators' upload button already narrows it. */
-  .discover-masthead:not(:has(.discover-trigger)) .discover-masthead__lede {
+  .discover-masthead:not(.discover-masthead--library):not(:has(.discover-trigger)) .discover-masthead__lede {
     padding-right: 5.25rem;
   }
 }
@@ -3186,6 +3186,130 @@ article span {
 }
 .dark .discover-seg__btn[aria-pressed="true"] {
   color: #fff;
+}
+
+/* ── Library: pencil-drawn "add your own book" (add-book-tile.tsx) ── */
+.add-book {
+  --sketch-ink: #b3603f;
+  position: relative;
+  color: #3a2a20;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dark .add-book {
+  --sketch-ink: #d98f70;
+  color: #f0e7db;
+}
+.add-book:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+.add-book:disabled {
+  cursor: default;
+}
+.add-book svg {
+  overflow: visible;
+  fill: none;
+  stroke: var(--sketch-ink);
+  stroke-linecap: round;
+}
+.add-book > :not(.sketch-frame) {
+  position: relative;
+}
+.add-book__title,
+.add-book__note {
+  display: block;
+}
+.add-book__title {
+  font-family: var(--font-reading);
+  font-size: 1.4rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.12;
+}
+.add-book__note {
+  margin-top: 0.45rem;
+  font-size: var(--text-ui-sm);
+  color: #75604f;
+}
+.dark .add-book__note {
+  color: #b9aa9b;
+}
+
+.add-book--tile {
+  display: flex;
+  min-width: 0;
+  /* Never shorter than a cover, even with no card beside it to stretch to. */
+  min-height: 15rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.add-book--tile .add-book__icon {
+  width: 4rem;
+  margin-bottom: 0.9rem;
+}
+
+.add-book--button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 1.4rem;
+  padding: 0.8rem 1.4rem 0.8rem 1.1rem;
+  text-align: left;
+}
+.add-book--button .add-book__icon {
+  width: 2.6rem;
+  flex-shrink: 0;
+}
+.add-book--button .add-book__note {
+  margin-top: 0.12rem;
+}
+
+.sketch-frame,
+.sketch-frame svg,
+.sketch-frame::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sketch-frame path {
+  stroke-width: 1.7px;
+}
+.sketch-frame::before {
+  content: "";
+  background: var(--sketch-ink);
+  opacity: 0.14;
+  -webkit-mask: url("/sketch-hatch.svg") 0 0 / 100% 100% no-repeat;
+  mask: url("/sketch-hatch.svg") 0 0 / 100% 100% no-repeat;
+  transition: opacity 0.28s ease;
+}
+/* A button is far wider than the drawing is: crop it instead of squashing it flat. */
+.add-book--button .sketch-frame::before {
+  -webkit-mask-size: 100% auto;
+  mask-size: 100% auto;
+}
+
+@media (hover: hover) {
+  .add-book:enabled:hover {
+    transform: translateY(-4px);
+  }
+  .add-book:enabled:hover .sketch-frame::before {
+    opacity: 0.32;
+  }
+}
+.add-book:enabled:active {
+  transform: scale(0.965);
+  transition-duration: 0.12s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .add-book:enabled:hover,
+  .add-book:enabled:active {
+    transform: none;
+  }
 }
 
 /* ── Discover: empty state ──────────────────────────────────────── */
