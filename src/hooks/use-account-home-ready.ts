@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import type { User } from "@supabase/supabase-js"
-import { isAuthCallbackInUrl } from "@/contexts/auth-context"
+import { isAuthCallbackInUrl } from "@/lib/auth-callback-url"
 import { fetchDiscoverCatalog } from "@/lib/discover/discover-catalog"
 import { hasContinueReadingCount, readContinueReadingCount } from "@/lib/storage/continue-reading-count"
 import { loadContinueReadingLibrary } from "@/lib/storage/continue-reading-library"

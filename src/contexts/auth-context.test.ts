@@ -1,9 +1,9 @@
 import { describe, it, expect, afterEach, vi } from "vitest"
 import {
-  isAuthCallbackInUrl,
   currentPageRedirectUrl,
   clearAuthCallbackParamsFromUrl,
 } from "@/contexts/auth-context"
+import { isAuthCallbackInUrl } from "@/lib/auth-callback-url"
 
 // "Logging in…" should only show while an actual sign-in is completing (OAuth/magic-link
 // callback), never on a plain refresh of an already-established session -- see App.tsx's use

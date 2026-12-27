@@ -11,11 +11,15 @@
  * (migration 0035). Each user id is written at most once; a guest who later signs in
  * gets a second row under the real account, since that's a different user id.
  *
+ * Coming back from signing in or paying isn't an arrival, so those referrers are ignored.
+ * Someone who first arrived with no tag and no referrer stays "unknown" after signing in.
+ *
  * `?ref=me` is the owner's own marker: it always replaces whatever this browser had, so every
  * session from a browser the owner has opened that link in is left out of the HQ analytics.
  *
  * Everything here is best-effort: storage or network failures must never affect the app.
  */
+import { isAuthCallbackInUrl } from "@/lib/auth-callback-url"
 import { supabase } from "@/lib/supabase"
 
 const STORAGE_KEY = "lexalens.signupSource.v1"
@@ -49,6 +53,9 @@ const REFERRER_SOURCES: [RegExp, string][] = [
   [/(^|\.)duckduckgo\.com$/, "duckduckgo"],
 ]
 
+/** Pages the app itself sends people to and gets them back from: Google sign-in, Supabase, Stripe. */
+const ROUND_TRIP_HOSTS = /^accounts\.google\.[a-z.]+$|(^|\.)(supabase\.co|stripe\.com)$/
+
 /** "https://old.reddit.com/r/x" -> "reddit". Null for no referrer or one from this site. */
 export function sourceFromReferrer(referrer: string, ownHost: string): string | null {
   let host: string
@@ -58,6 +65,7 @@ export function sourceFromReferrer(referrer: string, ownHost: string): string | 
     return null
   }
   if (!host || host === ownHost.toLowerCase() || host.endsWith(".lexalens.com") || host === "lexalens.com") return null
+  if (ROUND_TRIP_HOSTS.test(host)) return null
   for (const [pattern, name] of REFERRER_SOURCES) if (pattern.test(host)) return name
   return host.replace(/^www\./, "").slice(0, 100)
 }
@@ -90,7 +98,10 @@ export function parseSignupSource(
 export function getStoredSignupSource(): SignupSource | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as SignupSource) : null
+    const stored = raw ? (JSON.parse(raw) as SignupSource) : null
+    // Browsers that signed in before round trips were ignored may still hold one as their source.
+    if (stored?.utm_medium === "referrer" && ROUND_TRIP_HOSTS.test(stored.source)) return null
+    return stored
   } catch {
     return null
   }
@@ -105,7 +116,8 @@ export function captureSignupSource(): void {
     const parsed = parseSignupSource(
       window.location.search,
       window.location.pathname,
-      document.referrer,
+      // A sign-in return can carry any referrer (a magic link opened from webmail, say).
+      isAuthCallbackInUrl() ? "" : document.referrer,
     )
     if (!parsed) return
     const stored = getStoredSignupSource()

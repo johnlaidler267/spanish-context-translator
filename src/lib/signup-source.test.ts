@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const upsert = vi.fn()
 vi.mock("@/lib/supabase", () => ({
@@ -85,6 +85,54 @@ describe("capture + record", () => {
     captureSignupSource()
     expect(getStoredSignupSource()?.source).toBe("teachers")
     Object.defineProperty(document, "referrer", { value: "", configurable: true })
+  })
+
+  describe("coming back from sign-in", () => {
+    const setReferrer = (value: string) =>
+      Object.defineProperty(document, "referrer", { value, configurable: true })
+    afterEach(() => setReferrer(""))
+
+    it("doesn't count Google sign-in or Stripe as a source", () => {
+      window.history.replaceState(null, "", "/")
+      for (const referrer of ["https://accounts.google.com/", "https://abc.supabase.co/", "https://checkout.stripe.com/"]) {
+        setReferrer(referrer)
+        captureSignupSource()
+        expect(getStoredSignupSource()).toBeNull()
+      }
+    })
+
+    it("ignores any referrer on a sign-in return, such as webmail", () => {
+      setReferrer("https://mail.google.com/")
+      for (const url of ["/?code=abc", "/#access_token=abc"]) {
+        window.history.replaceState(null, "", url)
+        captureSignupSource()
+        expect(getStoredSignupSource()).toBeNull()
+      }
+    })
+
+    it("records the original source under the new account", async () => {
+      setReferrer("https://www.reddit.com/")
+      window.history.replaceState(null, "", "/")
+      captureSignupSource()
+      setReferrer("https://accounts.google.com/")
+      window.history.replaceState(null, "", "/?code=abc")
+      captureSignupSource()
+      await recordSignupSource("real-1")
+      expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ source: "reddit" }), expect.anything())
+    })
+
+    it("forgets a sign-in page stored before this was ignored", async () => {
+      localStorage.setItem(
+        "lexalens.signupSource.v1",
+        JSON.stringify({ source: "accounts.google.com", utm_medium: "referrer" }),
+      )
+      await recordSignupSource("real-1")
+      expect(upsert).not.toHaveBeenCalled()
+      setReferrer("https://www.reddit.com/")
+      window.history.replaceState(null, "", "/")
+      captureSignupSource()
+      expect(getStoredSignupSource()?.source).toBe("reddit")
+    })
   })
 
   it("?ref=me always wins, and later tags don't replace it", () => {
