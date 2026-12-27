@@ -3257,25 +3257,47 @@ article span {
   color: #b9aa9b;
 }
 
+/* Signed-out visitors' "Free to try" mark: a ribbon across the tile's corner, or a pill on the outline of
+   the button, which is too short for a ribbon. */
+.add-book__ribbon > span,
 .add-book > .add-book__badge {
-  position: absolute;
-  z-index: 1;
-  top: 0.7rem;
-  right: 0.7rem;
-  border-radius: 999px;
   background: #ad5a3b;
-  padding: 0.28rem 0.6rem;
-  font-size: var(--text-label-2xs);
   font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: var(--track-label-2xs);
   text-transform: uppercase;
   color: #fff;
 }
-/* No free corner inside the button: the badge sits on its outline instead. */
-.add-book--button > .add-book__badge {
+.add-book > .add-book__ribbon {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8rem;
+  height: 8rem;
+  overflow: hidden;
+  pointer-events: none;
+}
+.add-book__ribbon > span {
+  position: absolute;
+  /* Centered on the corner square's own diagonal band, then turned 45deg. */
+  top: 2.6rem;
+  left: 5.4rem;
+  width: 12rem;
+  padding: 0.5rem 0;
+  font-size: 0.7rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.add-book > .add-book__badge {
+  position: absolute;
+  z-index: 1;
   top: -0.65rem;
   right: -0.6rem;
+  border-radius: 999px;
+  padding: 0.28rem 0.6rem;
+  font-size: var(--text-label-2xs);
+  line-height: 1.2;
+  letter-spacing: var(--track-label-2xs);
 }
 
 .add-book--tile {

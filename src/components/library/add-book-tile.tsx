@@ -40,19 +40,22 @@ interface AddBookProps {
   onClick: () => void
   /** True while the chosen file is being read and saved. */
   uploading: boolean
-  /** Shows a small "Pro" badge -- the Library passes this for signed-out visitors. */
-  showProBadge: boolean
+  /** Marks it "Free to try" -- the Library passes this for signed-out visitors, since uploading
+   *  (and the first pages of any book) only takes a free account. */
+  showFreeBadge: boolean
 }
 
-function ProBadge() {
-  return <span className="add-book__badge">Pro</span>
-}
 
-export function AddBookTile({ onClick, uploading, showProBadge }: AddBookProps) {
+export function AddBookTile({ onClick, uploading, showFreeBadge }: AddBookProps) {
   return (
     <button type="button" className="add-book add-book--tile" onClick={onClick} disabled={uploading}>
+      {showFreeBadge && (
+        <span className="add-book__ribbon">
+          <span>Free to try</span>
+        </span>
+      )}
+      {/* After the ribbon, so the pencil outline runs over its cut ends. */}
       <SketchFrame shape="tile" />
-      {showProBadge && <ProBadge />}
       <SketchBook className={uploading ? "add-book__icon animate-pulse" : "add-book__icon"} />
       <span className="add-book__title">{uploading ? "Reading your book…" : "Read your own book"}</span>
       {!uploading && <span className="add-book__note">Upload an EPUB file</span>}
@@ -60,11 +63,11 @@ export function AddBookTile({ onClick, uploading, showProBadge }: AddBookProps) 
   )
 }
 
-export function AddBookButton({ onClick, uploading, showProBadge }: AddBookProps) {
+export function AddBookButton({ onClick, uploading, showFreeBadge }: AddBookProps) {
   return (
     <button type="button" className="add-book add-book--button" onClick={onClick} disabled={uploading}>
       <SketchFrame shape="button" />
-      {showProBadge && <ProBadge />}
+      {showFreeBadge && <span className="add-book__badge">Free to try</span>}
       <SketchBook className={uploading ? "add-book__icon animate-pulse" : "add-book__icon"} />
       <span>
         <span className="add-book__title">{uploading ? "Reading your book…" : "Read your own book"}</span>

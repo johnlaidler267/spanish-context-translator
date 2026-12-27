@@ -91,7 +91,7 @@ test("the add-a-book tile comes first in the grid and opens the file picker", as
   await page.goto("/library")
   const tile = page.locator(".discover-grid > :first-child")
   await expect(tile).toHaveText(/Read your own book/)
-  await expect(tile.getByText("Pro", { exact: true })).toHaveCount(0)
+  await expect(tile.getByText("Free to try")).toHaveCount(0)
 
   const chooserPromise = page.waitForEvent("filechooser")
   await tile.click()
@@ -104,11 +104,11 @@ test("the add-a-book tile comes first in the grid and opens the file picker", as
   await expect(page.getByText("Otro Libro").first()).toBeVisible()
 })
 
-test("signed-out visitors see a Pro badge on the add-a-book button, and are asked to sign in", async ({ page }) => {
+test("signed-out visitors see \"Free to try\" on the add-a-book button, and are asked to sign in", async ({ page }) => {
   await setupMocks(page, { signedIn: false })
   await page.goto("/library")
   const button = page.getByRole("button", { name: /Read your own book/ })
-  await expect(button.getByText("Pro", { exact: true })).toBeVisible()
+  await expect(button.getByText("Free to try")).toBeVisible()
   await button.click()
   await expect(page.getByRole("dialog", { name: "Sign in to read books" })).toBeVisible()
 })
