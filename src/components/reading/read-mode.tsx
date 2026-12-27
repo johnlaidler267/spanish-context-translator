@@ -10,7 +10,8 @@ import {
   type SetStateAction,
 } from "react"
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react"
-import { TextChunk, shouldGlueAfterPriorChunk } from "@/components/reading/text-chunk"
+import { ChapterMark } from "@/components/reading/chapter-mark"
+import { TextChunk } from "@/components/reading/text-chunk"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import {
@@ -22,6 +23,8 @@ import { useMediaQuery } from "@/hooks/use-media-query"
 import { sentenceAround, type SavedWordDraft } from "@/lib/saved-words"
 import { useSavedWords } from "@/hooks/use-saved-words"
 import { chunkTextForWordDisplay } from "@/lib/translate/chunk-text"
+import { joinReadChunks } from "@/lib/translate/read-mode"
+import type { ReadSentence } from "@/lib/translate/types"
 import { DetailsBoxLazy } from "@/components/reading/details-box-lazy"
 import { useChunkDetails } from "@/hooks/use-chunk-details"
 import { useLandingShellNewChat } from "@/components/landing/landing-shell-layout"
@@ -34,18 +37,8 @@ import {
   speechUnlockForTouchGesture,
 } from "@/lib/reading/hover-tts"
 
-interface ChunkData {
-  id: number
-  text: string
-  meaning: string
-  literal?: string
-  grammar?: string
-}
-
-interface Sentence {
-  id: number
-  chunks: ChunkData[]
-}
+type Sentence = Omit<ReadSentence, "sourcePageIndex">
+type ChunkData = Sentence["chunks"][number]
 
 interface ReadModeProps {
   /** Increment when starting a new reading session (resets sentence index). */
@@ -314,7 +307,7 @@ export function ReadMode({
     }
   }, [readStepOffset, currentSentenceIndex, cancelGapClearExplore, touchSurfaceRef])
 
-  const currentSentence = sentences[currentSentenceIndex] ?? { id: 0, chunks: [] as ChunkData[] }
+  const currentSentence: Sentence = sentences[currentSentenceIndex] ?? { id: 0, chunks: [] }
 
   /** Keep tooltip + underline on the word that opened the grammar sheet. */
   const detailsAnchoredChunkId = useMemo(() => {
@@ -351,7 +344,7 @@ export function ReadMode({
 
   /** Current sentence as plain text for LLM context */
   const currentSentenceText = useMemo(
-    () => currentSentence.chunks.map((c: ChunkData) => c.text).join(" "),
+    () => joinReadChunks(currentSentence.chunks),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [currentSentenceIndex, sentences],
   )
@@ -541,14 +534,17 @@ export function ReadMode({
             // No iOS long-press callout: it can swallow the lift of a press-and-hold explore.
             "[-webkit-touch-callout:none]",
             touchExploring && "touch-none select-none",
+            currentSentence.heading && `read-heading read-heading--${currentSentence.heading}`,
           )}
+          {...(currentSentence.heading ? { role: "heading", "aria-level": 3 } : null)}
         >
+          {currentSentence.chapterHeading != null && (
+            <ChapterMark label={currentSentence.chapterHeading} className="chapter-heading--read" />
+          )}
           {currentSentence.chunks.map((chunk: ChunkData, index: number) => {
-            const next = currentSentence.chunks[index + 1]
-            const gapAfter =
-              next != null && !shouldGlueAfterPriorChunk(next.text) ? " " : ""
             return (
               <span key={chunk.id}>
+                  {index > 0 && chunk.spaceBefore ? " " : ""}
                   <TextChunk
                     chunk={chunk}
                     isCoarsePointer={isCoarsePointer}
@@ -603,7 +599,6 @@ export function ReadMode({
                     setMenuOnlyChunkId(chunk.id)
                   }}
                 />
-                {gapAfter}
               </span>
             )
           })}

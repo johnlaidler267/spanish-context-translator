@@ -244,17 +244,6 @@ function isWhitespaceOnlyChunkText(text: string): boolean {
   return !/[^\s]/u.test(text)
 }
 
-/** Punctuation-only chunks that still need a normal space from the previous token (e.g. ". ¿Cómo…") */
-const OPENING_PUNCT_RE = /^[¿¡(«"“‘\u201C\u2018]/
-
-/** If true, read mode should not insert a gap before this chunk (fixes "word ," → "word,") */
-export function shouldGlueAfterPriorChunk(nextChunkText: string): boolean {
-  if (!isPunctuationOnly(nextChunkText)) return false
-  const t = nextChunkText.trim()
-  if (OPENING_PUNCT_RE.test(t)) return false
-  return true
-}
-
 export function TextChunk({
   chunk,
   popupChunkId,

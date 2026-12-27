@@ -55,6 +55,7 @@ export {
   READ_MODE_CHARS_PER_STEP_MOBILE,
   countConsecutiveLoadedPages,
   cumulativePageSentenceRanges,
+  joinReadChunks,
   mergeReconciledPagesToSentences,
   pageStepRangesFromSentences,
   sentenceCountsPerReconciledPage,

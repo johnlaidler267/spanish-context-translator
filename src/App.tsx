@@ -1752,6 +1752,7 @@ export default function App() {
     const articleItems = cache.getPage(articlePageIndex)
     const readSentencesMerged = mergeReconciledPagesToSentences(
       articleItems ? [articleItems] : [],
+      articlePageIndex,
     )
     const readSentences = readLayoutMobile
       ? subdivideReadStepsForMobile(readSentencesMerged, READ_MODE_CHARS_PER_STEP_MOBILE)
@@ -1761,7 +1762,7 @@ export default function App() {
     for (let p = 0; p < articlePageIndex; p++) {
       const priorItems = cache.getPage(p)
       if (priorItems == null) continue
-      const priorMerged = mergeReconciledPagesToSentences([priorItems])
+      const priorMerged = mergeReconciledPagesToSentences([priorItems], p)
       const priorSteps = readLayoutMobile
         ? subdivideReadStepsForMobile(priorMerged, READ_MODE_CHARS_PER_STEP_MOBILE)
         : subdivideReadStepsForDesktop(priorMerged)

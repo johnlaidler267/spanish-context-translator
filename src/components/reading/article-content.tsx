@@ -10,19 +10,22 @@ import {
   type SetStateAction,
 } from "react"
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react"
+import { ChapterMark } from "@/components/reading/chapter-mark"
 import { TextChunk } from "@/components/reading/text-chunk"
 import { canShowDropCap } from "@/lib/reading/drop-cap"
-import { markSectionHeadings } from "@/lib/reading/section-heading"
 import {
   gapBetweenReconciledChunks,
   looksLikeLineBreakHeavySource,
-  opensMidParagraph,
-  PARAGRAPH_BREAK_MARKER,
   type ReconciledChapter,
-  type ReconciledChunk,
   type ReconciledItem,
-  type ReconciledText,
 } from "@/lib/translate"
+import {
+  findSectionHeadingBlocks,
+  firstParagraphContinuesFromPriorPage,
+  groupItemsIntoParagraphBlocks,
+  reconciledItemsText,
+  type FlowItem,
+} from "@/lib/translate/paragraph-blocks"
 import {
   getChunkIdFromPointerClientXY,
   useChunkTouchExploration,
@@ -99,57 +102,6 @@ function articleChunkTextByNumericId(
     cid++
   }
   return null
-}
-
-type ArticleFlowItem = ReconciledText | ReconciledChunk
-
-/** One rendered node inside a paragraph: same item, tagged with a stable React key (a "text" item
- * split at a {@link PARAGRAPH_BREAK_MARKER} yields more than one entry from the same source item). */
-type ArticleParagraphEntry = { key: string; item: ArticleFlowItem }
-
-type ArticleParagraphBlock =
-  | { kind: "chapter"; key: string; item: ReconciledChapter }
-  | { kind: "paragraph"; key: string; entries: ArticleParagraphEntry[] }
-
-/**
- * Group a page's flat `items` into paragraph blocks so prose can render a visible paragraph break
- * (a new indented line, matching the drop-cap/indent convention below) instead of running every
- * paragraph together — see the "Prose loses paragraph breaks" board card.
- *
- * A "text" gap item carries {@link PARAGRAPH_BREAK_MARKER} exactly where `splitSourceIntoSentences`
- * put it (see page-split.ts): nothing else in the pipeline inserts that character, so splitting on
- * it is splitting exactly where the source had a paragraph break. Never called for verse/lyrics —
- * those never get the marker in the first place (splitSourceIntoSentences returns them as one
- * untouched segment) and keep their own line-break rendering below.
- */
-function groupItemsIntoParagraphBlocks(items: ReconciledItem[]): ArticleParagraphBlock[] {
-  const blocks: ArticleParagraphBlock[] = []
-  let current: ArticleParagraphEntry[] = []
-
-  const flushParagraph = () => {
-    if (current.length === 0) return
-    blocks.push({ kind: "paragraph", key: `para-${blocks.length}`, entries: current })
-    current = []
-  }
-
-  items.forEach((item, i) => {
-    if (item.type === "chapter") {
-      flushParagraph()
-      blocks.push({ kind: "chapter", key: `chap-${i}`, item })
-      return
-    }
-    if (item.type === "text" && item.text.includes(PARAGRAPH_BREAK_MARKER)) {
-      const parts = item.text.split(PARAGRAPH_BREAK_MARKER)
-      parts.forEach((part, pi) => {
-        if (pi > 0) flushParagraph()
-        if (part) current.push({ key: `item-${i}-${pi}`, item: { type: "text", text: part } })
-      })
-      return
-    }
-    current.push({ key: `item-${i}`, item })
-  })
-  flushParagraph()
-  return blocks
 }
 
 export function ArticleContent({
@@ -436,12 +388,7 @@ export function ArticleContent({
   }, [pageKey, touchSurfaceRef])
 
   /** Reconstruct full page text for LLM sentence context (also drives verse-style rendering below) */
-  const pageText = useMemo(() => {
-    if (!items) return ""
-    return items
-      .map(item => item.type === "text" ? item.text : item.type === "chapter" ? item.label : item.chunk)
-      .join("")
-  }, [items])
+  const pageText = useMemo(() => (items ? reconciledItemsText(items) : ""), [items])
 
   /**
    * Lyrics/poems: preserve the line breaks the pipeline already keeps in the text (see
@@ -470,25 +417,13 @@ export function ArticleContent({
   /** A later page that opens mid-paragraph (the previous page's paragraph carrying over) gets no
    * first-line indent on that opening paragraph — an indent there reads as a new paragraph. */
   const firstParagraphContinues =
-    !isFirstPage && !isVerseLike && items != null && items[0]?.type !== "chapter" &&
-    opensMidParagraph(pageText)
+    !isVerseLike && items != null && firstParagraphContinuesFromPriorPage(items, isFirstPage)
 
   /** Which prose paragraph blocks are section titles ("UNA ESTACION DE AMOR", "Primavera"), so they
    * render as headings instead of indented body paragraphs (see looksLikeSectionHeading). */
   const sectionHeadingBlocks = useMemo(() => {
     if (!paragraphBlocks) return new Set<number>()
-    const paraIdx: number[] = []
-    const paraTexts: string[] = []
-    paragraphBlocks.forEach((block, bi) => {
-      if (block.kind !== "paragraph") return
-      paraIdx.push(bi)
-      paraTexts.push(
-        block.entries.map((e) => (e.item.type === "text" ? e.item.text : e.item.chunk)).join(""),
-      )
-    })
-    const continues = paragraphBlocks[0]?.kind === "paragraph" && firstParagraphContinues
-    const marks = markSectionHeadings(paraTexts, continues)
-    return new Set(paraIdx.filter((_, k) => marks[k]))
+    return findSectionHeadingBlocks(paragraphBlocks, firstParagraphContinues)
   }, [paragraphBlocks, firstParagraphContinues])
 
   /** Page 1's drop cap goes on the first real paragraph, after any opening section titles. */
@@ -638,7 +573,7 @@ export function ArticleContent({
           // space between them; a paragraph break always has a "text" gap item on one side, so
           // a paragraph group's own local previous entry is exactly equivalent to looking at the
           // full flat `items` array here).
-          const renderFlowItem = (item: ArticleFlowItem, key: string, prev: ReconciledItem | null) => {
+          const renderFlowItem = (item: FlowItem, key: string, prev: ReconciledItem | null) => {
             if (item.type === "text") {
               return <span key={key} translate="no">{item.text}</span>
             }
@@ -721,14 +656,7 @@ export function ArticleContent({
           }
 
           const renderChapterHeading = (key: string, item: ReconciledChapter) => (
-            // Chapter markers aren't translated chunks — render the label plainly rather than
-            // feeding them to TextChunk (which expects chunk/meaning/literal/note and would
-            // otherwise crash or render as an interactive item with undefined content).
-            <div key={key} className="chapter-heading" role="heading" aria-level={2}>
-              <span className="chapter-heading__rule" aria-hidden />
-              <span className="chapter-heading__label">{item.label}</span>
-              <span className="chapter-heading__rule" aria-hidden />
-            </div>
+            <ChapterMark key={key} label={item.label} />
           )
 
           if (isVerseLike || !paragraphBlocks) {

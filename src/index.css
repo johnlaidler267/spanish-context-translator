@@ -117,6 +117,26 @@
   opacity: 0.8;
 }
 
+/* Read mode: the same titles and chapter numerals, each on a step of its own at reading size. */
+.read-heading {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.read-heading--subtitle {
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: 0;
+  opacity: 0.8;
+}
+.chapter-heading--read {
+  margin: 0;
+  font-size: 0.6em;
+}
+.chapter-heading--read:not(:last-child) {
+  margin-bottom: 0.9em;
+}
+
 /* Article mode: drop cap on page 1's opening paragraph (prose only — see ArticleContent). */
 .article-drop-cap::first-letter {
   float: left;

@@ -3,7 +3,6 @@ import {
   gapBetweenReconciledChunks,
   normalizeChunkingSource,
   shouldGlueAfterPriorChunkReadGlue,
-  coalesceGlueablePunctuationChunks,
   coalesceGlueablePunctuationReconciledItems,
   reconcileChunks,
   splitIntoSentences,
@@ -54,32 +53,6 @@ describe("shouldGlueAfterPriorChunkReadGlue", () => {
 
   it("does not glue real words", () => {
     expect(shouldGlueAfterPriorChunkReadGlue("hola")).toBe(false)
-  })
-})
-
-describe("coalesceGlueablePunctuationChunks", () => {
-  it("returns the array unchanged when there's 0 or 1 chunk", () => {
-    const single = [{ text: "Hola" }]
-    expect(coalesceGlueablePunctuationChunks(single)).toBe(single)
-    expect(coalesceGlueablePunctuationChunks([])).toEqual([])
-  })
-
-  it("merges a trailing closing-punctuation chunk into the previous one", () => {
-    const result = coalesceGlueablePunctuationChunks([
-      { text: "Hola" },
-      { text: "," },
-      { text: "mundo" },
-    ])
-    expect(result).toEqual([{ text: "Hola," }, { text: "mundo" }])
-  })
-
-  it("keeps opening punctuation as its own separate chunk", () => {
-    const result = coalesceGlueablePunctuationChunks([
-      { text: "Hola" },
-      { text: "¿" },
-      { text: "Cómo" },
-    ])
-    expect(result).toEqual([{ text: "Hola" }, { text: "¿" }, { text: "Cómo" }])
   })
 })
 

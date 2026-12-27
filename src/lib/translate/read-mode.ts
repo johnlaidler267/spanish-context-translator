@@ -1,8 +1,4 @@
-import {
-  coalesceGlueablePunctuationChunks,
-  shouldGlueAfterPriorChunkReadGlue,
-  splitIntoSentences,
-} from "@/lib/translate/chunk-reconcile"
+import { splitIntoSentences } from "@/lib/translate/chunk-reconcile"
 import type { PageSentenceRange, ReadSentence, ReconciledItem } from "@/lib/translate/types"
 
 /**
@@ -17,33 +13,13 @@ export const READ_MODE_CHARS_PER_STEP_DESKTOP = 100
 
 type ReadChunkRow = ReadSentence["chunks"][number]
 
-type ReadPart = { kind: "gap" } | { kind: "chunk"; idx: number }
-
-function buildReadParts(chunks: ReadChunkRow[]): ReadPart[] {
-  const out: ReadPart[] = []
-  for (let i = 0; i < chunks.length; i++) {
-    const c = chunks[i]!
-    if (i > 0) {
-      if (!shouldGlueAfterPriorChunkReadGlue(c.text)) out.push({ kind: "gap" })
-    }
-    out.push({ kind: "chunk", idx: i })
-  }
-  return out
+/** A step's chunks as the reader sees them, with the source's own spacing. */
+export function joinReadChunks(chunks: Array<Pick<ReadChunkRow, "text" | "spaceBefore">>): string {
+  return chunks.map((c, i) => (i > 0 && c.spaceBefore ? " " : "") + c.text).join("")
 }
 
-function joinedReadLengthFromParts(chunks: ReadChunkRow[], parts: ReadPart[]): number {
-  let n = 0
-  for (const p of parts) {
-    n += p.kind === "gap" ? 1 : chunks[p.idx]!.text.length
-  }
-  return n
-}
-
-/** Joined display length for read mode (chunk texts + one space per non-glued gap). */
 function joinedReadDisplayLength(chunks: ReadChunkRow[]): number {
-  if (chunks.length === 0) return 0
-  const parts = buildReadParts(chunks)
-  return joinedReadLengthFromParts(chunks, parts)
+  return joinReadChunks(chunks).length
 }
 
 /**
@@ -166,23 +142,21 @@ function subdivideReadStepsAtChunkBoundaries(
   let chunkId = 0
 
   for (const sent of sentences) {
-    if (sent.chapterHeading) {
+    if (sent.chapterHeading != null || sent.heading != null) {
       out.push({
+        ...sent,
         id: nextId++,
-        sourcePageIndex: sent.sourcePageIndex,
-        chunks: [],
-        chapterHeading: sent.chapterHeading,
+        chunks: sent.chunks.map((c) => ({ ...c, id: chunkId++ })),
       })
       continue
     }
     const groups = partitionReadSentenceChunks(sent.chunks, maxCharsPerStep)
     for (const group of groups) {
       if (group.length === 0) continue
-      const merged = coalesceGlueablePunctuationChunks(group.map((c) => ({ ...c })))
       out.push({
         id: nextId++,
         sourcePageIndex: sent.sourcePageIndex,
-        chunks: merged.map((c) => ({ ...c, id: chunkId++ })),
+        chunks: group.map((c) => ({ ...c, id: chunkId++ })),
       })
     }
   }
@@ -196,21 +170,26 @@ export function subdivideReadStepsForDesktop(
   return subdivideReadStepsAtChunkBoundaries(sentences, charsPerStep)
 }
 
-/** Concatenate translated pages into one Read-mode sentence list (stable chunk ids). */
+/**
+ * Concatenate translated pages into one Read-mode sentence list (stable chunk ids).
+ * `firstPageIndex` is where `pages[0]` sits in the book: any page but the first can open
+ * mid-paragraph, which matters when spotting section titles.
+ */
 export function mergeReconciledPagesToSentences(
   pages: ReconciledItem[][],
+  firstPageIndex = 0,
 ): ReadSentence[] {
   const out: ReadSentence[] = []
   let chunkId = 0
   for (let pageIndex = 0; pageIndex < pages.length; pageIndex++) {
     const reconciled = pages[pageIndex]!
-    const sents = splitIntoSentences(reconciled)
+    const sents = splitIntoSentences(reconciled, firstPageIndex + pageIndex === 0)
     for (const s of sents) {
       out.push({
+        ...s,
         id: out.length,
         sourcePageIndex: pageIndex,
         chunks: s.chunks.map((c) => ({ ...c, id: chunkId++ })),
-        ...(s.chapterHeading != null ? { chapterHeading: s.chapterHeading } : {}),
       })
     }
   }
@@ -246,7 +225,7 @@ export function pageStepRangesFromSentences(sentences: ReadSentence[]): PageSent
 export function sentenceCountsPerReconciledPage(
   reconciledPages: ReconciledItem[][],
 ): number[] {
-  return reconciledPages.map((r) => splitIntoSentences(r).length)
+  return reconciledPages.map((r, i) => splitIntoSentences(r, i === 0).length)
 }
 
 export function cumulativePageSentenceRanges(counts: number[]): PageSentenceRange[] {

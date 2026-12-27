@@ -1,6 +1,20 @@
 import { jsonrepair } from "jsonrepair"
 import { collapseHorizontalWsOnly, squashWsForReconcileCompare } from "@/lib/translate/text-ws"
-import type { RawChunk, ReconciledChunk, ReconciledItem } from "@/lib/translate/types"
+import {
+  findSectionHeadingBlocks,
+  firstParagraphContinuesFromPriorPage,
+  groupItemsIntoParagraphBlocks,
+  isVersePage,
+  reconciledItemsText,
+} from "@/lib/translate/paragraph-blocks"
+import { PARAGRAPH_BREAK_MARKER } from "@/lib/translate/page-split"
+import type {
+  RawChunk,
+  ReadSentence,
+  ReconciledChunk,
+  ReconciledItem,
+  ReconciledText,
+} from "@/lib/translate/types"
 
 /**
  * If reconcile ever yields two chunks in a row with no `type: "text"` between them,
@@ -301,7 +315,6 @@ export function reconcileChunks(
   return result
 }
 
-/** Same rules as `shouldGlueAfterPriorChunk` in text-chunk.tsx — keep in sync for length/slicing. */
 function isPunctuationOnlyForReadGlue(text: string): boolean {
   const t = text.trim()
   if (!t) return false
@@ -334,31 +347,9 @@ function stripLeadingOrphanedPunctuation(s: string): string {
 }
 
 /**
- * Attach closing punctuation/symbol-only chunks to the previous chunk so read mode does not
- * show them as separate tappable tokens (also fixes desktop read steps that slice between word and `.`).
- */
-export function coalesceGlueablePunctuationChunks<
-  T extends { text: string; meaning?: string; literal?: string; grammar?: string },
->(chunks: T[]): T[] {
-  if (chunks.length <= 1) return chunks
-  const out: T[] = [chunks[0]!]
-  for (let i = 1; i < chunks.length; i++) {
-    const c = chunks[i]!
-    if (shouldGlueAfterPriorChunkReadGlue(c.text)) {
-      const prev = out[out.length - 1]!
-      prev.text += c.text
-    } else {
-      out.push(c)
-    }
-  }
-  return out
-}
-
-/**
- * Merge closing punctuation-only chunk rows into the previous Spanish chunk (same rules as
- * {@link coalesceGlueablePunctuationChunks}). Article mode renders `ReconciledItem[]` directly;
- * without this, LLM rows like `","` stay a separate inline node on phones (read mode was already
- * fixed via `splitIntoSentences`).
+ * Merge closing punctuation-only chunk rows into the previous Spanish chunk . Article mode
+ * renders `ReconciledItem[]` directly; without this, LLM rows like `","` stay a separate inline
+ * node on phones (read mode does its own version of this in `splitIntoSentences`).
  */
 export function coalesceGlueablePunctuationReconciledItems(
   items: ReconciledItem[],
@@ -415,97 +406,148 @@ export function coalesceGlueablePunctuationReconciledItems(
   return out
 }
 
-export function splitIntoSentences(items: ReconciledItem[]) {
-  const sentences: {
-    id: number
-    chunks: Array<{ id: number; text: string; meaning: string; literal?: string; grammar?: string }>
-    chapterHeading?: string
-  }[] = []
-  let currentChunks: Array<{ id: number; text: string; meaning: string; literal?: string; grammar?: string }> = []
-  let chunkId = 0
-  /** Spaces / punctuation between chunks live in `type: "text"` items — must merge into chunk text or read mode glues words together */
-  let pendingBetween = ""
+/**
+ * The part of a between-chunks gap that belongs to the word before it: anything touching that word
+ * (`.` in `. —`, `»,` in `», `), plus closing marks set off by a space, as French does (` !`, ` »`).
+ */
+const GAP_TAIL_OF_PREV_RE = /^\S*(?:\s+[,.;:!?…»”)\]}]+(?=\s|$))*/u
 
-  for (const item of items) {
-    if (item.type === "chapter") {
-      if (pendingBetween && currentChunks.length > 0) {
-        currentChunks[currentChunks.length - 1]!.text += pendingBetween
-        pendingBetween = ""
-      } else if (pendingBetween && currentChunks.length === 0) {
-        pendingBetween = ""
-      }
-      if (currentChunks.length > 0) {
-        sentences.push({ id: sentences.length, chunks: currentChunks })
-        currentChunks = []
-      }
-      sentences.push({ id: sentences.length, chunks: [], chapterHeading: item.label })
-      continue
+/** Split the source text between two chunks into what trails the first and what opens the second. */
+function splitGap(gap: string): { tail: string; spaced: boolean; lead: string } {
+  const tail = GAP_TAIL_OF_PREV_RE.exec(gap)?.[0] ?? ""
+  const rest = gap.slice(tail.length)
+  return {
+    // A comma, period or closing bracket never follows a space, whatever the source says.
+    tail: tail.replace(/\s+(?=[,.)\]}])/gu, ""),
+    spaced: /^\s/u.test(rest),
+    lead: rest.trimStart(),
+  }
+}
+
+type SentenceSplit = Omit<ReadSentence, "sourcePageIndex">
+
+/**
+ * One page → Read-mode sentences, plus a step of its own for each chapter marker and section title.
+ *
+ * Punctuation the model left out of its chunks lives in the `type: "text"` gaps between them. Each
+ * gap is divided between its two neighbours, and `spaceBefore` records where the source really had
+ * a space, so the reader sees the same spacing as the book.
+ *
+ * `isFirstPage` matters only for titles: a later page can open mid-paragraph, and that leftover
+ * fragment must not be mistaken for one.
+ */
+export function splitIntoSentences(items: ReconciledItem[], isFirstPage = true): SentenceSplit[] {
+  const sentences: SentenceSplit[] = []
+  let current: SentenceSplit["chunks"] = []
+  /** Most recent chunk, even if its sentence has already ended (`casa.` + `»`). */
+  let last: SentenceSplit["chunks"][number] | null = null
+  let gap = ""
+  let nextChunkId = 0
+  /** A title is one step even if a chunk in it ends like a sentence ("I." + "PLATERO"). */
+  let inTitle = false
+
+  const endSentence = () => {
+    if (current.length === 0) return
+    sentences.push({ id: sentences.length, chunks: current })
+    current = []
+  }
+
+  /** Give the word before the gap its share, leaving the rest for the next word. */
+  const settleGap = () => {
+    if (!last) {
+      gap = stripLeadingOrphanedPunctuation(gap)
+      return
     }
+    const { tail, spaced, lead } = splitGap(gap)
+    last.text += tail
+    gap = (spaced ? " " : "") + lead
+  }
+
+  const addItem = (item: ReconciledText | ReconciledChunk, prev: ReconciledItem | undefined) => {
     if (item.type === "text") {
-      pendingBetween += item.text ?? ""
-      continue
+      gap += item.text ?? ""
+      return
     }
-    const span = typeof item.chunk === "string" ? item.chunk : String(item.chunk ?? "")
-    if (
-      currentChunks.length > 0 &&
-      isClosingPunctuationOnlyGap(pendingBetween) &&
-      !shouldGlueAfterPriorChunkReadGlue(span)
-    ) {
-      currentChunks[currentChunks.length - 1]!.text += pendingBetween
-      pendingBetween = ""
-    }
-    const prefix = shouldGlueAfterPriorChunkReadGlue(span)
-      ? pendingBetween.replace(/\s+$/, "")
-      : pendingBetween
+    const raw = typeof item.chunk === "string" ? item.chunk : String(item.chunk ?? "")
+    const span = raw.replaceAll(PARAGRAPH_BREAK_MARKER, "")
+    if (prev?.type === "chunk") gap += gapBetweenReconciledChunks(prev, item)
 
-    // LLM often emits closing punctuation as its own row; attach to the preceding word
-    // so read mode treats it as one token (same rules as glue for type:"text" gaps).
-    if (currentChunks.length > 0 && shouldGlueAfterPriorChunkReadGlue(span)) {
-      const prev = currentChunks[currentChunks.length - 1]!
-      prev.text += prefix + span
-      pendingBetween = ""
-      const endsSentence = /[.!?]$/.test(span.trim())
-      if (endsSentence && currentChunks.length > 0) {
-        sentences.push({ id: sentences.length, chunks: currentChunks })
-        currentChunks = []
+    // The model sometimes emits punctuation as its own row; it isn't a word, so it's gap text.
+    if (!/[\p{L}\p{N}]/u.test(span)) {
+      gap += span
+      if (!inTitle && /[.!?]$/.test(span.trim()) && current.length > 0) {
+        settleGap()
+        endSentence()
       }
-      continue
+      return
     }
 
-    // When starting a new sentence, strip orphaned closing punctuation that resulted
-    // from a page/sentence boundary split (e.g., ")" from a paren that opened on the previous page)
-    const prefixForFirstChunk = currentChunks.length === 0 ? stripLeadingOrphanedPunctuation(prefix) : prefix
-
-    const chunkData = {
-      id: chunkId++,
-      text: prefixForFirstChunk + span,
+    gap += /^\s*/u.exec(span)![0]
+    settleGap()
+    const chunk = {
+      id: nextChunkId++,
+      text: gap.trimStart() + span.trim(),
       meaning: typeof item.meaning === "string" ? item.meaning : String(item.meaning ?? ""),
       literal: item.literal,
       grammar: item.note,
+      spaceBefore: /^\s/u.test(gap) && !/^\s*[,.)\]}]/u.test(gap + span.trim()),
     }
-    pendingBetween = ""
-    currentChunks.push(chunkData)
-    const endsSentence = /[.!?]$/.test(span.trim())
-    if (endsSentence && currentChunks.length > 0) {
-      sentences.push({ id: sentences.length, chunks: currentChunks })
-      currentChunks = []
+    gap = /\s*$/u.exec(span)![0]
+    current.push(chunk)
+    last = chunk
+    if (!inTitle && /[.!?]$/.test(span.trim())) endSentence()
+  }
+
+  /** Finish the running sentence so a title or chapter marker can stand alone. */
+  const breakStep = () => {
+    settleGap()
+    // A leftover opener with no word after it (a trailing dash) stays with the last word.
+    if (last && gap.trim()) last.text += gap.trimEnd()
+    gap = ""
+    endSentence()
+    last = null
+  }
+
+  const blocks = groupItemsIntoParagraphBlocks(items)
+  const titles = isVersePage(items)
+    ? new Set<number>()
+    : findSectionHeadingBlocks(blocks, firstParagraphContinuesFromPriorPage(items, isFirstPage))
+
+  blocks.forEach((block, bi) => {
+    if (block.kind === "chapter") {
+      breakStep()
+      sentences.push({ id: sentences.length, chunks: [], chapterHeading: block.item.label })
+      return
     }
-  }
-  if (pendingBetween && currentChunks.length > 0) {
-    const last = currentChunks[currentChunks.length - 1]!
-    last.text += pendingBetween
-  }
-  if (currentChunks.length > 0) {
-    sentences.push({ id: sentences.length, chunks: currentChunks })
-  }
-  let nextChunkId = 0
-  return sentences.map((s) => ({
-    ...s,
-    chunks: coalesceGlueablePunctuationChunks(s.chunks.map((c) => ({ ...c }))).map((c) => ({
-      ...c,
-      id: nextChunkId++,
-    })),
-  }))
+    const isTitle = titles.has(bi)
+    if (isTitle && block.entries.every((e) => e.item.type === "text")) {
+      // A title the model skipped (often a bare "II") has no words to hover: show it as a label.
+      breakStep()
+      const label = reconciledItemsText(block.entries.map((e) => e.item)).trim()
+      sentences.push({ id: sentences.length, chunks: [], chapterHeading: label })
+      return
+    }
+    if (isTitle) breakStep()
+    else gap += " " // paragraphs in the same step still need a space between them
+    inTitle = isTitle
+    block.entries.forEach((entry, ei) => addItem(entry.item, block.entries[ei - 1]?.item))
+    inTitle = false
+    if (!isTitle) return
+
+    const firstOfTitle = sentences.length
+    const above = sentences[firstOfTitle - 1]
+    breakStep()
+    const step = sentences[firstOfTitle]
+    if (!step) return
+    step.heading = sentences[firstOfTitle - 1]?.heading ? "subtitle" : "title"
+    // "II" directly over "PLATERO" is one heading in the book, so don't spend a tap on each.
+    if (above?.chapterHeading != null && above.chunks.length === 0) {
+      step.chapterHeading = above.chapterHeading
+      sentences.splice(firstOfTitle - 1, 1)
+    }
+  })
+  breakStep()
+  return sentences.map((s, id) => ({ ...s, id }))
 }
 
 export {

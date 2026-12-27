@@ -46,7 +46,11 @@ export type ReadSentence = {
     meaning: string
     literal?: string
     grammar?: string
+    /** The source has a space between the previous chunk and this one. */
+    spaceBefore?: boolean
   }>
-  /** Roman chapter line — own read step with no word chunks. */
+  /** Roman chapter line — own read step with no word chunks, or shown above a section title. */
   chapterHeading?: string
+  /** This step is a section title; "subtitle" when it sits right under another title. */
+  heading?: "title" | "subtitle"
 }
