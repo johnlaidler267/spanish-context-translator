@@ -947,12 +947,6 @@ article span {
 .dark .sample-excerpt-label    { color: rgba(234,224,213,0.72); }
 .dark .sample-paragraph        { color: rgba(234,224,213,0.85); }
 .dark .sample-link             { color: rgba(234,224,213,0.75); }
-/* Don’t invert — invert turns terracotta SVG into muddy blue; keep warm ink */
-.dark .filigree-divider {
-  opacity: 0.78;
-  filter: brightness(1.2) saturate(0.92);
-}
-
 /* Landing page background image — faded behind content. The art itself is anchored to
    .landing-page-art-frame (see landing-screen.tsx), not .landing-page: .landing-page is
    the scroll container on md+ (md:overflow-y-auto), so its own box is capped to the
@@ -3567,13 +3561,49 @@ article span {
 }
 
 /* Filigree — whisper, not performance (~20% lighter + slightly smaller motif) */
-.filigree-divider {
+/* A thin twining vine, pencil-drawn like Gil. The short one stands alone between two sections;
+   beside a label it grows out both ways to the edges of the row. */
+.vine-divider {
   display: block;
-  width: 240px;
-  max-width: 90%;
-  height: auto;
-  margin: 0 auto;
-  opacity: 0.75;
+  width: 220px;
+  height: 44px;
+  margin-block: -0.5rem;
+  background: url("/vine/short.svg") center / contain no-repeat;
+}
+.dark .vine-divider { background-image: url("/vine/short-dark.svg"); }
+.vine-label {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  line-height: 1;
+}
+.vine-label::before,
+.vine-label::after {
+  content: "";
+  flex: 1;
+  height: 48px;
+  margin-block: -1rem;
+  background: url("/vine/left.svg") right center / contain no-repeat;
+}
+.vine-label::after { background: url("/vine/right.svg") left center / contain no-repeat; }
+.dark .vine-label::before { background-image: url("/vine/left-dark.svg"); }
+.dark .vine-label::after { background-image: url("/vine/right-dark.svg"); }
+
+/* Gil peeking over the search bar, hands on its top edge. Desktop only: phones have no room. */
+.composer-gil {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  right: 30px;
+  top: -69px;
+  width: 84px;
+  aspect-ratio: 140 / 128;
+  background: url("/gil/peek.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+.dark .composer-gil { background-image: url("/gil/peek-dark.svg"); }
+@media (min-width: 1024px) {
+  .composer-gil { display: block; }
 }
 
 /* Folio number — bottom-right of text input, pencil grey metadata */
@@ -3744,6 +3774,10 @@ article span {
 }
 .continue-reading .sample-excerpt-label {
   margin-bottom: 0.5rem;
+}
+/* Room for the leaves between the search bar and the cards. */
+.continue-reading .vine-label {
+  margin: 0.625rem 0 1rem;
 }
 .continue-reading__row .discover-card__frame {
   aspect-ratio: 4 / 3;

@@ -290,7 +290,7 @@ export function useLandingContinueReading({
           isFirstVisit,
           // No "Continue reading" label on mobile: it stacked a second line of small caps right
           // under the greeting, and these are the reader's own books, recognized on sight.
-          // Caller renders this as a sibling of the filigree divider and composer form, inside
+          // Caller renders this as a sibling of the vine divider and composer form, inside
           // their shared flex wrapper (see landing-screen.tsx) -- order-1 puts it above the
           // divider (order-2), which then separates it from the composer (order-3).
           mobileRow: (
@@ -306,7 +306,7 @@ export function useLandingContinueReading({
           // Desktop: sits where the sample excerpt normally does, below the composer.
           desktopRow: (
             <div className="continue-reading w-full order-3 md:order-3 mt-0 md:mt-1" aria-busy={busy || undefined}>
-              <p className="sample-excerpt-label text-center">Continue reading</p>
+              <p className="sample-excerpt-label vine-label">Continue reading</p>
               {cards}
             </div>
           ),
