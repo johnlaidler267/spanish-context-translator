@@ -104,20 +104,21 @@ export function fetchSessionLibraryCovers(
 export function warmContinueReadingLibraryFirstPaint(): void {
   if (typeof window === "undefined") return
   const user = getCachedSupabaseUser()
-  if (!user) return
+  if (user) void loadContinueReadingLibrary(user)
+}
+
+/** The warm-up itself: resolves once `user`'s listing, progress and those covers are all in. */
+export async function loadContinueReadingLibrary(user: User): Promise<void> {
   const slots = window.matchMedia(MOBILE_MEDIA_QUERY).matches
     ? MAX_MOBILE_CONTINUE_READING_ITEMS
     : MAX_CONTINUE_READING_ITEMS
-  void Promise.all([fetchSessionLibraryListing(user), ensureCloudReadingProgressPulled(user)]).then(
-    ([books]) => {
-      const ids = new Set(books.map((book) => book.id))
-      const recent = getRecentlyViewedProgress(user, 25)
-        .map((entry) => entry.contentId)
-        .filter((id) => ids.has(id))
-        .slice(0, slots)
-      void fetchSessionLibraryCovers(user, recent)
-    },
-  )
+  const [books] = await Promise.all([fetchSessionLibraryListing(user), ensureCloudReadingProgressPulled(user)])
+  const ids = new Set(books.map((book) => book.id))
+  const recent = getRecentlyViewedProgress(user, 25)
+    .map((entry) => entry.contentId)
+    .filter((id) => ids.has(id))
+    .slice(0, slots)
+  await fetchSessionLibraryCovers(user, recent)
 }
 
 /** Drops everything on sign-out -- see invalidateLibraryCache for the same reasoning. */

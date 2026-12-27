@@ -35,6 +35,11 @@ export function readContinueReadingCount(user: User | null): number {
   return typeof value === "number" && value > 0 ? value : 0
 }
 
+/** False when this device has never shown `user`'s home page, so nothing is known about their books. */
+export function hasContinueReadingCount(user: User | null): boolean {
+  return typeof readAll()[scopeKeyFor(user)] === "number"
+}
+
 export function writeContinueReadingCount(user: User | null, count: number): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...readAll(), [scopeKeyFor(user)]: count }))

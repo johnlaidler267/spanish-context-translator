@@ -223,6 +223,13 @@ export async function pushPageRecap(params: {
 /** Which user id (or null for "no user") the cloud pull below has already run for. */
 let pulledForUserKey: string | null | undefined
 let pullPromise: Promise<void> | null = null
+/** The user whose pull has finished (or failed) at least once this session. */
+let pullSettledForUserKey: string | null = null
+
+/** True once `user`'s cloud progress has been merged locally, so local history is complete. */
+export function hasPulledCloudReadingProgress(user: User | null): boolean {
+  return user == null || pullSettledForUserKey === user.id
+}
 
 /**
  * Pulls all of `user`'s `reading_progress` rows and merges them into the localStorage cache.
@@ -281,6 +288,8 @@ export function ensureCloudReadingProgressPulled(
       mergeCloudRecaps(user, recaps)
     } catch (e) {
       console.warn("[reading-progress] cloud pull failed:", e)
+    } finally {
+      if (pulledForUserKey === userKey) pullSettledForUserKey = userKey
     }
   })()
   return pullPromise
@@ -313,5 +322,6 @@ export function resetReadingProgressSyncCache(): void {
   pendingPushes.clear()
   pulledForUserKey = undefined
   pullPromise = null
+  pullSettledForUserKey = null
   recapColumnsMissing = false
 }

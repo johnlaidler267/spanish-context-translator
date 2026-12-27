@@ -6,6 +6,7 @@ import { ResumeCards, ResumeCardsSkeleton } from "@/components/landing/resume-ca
 import { fetchDiscoverCatalog, readCachedDiscoverItems } from "@/lib/discover/discover-catalog"
 import { buildContinueReadingItems } from "@/lib/discover/continue-reading"
 import {
+  hasContinueReadingCount,
   readContinueReadingCount,
   writeContinueReadingCount,
 } from "@/lib/storage/continue-reading-count"
@@ -24,7 +25,7 @@ import {
   readSessionLibraryListing,
 } from "@/lib/storage/continue-reading-library"
 import { getRecentlyViewedProgress } from "@/lib/storage/reading-progress-storage"
-import { ensureCloudReadingProgressPulled } from "@/lib/storage/reading-progress-sync"
+import { ensureCloudReadingProgressPulled, hasPulledCloudReadingProgress } from "@/lib/storage/reading-progress-sync"
 import { readSavedSentences } from "@/lib/storage/book-layout-cache"
 import { resumeLineFromSentences } from "@/lib/reading/resume-line"
 import { useViewport } from "@/contexts/viewport-context"
@@ -129,6 +130,13 @@ export function useLandingContinueReading({
   // reserved the guest bucket's count for a signed-in reader.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const reservedCount = useMemo(() => readContinueReadingCount(user), [user?.id])
+  /** A real account this device has never shown a home page for: "no books here" means "not
+   *  known yet", not "new reader", until every source has answered. */
+  const unknownAccount = useMemo(
+    () => user != null && user.is_anonymous !== true && !hasContinueReadingCount(user),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [user?.id],
+  )
   // Bumped once cloud-synced progress (see reading-progress-sync.ts) has been merged into the
   // localStorage cache below, so this row also reflects progress made on another device
   // instead of only whatever this browser already knew about.
@@ -165,7 +173,7 @@ export function useLandingContinueReading({
     }
   }, [user])
 
-  const [progressSynced, setProgressSynced] = useState(false)
+  const [progressSynced, setProgressSynced] = useState(() => hasPulledCloudReadingProgress(user))
 
   useEffect(() => {
     let cancelled = false
@@ -258,11 +266,14 @@ export function useLandingContinueReading({
   if (ready && !everReady) setEverReady(true)
   const resolved = ready || everReady
 
+  const allAnswered = libraryLoaded && catalogLoaded && progressSynced
+
   // Record what the next visit should reserve. In an effect, not in render: this writes to
-  // localStorage, and render runs twice under StrictMode.
+  // localStorage, and render runs twice under StrictMode. An empty row only counts once every
+  // source has answered: a timed-out 0 would make the next visit greet a reader as brand new.
   useEffect(() => {
-    if (resolved) writeContinueReadingCount(user, items.length)
-  }, [resolved, items.length, user])
+    if (resolved && (items.length > 0 || allAnswered)) writeContinueReadingCount(user, items.length)
+  }, [resolved, allAnswered, items.length, user])
 
   // Cache the listing only once the network has answered — seeding it from its own cache would
   // pin a deleted book forever. Covers ride along only for the books on the row, which is all
@@ -277,7 +288,10 @@ export function useLandingContinueReading({
 
   // Nothing read yet (or, before the sources answer, nothing remembered from a last visit): the
   // landing page shows a first-visit layout (a demo) instead of the reader's workspace.
-  const isFirstVisit = items.length === 0 && (resolved || reservedCount === 0)
+  // The demo is also what a signed-out visitor sees, so for an account new to this device it has
+  // to wait for a real answer: showing it on a guess looked like the sign-in hadn't worked.
+  const isFirstVisit =
+    items.length === 0 && (unknownAccount ? allAnswered : resolved || reservedCount === 0)
 
   // Still answering: hold placeholders rather than show a partial, unstable answer. With no
   // remembered count there is nothing to promise, so a first-ever visit falls through to the

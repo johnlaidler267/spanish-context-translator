@@ -146,6 +146,11 @@ test("reopening a Discover book skips the loading overlay and the text download"
       },
     ],
   })
+  // A Discover open only brings the overlay up when it runs long, so make the text download slow.
+  await page.route(/\/rest\/v1\/discover_items.*select=body_text/, async (route) => {
+    await new Promise((r) => setTimeout(r, 1500))
+    await route.fallback()
+  })
   let bodyTextFetches = 0
   page.on("request", (req) => {
     if (req.url().includes("/rest/v1/discover_items") && req.url().includes("select=body_text")) bodyTextFetches++

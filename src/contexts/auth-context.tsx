@@ -123,6 +123,13 @@ export function clearAuthCallbackParamsFromUrl(): void {
   }
 }
 
+/**
+ * How long a completing sign-in may hold the "Logging in…" screen. Only matters if the exchange
+ * never answers (a failed one reports straight away). It was 3s, which the auth server can exceed
+ * when it's slow, and giving up early shows the signed-out page to someone who just signed in.
+ */
+const AUTH_CALLBACK_TIMEOUT_MS = 15_000
+
 // ─── Provider ─────────────────────────────────────────────────────────────────
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -155,7 +162,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // calls + a second onAuthStateChange in SubscriptionProvider fight the Web Lock and
   // trigger Strict Mode "orphaned lock" warnings in dev.
   useEffect(() => {
-    const fallback = window.setTimeout(() => setLoading(false), 3000)
+    const fallback = window.setTimeout(() => setLoading(false), AUTH_CALLBACK_TIMEOUT_MS)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         window.clearTimeout(fallback)

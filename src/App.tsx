@@ -97,6 +97,7 @@ import { useAuth } from "@/contexts/auth-context"
 import { useArticlePageSplitLimits } from "@/hooks/use-article-page-split-limits"
 import { useCharacterCards } from "@/hooks/use-character-cards"
 import { useMediaQuery } from "@/hooks/use-media-query"
+import { useAccountHomeReady } from "@/hooks/use-account-home-ready"
 import { GuestSignupModal } from "@/components/auth/guest-signup-modal"
 import { recordLandingEvent } from "@/lib/landing-events"
 import { hasReachedGuestLimit, incrementGuestUses } from "@/lib/subscription/guest-usage"
@@ -238,6 +239,7 @@ export default function App() {
     user != null && subscriptionVerified && (subscriptionStatus === "free" || isLapsed)
 
   const [appState, setAppState] = useState<AppState>("landing")
+  const accountHomeReady = useAccountHomeReady(user, appState === "landing" && location.pathname === "/")
   /** What the loading overlay says: "open" for a Discover open that ran long (nothing is being
    *  translated from scratch there), "translate" otherwise. Set wherever the overlay goes up. */
   const [loadingOverlayKind, setLoadingOverlayKind] = useState<LoadingOverlayKind>("translate")
@@ -1710,7 +1712,7 @@ export default function App() {
     "min-h-app flex flex-col max-md:min-h-0 max-md:flex-1 max-md:overflow-hidden overflow-hidden"
 
   if (
-    (authLoading || subscriptionLoading || (!landingArtReady && location.pathname === "/")) &&
+    (authLoading || subscriptionLoading || !accountHomeReady || (!landingArtReady && location.pathname === "/")) &&
     location.pathname !== "/discover"
   ) {
     return (

@@ -41,7 +41,7 @@ npm run test:e2e
 That's it for the common case — `test`/`expect` imported from `../e2e-mocks/fixtures`
 (not `@playwright/test` directly) apply the default mock set automatically before
 each test: a signed-in user, an empty/free `user_subscriptions` row, two sample
-`discover_items` rows, empty `translation_cache` / `user_epubs` tables, and stub responses for `groq-chat` / `gemini-chat` /
+`discover_items` rows, empty `translation_cache` / `user_epubs` / `reading_progress` tables, and stub responses for `groq-chat` / `gemini-chat` /
 `chunk-details` / `track-usage`. Translation goes to whichever of the two chat proxies
 `VITE_TRANSLATION_LLM_PROVIDER` picks (Gemini by default), so both get the same stub; to
 override the translate call in a spec, route `CHAT_EDGE_FUNCTIONS_GLOB` (exported from

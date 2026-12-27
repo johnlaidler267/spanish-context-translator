@@ -339,7 +339,7 @@ export interface SetupMocksOptions {
    */
   subscription?: Record<string, unknown> | Record<string, unknown>[] | null
   /** Extra PostgREST table mocks beyond the defaults (discover_items, user_subscriptions,
-   *  translation_cache, user_epubs): table name -> rows. Also overrides those defaults. */
+   *  translation_cache, user_epubs, reading_progress): table name -> rows. Also overrides those defaults. */
   restTables?: Record<string, unknown[]>
   /** Overrides the groq-chat/gemini-chat mocks' `choices[0].message.content` (see buildGroqChatResponse doc above). */
   groqChatContent?: string
@@ -417,6 +417,8 @@ export async function setupMocks(
   await mockRestTable(page, "translation_cache", [], { supabaseUrl })
   await mockRestTable(page, "user_epub_translations", [], { supabaseUrl })
   await mockRestTable(page, "user_epubs", [], { supabaseUrl })
+  // The home page waits on this to tell a new reader from a returning one, so it has to answer.
+  await mockRestTable(page, "reading_progress", [], { supabaseUrl })
   for (const [table, rows] of Object.entries(options.restTables ?? {})) {
     await mockRestTable(page, table, rows, { supabaseUrl })
   }
