@@ -248,6 +248,7 @@ const FEATURE_LABELS: Record<keyof TierConfig["features"], string> = {
   voiceInput:         "Voice input",
   exportTranslations: "Export translations",
   apiAccess:          "API access",
+  writeIt:            "Write it practice",
   prioritySupport:    "Priority support",
   dedicatedSupport:   "Dedicated support",
 }

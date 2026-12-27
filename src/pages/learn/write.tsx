@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { Check, Loader2 } from "lucide-react"
 import { Confetti } from "@/components/words/confetti"
 import { Button } from "@/components/ui/button"
 import { DrillTopBar } from "@/components/learn/conjugation-answer"
-import { LearnPageShell } from "@/components/learn/learn-page-shell"
+import { LearnHeading, LearnPageShell } from "@/components/learn/learn-page-shell"
+import { useHasFeature } from "@/hooks/use-has-feature"
 import { loadWrittenSentences, markSentenceWritten } from "@/lib/learn/progress-storage"
 import { askIfItWorks, askTheDifference, MAX_ANSWER_CHARS, type WriteVerdict } from "@/lib/learn/write-ai-check"
 import { checkWriting, firstLetters, swapFromMarks, type MarkedWord, type Swap, type WriteCheck } from "@/lib/learn/write-check"
@@ -18,8 +19,55 @@ const ACCENT_KEYS = ["á", "é", "í", "ó", "ú", "ñ"]
 type HelpLevel = 1 | 2 | 3
 type Done = { sentence: WriteSentence; right: boolean; helped: WritePhrase[] }
 
-/** Write it: read an English sentence, write the Spanish, then see how the book put it. */
+/** Write it is part of Pro: everyone else sees what it is and where to get it. */
 export default function LearnWritePage() {
+  const { has, isLoading } = useHasFeature("writeIt")
+  if (has) return <WriteRound />
+  return (
+    <LearnPageShell back={{ to: "/learn", label: "Learn" }}>
+      {isLoading ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading" /> : <WriteLocked />}
+    </LearnPageShell>
+  )
+}
+
+/** A finished answer as the example: the comparison is the part worth paying for. */
+function WriteLocked() {
+  return (
+    <div>
+      <LearnHeading
+        eyebrow="Escribe"
+        title="Write it"
+        lede="Read a line from a real book in English, write it in Spanish, and see what to fix."
+      />
+      <figure className="rounded-xl bg-card px-5 py-5">
+        <figcaption className="text-sm text-muted-foreground">For example, about a tortilla</figcaption>
+        <p className="mt-1 font-serif text-[1.5rem] font-medium leading-snug tracking-tight text-foreground">
+          It isn&apos;t very pretty, but it&apos;s in one piece.
+        </p>
+        <p className="mt-4 text-sm text-muted-foreground">You write</p>
+        <p lang="es" translate="no" className="font-reading text-[1.4rem] leading-snug text-foreground">
+          No es muy linda, pero está <mark className="write-mark--yours">entero</mark>
+        </p>
+        <p className="mt-4 border-t border-border pt-3 text-[0.95rem] text-foreground">
+          <span className="font-semibold">One thing to fix.</span> Tortilla is feminine, so entero becomes entera. And linda
+          is just as right as the book&apos;s bonita.
+        </p>
+      </figure>
+      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <Link
+          to="/upgrade"
+          className="inline-flex h-10 items-center rounded-full bg-primary px-7 text-base font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          See Pro
+        </Link>
+        <span className="text-sm text-muted-foreground">Write it is part of Pro.</span>
+      </div>
+    </div>
+  )
+}
+
+/** Read an English sentence, write the Spanish, then see how the book put it. */
+function WriteRound() {
   const navigate = useNavigate()
   const [round, setRound] = useState(() => pickWriteRound(loadWrittenSentences()))
   const [index, setIndex] = useState(0)

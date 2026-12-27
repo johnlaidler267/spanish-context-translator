@@ -126,6 +126,7 @@ export function LearnChoiceCard({
   description,
   next,
   action,
+  pro,
 }: {
   to: string
   variant: "conjugation" | "write" | "lessons"
@@ -133,6 +134,8 @@ export function LearnChoiceCard({
   description: string
   next: React.ReactNode
   action: string
+  /** Label it as part of Pro, for readers who don't have it. */
+  pro?: boolean
 }) {
   return (
     <Link to={to} className={cn("learn-choice group", CHOICE_CLASS[variant])}>
@@ -149,7 +152,14 @@ export function LearnChoiceCard({
       ) : (
         <span className="learn-ribbon" aria-hidden />
       )}
-      <span className="block pr-20 font-serif text-[1.55rem] font-medium leading-tight tracking-tight text-foreground">{title}</span>
+      <span className="block pr-20 font-serif text-[1.55rem] font-medium leading-tight tracking-tight text-foreground">
+        {title}
+        {pro && (
+          <span className="ml-2.5 inline-block rounded-full border border-current px-2 py-[3px] align-middle font-sans text-[0.7rem] font-semibold leading-none tracking-normal text-muted-foreground">
+            Pro
+          </span>
+        )}
+      </span>
       <span className="mb-4 mt-1 block pr-20 text-[0.95rem] text-muted-foreground">{description}</span>
       {/* mt-auto: cards share a row on desktop, so this footer lines up at the bottom of both. */}
       <span className="mt-auto flex items-center gap-3 border-t border-border pt-3.5 text-sm text-muted-foreground">

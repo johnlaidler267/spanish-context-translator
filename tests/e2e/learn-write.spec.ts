@@ -12,8 +12,10 @@ const reply = (content: string) => ({
   body: JSON.stringify({ choices: [{ message: { content } }] }),
 })
 
+const PRO = { status: "active", plan_id: "pro", past_due_since: null }
+
 test("help in steps, then a round with every kind of answer", async ({ page }) => {
-  await setupMocks(page)
+  await setupMocks(page, { subscription: PRO })
   const asked: string[] = []
   let answer = reply('{"problems": [{"kind": "wording", "what": "order"}], "note": "You put the time first, which is fine."}')
   await page.route(CHAT_EDGE_FUNCTIONS_GLOB, (route) => {
@@ -86,4 +88,26 @@ test("help in steps, then a round with every kind of answer", async ({ page }) =
   await expect(page.getByRole("heading", { name: "You asked for help with" })).toBeVisible()
   await page.getByRole("button", { name: "Done" }).click()
   await expect(page.getByText("5 of 24")).toBeVisible()
+})
+
+for (const [who, options] of [
+  ["a free reader", {}],
+  ["a guest", { signedIn: false }],
+  ["a lapsed subscriber", { subscription: { status: "canceled", plan_id: "pro", past_due_since: null } }],
+] as const) {
+  test(`${who} sees what Write it is and the way to Pro, not the exercise`, async ({ page }) => {
+    await setupMocks(page, options)
+    await page.goto("/learn/write")
+    await expect(page.getByText("Write it is part of Pro.")).toBeVisible()
+    await expect(page.getByLabel("Your translation")).toHaveCount(0)
+    await page.getByRole("link", { name: "See Pro" }).click()
+    await expect(page).toHaveURL(/\/upgrade$/)
+    await expect(page.getByText("Write it: put real book sentences into Spanish")).toBeVisible()
+  })
+}
+
+test("the Learn card says Pro only to readers without it", async ({ page }) => {
+  await setupMocks(page)
+  await page.goto("/learn")
+  await expect(page.getByRole("link", { name: /Write it\s*Pro/ })).toBeVisible()
 })

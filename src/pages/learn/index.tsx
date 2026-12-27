@@ -4,6 +4,7 @@ import { LearnPageShell } from "@/components/learn/learn-page-shell"
 import { LearnChoiceCard, VerbWheel, WarmUpCard } from "@/components/learn/learn-hub-parts"
 import { listTenses } from "@/lib/learn/conjugation"
 import { buildWarmUp, weakestTense } from "@/lib/learn/drill-round"
+import { useHasFeature } from "@/hooks/use-has-feature"
 import { useLanguageLearningPreferences } from "@/hooks/use-language-learning-preferences"
 import { LESSON_LANGUAGES, lessonsFor } from "@/lib/learn/lessons"
 import { WRITE_ROUND_SIZE, WRITE_SENTENCES } from "@/lib/learn/write-sentences"
@@ -23,6 +24,7 @@ export default function LearnPage() {
 
   const weak = weakestTense(settings.tenses, stats)
   const [completed] = useState(loadCompletedLessons)
+  const { has: hasWriteIt, isLoading: planLoading } = useHasFeature("writeIt")
   const [written] = useState(loadWrittenSentences)
   const { learning } = useLanguageLearningPreferences()
   const hasConjugation = learning === "spanish"
@@ -117,7 +119,9 @@ export default function LearnPage() {
           title="Write it"
           description="Put a sentence into Spanish, then see how the book said it."
           next={
-            written.length === 0 ? (
+            !hasWriteIt ? (
+              <>See how it works</>
+            ) : written.length === 0 ? (
               <>Tap any phrase when you&apos;re stuck</>
             ) : (
               <>
@@ -129,6 +133,7 @@ export default function LearnPage() {
             )
           }
           action={`${WRITE_ROUND_SIZE} sentences`}
+          pro={!hasWriteIt && !planLoading}
         />
         {lessonsCard}
       </div>

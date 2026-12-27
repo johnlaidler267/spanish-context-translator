@@ -11,7 +11,7 @@
  * features; major when restructuring the shape itself.
  */
 
-export const TIERS_CONFIG_VERSION = "2.0.5"
+export const TIERS_CONFIG_VERSION = "2.1.0"
 
 /** Pro fair-use caps (mirrors `supabase/functions/_shared/tiers.ts`). */
 export const PRO_FAIR_USE_CHARS_PER_MONTH = 4_000_000
@@ -138,6 +138,8 @@ export interface TierFeatureFlags {
   articleMode: boolean
   readMode: boolean
   voiceInput: boolean
+  /** "Write it" on the Learn page: writing whole sentences, checked by the AI. */
+  writeIt: boolean
   exportTranslations: boolean
   apiAccess: boolean
   prioritySupport: boolean
@@ -208,6 +210,7 @@ export const TIERS: Record<TierId, TierConfig> = {
       articleMode:        true,
       readMode:           true,
       voiceInput:         true,
+      writeIt:            false,
       exportTranslations: false,
       apiAccess:          false,
       prioritySupport:    false,
@@ -243,6 +246,7 @@ export const TIERS: Record<TierId, TierConfig> = {
       articleMode:        true,
       readMode:           true,
       voiceInput:         true,
+      writeIt:            true,
       exportTranslations: true,
       apiAccess:          true,
       prioritySupport:    true,
