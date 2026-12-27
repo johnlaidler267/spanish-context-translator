@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button"
 import { DrillTopBar } from "@/components/learn/conjugation-answer"
 import { LearnPageShell } from "@/components/learn/learn-page-shell"
 import { loadWrittenSentences, markSentenceWritten } from "@/lib/learn/progress-storage"
-import { askIfItWorks, MAX_ANSWER_CHARS, type WriteVerdict } from "@/lib/learn/write-ai-check"
-import { checkWriting, firstLetters, type MarkedWord, type WriteCheck } from "@/lib/learn/write-check"
+import { askIfItWorks, askTheDifference, MAX_ANSWER_CHARS, type WriteVerdict } from "@/lib/learn/write-ai-check"
+import { checkWriting, firstLetters, swapFromMarks, type MarkedWord, type Swap, type WriteCheck } from "@/lib/learn/write-check"
 import { englishOf, pickWriteRound, quoteOf, type WritePhrase, type WriteSentence } from "@/lib/learn/write-sentences"
 import { cn } from "@/lib/utils"
 
@@ -290,6 +290,7 @@ function headline(result: WriteCheck | "shown", verdict: WriteVerdict | "asking"
   if (result.kind === "same") return "Just like the book"
   if (result.kind === "variant" || (typeof verdict === "object" && verdict?.works)) return "That works too"
   if (claimed) return "Marked as right"
+  if (typeof verdict === "object" && verdict) return "One thing to fix"
   return result.kind === "reordered" ? "Same words, different order" : "Here's what differs"
 }
 
@@ -311,6 +312,8 @@ function WriteResult({
   const marks = !right
   // The AI's one fix replaces the phrase notes; two sets of advice would compete.
   const notes = result !== "shown" && !right && !judged ? result.missed.filter((p) => p.nudge) : []
+  const accepted = result !== "shown" && judged?.works ? swapFromMarks(result) : null
+  const swaps = result === "shown" || verdict === "asking" ? [] : accepted ? [...result.swaps, accepted] : result.swaps
   return (
     <div className="mt-6 rounded-xl bg-card px-5 py-4 sm:mt-8">
       <div role="status">
@@ -355,6 +358,7 @@ function WriteResult({
       ) : (
         <MarkedText words={result.book} marks={marks} className="write-mark--book" testId="write-book" />
       )}
+      {swaps.length > 0 && <Differences sentence={sentence} swaps={swaps} />}
       {notes.length > 0 && (
         <ul className="mt-4 flex flex-col gap-1.5 border-t border-border pt-3 text-sm text-foreground">
           {notes.map((p) => (
@@ -363,6 +367,71 @@ function WriteResult({
             </li>
           ))}
         </ul>
+      )}
+    </div>
+  )
+}
+
+/** Longest wording to spell out in a link; past this it reads as two sentences side by side. */
+const MAX_LABEL_CHARS = 24
+
+function swapLabel({ yours, book }: Swap) {
+  const es = (w: string) => (
+    <span lang="es" translate="no" className="font-reading text-[1.05rem] italic">
+      {w}
+    </span>
+  )
+  if (!book) return <>Do I need {es(yours)}?</>
+  if (yours.length > MAX_LABEL_CHARS || book.length > MAX_LABEL_CHARS) return <>How do the two compare?</>
+  return (
+    <>
+      {es(yours)} or {es(book)}?
+    </>
+  )
+}
+
+/**
+ * For the curious: how the reader's right wording compares with the book's. It stays a quiet
+ * question under the line, never a mark on it, because nothing here is a mistake.
+ */
+function Differences({ sentence, swaps }: { sentence: WriteSentence; swaps: Swap[] }) {
+  const [open, setOpen] = useState<number | null>(null)
+  const [answers, setAnswers] = useState<Record<number, string | "asking" | "failed">>({})
+  const ask = (i: number) => {
+    setOpen(open === i && answers[i] !== "failed" ? null : i)
+    if (answers[i] && answers[i] !== "failed") return
+    setAnswers((a) => ({ ...a, [i]: "asking" }))
+    void askTheDifference(sentence, swaps[i]).then((text) => setAnswers((a) => ({ ...a, [i]: text ?? "failed" })))
+  }
+  const answer = open == null ? undefined : answers[open]
+  return (
+    <div className="mt-2">
+      <div className="flex flex-wrap gap-x-5">
+        {swaps.map((s, i) => (
+          <button
+            key={i}
+            type="button"
+            aria-expanded={open === i}
+            onClick={() => ask(i)}
+            className={cn(
+              "min-h-[2.25rem] text-sm underline decoration-dotted decoration-foreground/30 underline-offset-4 transition-colors hover:text-foreground",
+              open === i ? "text-foreground" : "text-muted-foreground",
+            )}
+          >
+            {swapLabel(s)}
+          </button>
+        ))}
+      </div>
+      {answer && (
+        <p role="status" data-testid="write-difference" className="text-[0.95rem] text-foreground">
+          {answer === "asking" ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-label="Looking it up" />
+          ) : answer === "failed" ? (
+            "Couldn't look that up. Tap again to retry."
+          ) : (
+            answer
+          )}
+        </p>
       )}
     </div>
   )

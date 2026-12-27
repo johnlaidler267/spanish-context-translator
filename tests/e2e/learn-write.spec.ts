@@ -60,13 +60,16 @@ test("help in steps, then a round with every kind of answer", async ({ page }) =
   expect(asked).toHaveLength(1)
   await next.click()
 
-  // 4. The AI says it doesn't.
+  // 4. The AI says it doesn't. The right word that isn't the book's gets a question, not a mark.
   answer = reply('{"problems": [{"kind": "grammar", "what": "ser"}], "note": "Use está for how he feels right now."}')
-  await box.fill("Es muy tranquilo y muy contento")
+  await box.fill("Es muy tranquilo y muy feliz")
   await page.keyboard.press("Enter")
-  await expect(status).toContainText("Use está for how he feels right now.")
+  await expect(status.first()).toContainText("Use está for how he feels right now.")
   await expect(page.getByTestId("write-yours").locator("mark")).toHaveText("Es")
   await expect(page.getByTestId("write-book").locator("mark")).toHaveText("Está")
+  answer = reply("Feliz is deeper; contento is pleased right now.")
+  await page.getByRole("button", { name: "feliz or contento?" }).click()
+  await expect(page.getByTestId("write-difference")).toHaveText("Feliz is deeper; contento is pleased right now.")
   await next.click()
 
   // 5. The AI can't be reached: the reader decides.

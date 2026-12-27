@@ -58,6 +58,17 @@ describe("checkWriting", () => {
     expect(isSlip(typed, want)).toBe(slip)
   })
 
+  it("names right words that aren't the book's, even when something else is wrong", () => {
+    const swaps = (id: string, typed: string) => checkWriting(sentence(id), typed).swaps
+    expect(swaps("bonita-entera", "No es muy linda, pero está entero")).toEqual([{ yours: "linda", book: "bonita" }])
+    expect(swaps("tranquilo-contento", "Él está muy tranquilo y muy feliz")).toEqual([
+      { yours: "él", book: "" },
+      { yours: "feliz", book: "contento" },
+    ])
+    expect(swaps("siempre-ventana", "Está siempre en la ventana por la mañana")).toEqual([])
+    expect(swaps("bonita-entera", "No es muy bonita, pero está entera")).toEqual([])
+  })
+
   it("takes missing accents, but says so", () => {
     expect(checkWriting(sentence("sabado-supermercado"), "el sabado por la mañana lucia va al supermercado")).toMatchObject({
       kind: "same",

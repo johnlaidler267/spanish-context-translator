@@ -10,6 +10,9 @@ import { quoteOf, wordingsOf, type WritePhrase, type WriteSentence } from "@/lib
 /** A word and whether to point at it. */
 export type MarkedWord = { text: string; mark: boolean }
 
+/** Where the reader's right wording isn't the book's: "linda" for "bonita". `book` is "" for a word it leaves out. */
+export type Swap = { yours: string; book: string }
+
 export type WriteCheck = {
   /** same: the book's words. variant: a listed alternative. reordered: same words, other order. */
   kind: "same" | "variant" | "reordered" | "differs"
@@ -19,6 +22,8 @@ export type WriteCheck = {
   misspelled: string[]
   yours: MarkedWord[]
   book: MarkedWord[]
+  /** Right wording that isn't the book's, in phrases that were found. */
+  swaps: Swap[]
   /** Phrases that weren't found in the answer. */
   missed: WritePhrase[]
 }
@@ -55,6 +60,23 @@ export function isSlip(typed: string, want: string): boolean {
   return [...long].some((_, k) => long.slice(0, k) + long.slice(k + 1) === short)
 }
 
+/** Two wordings without the words they start and end with in common. */
+function swapOf(yours: string[], book: string[]): Swap {
+  let start = 0
+  while (start < Math.min(yours.length, book.length) && yours[start] === book[start]) start++
+  let end = 0
+  while (end < Math.min(yours.length, book.length) - start && yours.at(-1 - end) === book.at(-1 - end)) end++
+  const middle = (ws: string[]) => ws.slice(start, ws.length - end).join(" ")
+  return { yours: middle(yours), book: middle(book) }
+}
+
+/** For an answer the AI accepted: the words that were being pointed at, as one swap. */
+export function swapFromMarks(check: WriteCheck): Swap | null {
+  const marked = (ws: MarkedWord[]) => ws.filter((w) => w.mark).flatMap((w) => wordsOf(w.text)).join(" ")
+  const swap = { yours: marked(check.yours), book: marked(check.book) }
+  return swap.yours && swap.book ? swap : null
+}
+
 type Found = { at: number; want: string[]; alt: boolean }
 
 /** Where a phrase starts in the answer. The earliest spot wins; there, the longest wording does. */
@@ -76,6 +98,7 @@ export function checkWriting(sentence: WriteSentence, typed: string): WriteCheck
   const words = shown.map((w) => wordsOf(w).join(""))
   const matched = words.map(() => false)
   const missed: WritePhrase[] = []
+  const swaps: Swap[] = []
   let from = 0
   const misspelled: string[] = []
   let accents = false
@@ -95,7 +118,10 @@ export function checkWriting(sentence: WriteSentence, typed: string): WriteCheck
       if (plain(got) !== plain(w)) misspelled.push(w)
       else if (got !== w) accents = true
     })
-    if (found.alt) variant = true
+    if (found.alt) {
+      variant = true
+      swaps.push(swapOf(found.want, wordsOf(phrase.es)))
+    }
     from = found.at + found.want.length
   }
 
@@ -119,6 +145,8 @@ export function checkWriting(sentence: WriteSentence, typed: string): WriteCheck
         mark: !quiet && missed.includes(p) && !typedWords.has(plain(wordsOf(text).join(""))),
       })),
     ),
+    // The same words in another order isn't a choice between words.
+    swaps: swaps.filter((s) => s.yours && bag(wordsOf(s.yours)) !== bag(wordsOf(s.book))),
     missed: quiet ? [] : missed,
   }
 }
