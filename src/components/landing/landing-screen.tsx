@@ -437,7 +437,7 @@ export function LandingScreen({
   const showGuestPicks = isGuest && showDesktopPicks
 
   // Continue Reading: one data fetch, two placements in the tree below (mobileRow lands above
-  // the water divider, which separates it from the composer form; desktopRow replaces the sample-excerpt fallback
+  // the composer form; desktopRow replaces the sample-excerpt fallback
   // below the composer) -- see useLandingContinueReading for why this is a hook and not a
   // component rendered directly where it's used.
   const { mobileRow: continueMobileRow, desktopRow, isFirstVisit } = useLandingContinueReading({
@@ -699,23 +699,11 @@ export function LandingScreen({
 
         {/* order-3 on mobile (md:order-2 on desktop) for this whole group relative to hero/
             continue-reading-desktop. Within the group on mobile: the Continue Reading row
-            (order-1, see useLandingContinueReading's `mobileRow`), the water divider
-            (order-2), then the composer (order-3). The divider sits *between* cards and
-            composer so they read as two sections -- above the cards it split them from the
-            greeting instead and left the cards looking like part of the composer. Desktop
-            never renders the mobile row, and there the composer is md:order-1, so the
-            divider's order-2 still lands it below the textarea, above the sample/row. */}
+            (order-1, see useLandingContinueReading's `mobileRow`), then the composer (order-3),
+            with extra space between them so the cards don't look like part of the composer. */}
         <div className={`order-3 md:order-2 flex flex-col gap-2 w-full shrink-0${splitSlack ? " max-md:grow" : ""} md:mt-0 pb-[max(1rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] md:pb-0`}>
-          {/* First visit: demo, bar and short reads read as one flow, so no divider. Desktop's Continue
-              Reading row has the ripple on either side of its label instead (.water-label). */}
-          {!showDemo && (
-            <span
-              className={`water-divider order-2 mx-auto shrink-0${isFirstVisit ? "" : " md:hidden"}`}
-              aria-hidden
-            />
-          )}
           {mobileRow}
-          <div className={`relative order-3 md:order-1 flex flex-col gap-2 w-full${splitSlack ? " max-md:mt-auto" : ""}`}>
+          <div className={`relative order-3 md:order-1 flex flex-col gap-2 w-full${splitSlack ? " max-md:mt-auto max-md:pt-4" : ""}`}>
             {/* Beside the composer box, not in it: the box clips its contents while it grows. */}
             {showGil && <span className="composer-gil" aria-hidden />}
             <form

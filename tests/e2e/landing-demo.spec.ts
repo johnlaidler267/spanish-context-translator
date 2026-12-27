@@ -54,7 +54,6 @@ test("the short reads under the demo lead with a story at the level just tried",
   await page.getByRole("group", { name: "Level" }).getByRole("button", { name: "Beginner" }).click()
   await expect(firstTitle).toHaveText("Historia Fácil")
   // No divider between the composer and the picks on a first visit: one flow.
-  await expect(page.locator(".water-divider")).toHaveCount(0)
 })
 
 test("the composer is one line until clicked into", async ({ page }) => {
@@ -188,10 +187,10 @@ test.describe("phone workspace", () => {
     const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!
     const header = await box("header, [role=banner]")
     const art = await box(".landing-hero-art")
-    const divider = await box(".water-divider")
+    const cards = await box(".continue-reading-mobile")
     const composer = await box(".textarea-wrapper")
     const above = art.y - (header.y + header.height)
-    const below = composer.y - (divider.y + divider.height)
+    const below = composer.y - (cards.y + cards.height)
     expect(Math.abs(above - below)).toBeLessThan(60)
   })
 })
