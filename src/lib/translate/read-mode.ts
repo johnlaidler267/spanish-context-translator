@@ -92,8 +92,26 @@ function recoverReadPartitionBounds(
   return [0, i]
 }
 
-/** Split one sentence's chunks into read steps: chunk boundaries only, sizes as equal as possible under `maxChars`. */
+/** Split one sentence's chunks into read steps, never inside a run with no spaces ("l'" + "eau"). */
 function partitionReadSentenceChunks(chunks: ReadChunkRow[], maxChars: number): ReadChunkRow[][] {
+  const runs: ReadChunkRow[][] = []
+  // In a poem or song the unit is the line, so a step never stops in the middle of one.
+  const isVerse = chunks.some((c) => c.lineBefore)
+  for (const c of chunks) {
+    if (runs.length > 0 && !(isVerse ? c.lineBefore : c.spaceBefore)) runs[runs.length - 1]!.push(c)
+    else runs.push([c])
+  }
+  const units = runs.map((run) => ({ ...run[0]!, text: joinReadChunks(run) }))
+  let next = 0
+  return partitionReadUnits(units, maxChars).map((group) => {
+    const own = runs.slice(next, next + group.length).flat()
+    next += group.length
+    return own
+  })
+}
+
+/** Split units (each a chunk or an unspaced run of them) into read steps, sizes as equal as possible under `maxChars`. */
+function partitionReadUnits(chunks: ReadChunkRow[], maxChars: number): ReadChunkRow[][] {
   const n = chunks.length
   if (n === 0) return []
   const pref = readJoinedPrefixSums(chunks)

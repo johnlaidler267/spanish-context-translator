@@ -100,3 +100,30 @@ describe("read mode headings", () => {
     expect(mergeReconciledPagesToSentences([items], 3)[0]!.heading).toBeUndefined()
   })
 })
+
+describe("problems the book sweep found", () => {
+  it("keeps a run of words with no spaces on one step", () => {
+    const rows: Row[] = Array.from({ length: 40 }, (): Row[] => [["l"], "'", ["eau"], " "]).flat()
+    const steps = subdivideReadStepsForDesktop(mergeReconciledPagesToSentences([page(...rows)]))
+    for (const s of steps) expect(joinReadChunks(s.chunks)).toMatch(/^l'eau( l'eau)*$/)
+  })
+
+  it("keeps the lines of a song, and never stops a step mid-line", () => {
+    const rows: Row[] = Array.from({ length: 8 }, (): Row[] => [["otro sunset"], " ", ["bonito que veo"], "\n"]).flat()
+    const steps = subdivideReadStepsForDesktop(mergeReconciledPagesToSentences([page(...rows)]))
+    expect(steps.length).toBeGreaterThan(1)
+    for (const s of steps) {
+      expect(s.chunks[0]!.text).toBe("otro sunset")
+      expect(s.chunks.slice(1).map((c) => !!c.lineBefore)).toEqual(s.chunks.slice(1).map((c) => c.text === "otro sunset"))
+    }
+  })
+
+  it("moves a row's opening punctuation onto the word before it", () => {
+    expect(splitIntoSentences(page(["Est"], " ", [": elle"]))[0]!.chunks.map((c) => c.text)).toEqual(["Est :", "elle"])
+  })
+
+  it("still breaks the paragraph when a saved translation has the break inside a chunk", () => {
+    const items = page([`serpent.${P}—`], ["Bonjour"])
+    expect(shown(items)).toBe("serpent. —Bonjour")
+  })
+})

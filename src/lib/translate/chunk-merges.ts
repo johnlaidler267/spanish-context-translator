@@ -55,7 +55,9 @@ export function postProcessChunks(rows: unknown[]): unknown[] {
       for (const spec of CHUNK_MERGES) {
         if (normalizeForMatch(spec.c) !== joined) continue
         const merged: Record<string, string> = {
-          c: spec.c,
+          // The rows' own text, not spec.c: "En cambio" at the start of a sentence wouldn't match
+          // the page as "en cambio", and the reader would see the phrase twice.
+          c: window.map((r) => rowSpanishC(r as Record<string, unknown>).trim()).join(" "),
           m: spec.m,
           l: spec.l,
         }

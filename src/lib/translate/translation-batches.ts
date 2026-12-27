@@ -97,6 +97,12 @@ export function sliceItemsByNonWsRange(
     const piece = text.slice(from, to)
     out.push(item.type === "chunk" ? { ...item, chunk: piece } : { type: "text", text: piece })
   }
+  // Same for a gap that holds more than whitespace, like the "\n\n[" before a song's "[Verso 3]":
+  // its blank lines went to the top of the page and pushed the last lines off the bottom.
+  const first = out[0]
+  if (first?.type === "text") out[0] = { type: "text", text: first.text.trimStart() }
+  const last = out.at(-1)
+  if (last?.type === "text") out[out.length - 1] = { type: "text", text: last.text.trimEnd() }
   return out
 }
 

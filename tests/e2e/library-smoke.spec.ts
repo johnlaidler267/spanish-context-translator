@@ -115,6 +115,11 @@ test("signed-out visitors see \"Free to try\" on the add-a-book button, and are 
 
 test("shows reading progress on a saved book and resumes it on click", async ({ page }) => {
   await setupMocks(page, {
+    groqChatContent: JSON.stringify([
+      { c: "Había una vez un zorro", m: "Once upon a time there was a fox" },
+      { c: "El zorro corría", m: "The fox was running" },
+      { c: "por el bosque", m: "through the forest" },
+    ]),
     restTables: {
       user_epubs: [
         {

@@ -43,6 +43,23 @@ export function dedupeConsecutiveDuplicateLines(text: string): string {
 }
 
 /**
+ * Drop the typing conventions plain-text e-books (Project Gutenberg) use in place of formatting,
+ * which would otherwise show up on the page: `_italics_`, `--` for a dash, and bracketed captions
+ * for pictures that aren't there.
+ */
+function cleanPlainTextMarkup(text: string): string {
+  return text
+    .replace(/\[(?:Illustrations?|Ilustraci(?:ón|on|ones))\b[^\]]*\]/giu, "")
+    .replace(/(?<![\p{L}\p{N}_])_(?=[^\s_])((?:[^_\n]|\n(?!\s*\n))*[^\s_])_(?![\p{L}\p{N}_])/gu, "$1")
+    .replace(/(?<!-)--(?!-)/g, "—")
+}
+
+/** Everything a book or pasted text goes through before it's split into sentences and pages. */
+export function prepareSourceText(text: string): string {
+  return dedupeConsecutiveDuplicateLines(cleanPlainTextMarkup(text)).trim()
+}
+
+/**
  * Lyrics, poems, and tagged song text: many physical lines but few sentence-ending punctuators.
  * Sentence segmentation would strip line boundaries; keep line structure intact so newlines
  * survive paging. Also drives the verse-style rendering in ArticleContent (`whitespace-pre-line`,

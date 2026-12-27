@@ -14,6 +14,8 @@
 export function looksLikeSectionHeading(text: string): boolean {
   const t = text.trim()
   if (t.length === 0 || t.length > 60 || t.includes("\n")) return false
+  // A bare chapter number ("12") on its own line.
+  if (/^\d{1,3}$/.test(t)) return true
   if (!/\p{L}/u.test(t)) return false
   if (/^[—–\-«"“‘'¿¡(]/u.test(t)) return false
   if (/[.,;:!?…»"”’')\]]$/u.test(t)) return false

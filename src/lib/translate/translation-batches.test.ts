@@ -167,3 +167,12 @@ describe("BatchedPageTranslator", () => {
     expect(BatchedPageTranslator.create(sents, [["otra cosa"]], fakeTranslate, fakeTranslate)).toBeNull()
   })
 })
+
+it("doesn't carry a gap's blank lines to the top of the next page", () => {
+  const items: ReconciledItem[] = [
+    { type: "chunk", chunk: "pero", meaning: "but" },
+    { type: "text", text: "\n\n[" },
+    { type: "chunk", chunk: "Estribillo", meaning: "chorus" },
+  ]
+  expect(sliceItemsByNonWsRange(items, 4, 15)[0]).toEqual({ type: "text", text: "[" })
+})

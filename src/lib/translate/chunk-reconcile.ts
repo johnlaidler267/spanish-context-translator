@@ -217,8 +217,9 @@ export function hasLargeUntranslatedStretch(items: ReconciledItem[]): boolean {
 function snapBoldAsteriskWrappers(s: string, idx: number, len: number): { idx: number; len: number } {
   let i = idx
   let j = idx + len
-  while (i >= 2 && s.slice(i - 2, i) === "**") i -= 2
-  while (j + 2 <= s.length && s.slice(j, j + 2) === "**") j += 2
+  // Exactly two: "K***" is a censored name, not bold.
+  if (/(?<!\*)\*\*$/.test(s.slice(Math.max(0, i - 3), i)) && s[i] !== "*") i -= 2
+  if (/^\*\*(?!\*)/.test(s.slice(j, j + 3)) && s[j - 1] !== "*") j += 2
   return { idx: i, len: j - i }
 }
 
@@ -289,23 +290,26 @@ export function reconcileChunks(
     const chunk = normalizeRawChunk(raw as RawChunk)
     if (!chunk.chunk) continue
 
-    // Allow one-boundary overlap so "de"+"el" in "del" (and similar splits) still align: after
-    // matching "de", `pos` sits on `l`; the next row "el" must match `el` inside "del", not a
-    // later substring like the one starting "ella".
+    // Usually the row is the next thing in the text, with only spaces or punctuation before it.
+    // Otherwise allow one-boundary overlap, so "de"+"el" in "del" still align: after "de", `pos`
+    // sits on `l`, and "el" must match inside "del", not at a later word like "ella".
     const span = chunk.chunk
-    const searchStart = Math.max(0, pos - span.length + 1)
-    const found = findChunkSpanInSource(originalText, span, searchStart)
-    if (!found) {
-      result.push({ type: "chunk", ...chunk })
-      continue
+    const next = findChunkSpanInSource(originalText.slice(pos), span, 0)
+    const isNext = next != null && !/[\p{L}\p{N}]/u.test(originalText.slice(pos, pos + next.idx))
+    const found = isNext
+      ? { idx: pos + next.idx, len: next.len }
+      : findChunkSpanInSource(originalText, span, Math.max(0, pos - span.length + 1))
+    // The model misquoted the page or repeated itself. Skip the row: the real words still show,
+    // as plain text, where showing the row too would print them twice.
+    if (!found || found.idx + found.len <= pos) continue
+    // Text already shown isn't shown again ("de" + "el" reads "del", not "deel").
+    const start = Math.max(found.idx, pos)
+    const end = found.idx + found.len
+    if (start > pos) {
+      result.push({ type: "text", text: originalText.slice(pos, start) })
     }
-    const { idx, len } = found
-    const sourceSlice = originalText.slice(idx, idx + len)
-    if (idx > pos) {
-      result.push({ type: "text", text: originalText.slice(pos, idx) })
-    }
-    result.push({ type: "chunk", ...chunk, chunk: sourceSlice })
-    pos = idx + len
+    result.push({ type: "chunk", ...chunk, chunk: originalText.slice(start, end) })
+    pos = end
   }
 
   if (pos < originalText.length) {
@@ -342,8 +346,17 @@ function isClosingPunctuationOnlyGap(s: string): boolean {
 function stripLeadingOrphanedPunctuation(s: string): string {
   // Orphaned punctuation includes ), }, commas, etc.
   // Use regex to strip these from the start (and any leading spaces)
-  const re = /^[\s)};,`'”]+/u
+  const re = /^(?:[\s)};,`'”]|»(?=\s))+/u
   return s.replace(re, '')
+}
+
+/** Whether a punctuation-only row closes the chunk before it, rather than opening what follows. */
+function belongsToPriorChunk(gap: string, span: string): boolean {
+  if (!shouldGlueAfterPriorChunkReadGlue(span)) return false
+  // A new paragraph's opening dash must not be pulled up into the paragraph before it.
+  if (gap.includes(PARAGRAPH_BREAK_MARKER)) return false
+  // Set off by a space, only a closing mark still belongs to the word before; a dash doesn't.
+  return !/\s/u.test(gap) || /^\s*[,.;:!?…»”)\]}]+\s*$/u.test(span)
 }
 
 /**
@@ -377,9 +390,8 @@ export function coalesceGlueablePunctuationReconciledItems(
       typeof item.chunk === "string" ? item.chunk : String(item.chunk ?? "")
     const last = out[out.length - 1]
 
-    if (last?.type === "chunk" && shouldGlueAfterPriorChunkReadGlue(span)) {
-      const prefix = pendingText.replace(/\s+$/, "")
-      last.chunk += prefix + span
+    if (last?.type === "chunk" && belongsToPriorChunk(pendingText, span)) {
+      last.chunk += tidyClosingSpace(pendingText + span)
       pendingText = ""
       continue
     }
@@ -417,11 +429,15 @@ function splitGap(gap: string): { tail: string; spaced: boolean; lead: string } 
   const tail = GAP_TAIL_OF_PREV_RE.exec(gap)?.[0] ?? ""
   const rest = gap.slice(tail.length)
   return {
-    // A comma, period or closing bracket never follows a space, whatever the source says.
-    tail: tail.replace(/\s+(?=[,.)\]}])/gu, ""),
+    tail: tidyClosingSpace(tail),
     spaced: /^\s/u.test(rest),
     lead: rest.trimStart(),
   }
+}
+
+/** A comma, period or closing bracket never follows a space, whatever the source says. */
+function tidyClosingSpace(s: string): string {
+  return s.replace(/\s+(?=[,)\]}]|\.(?!\.))/gu, "")
 }
 
 type SentenceSplit = Omit<ReadSentence, "sourcePageIndex">
@@ -441,12 +457,16 @@ export function splitIntoSentences(items: ReconciledItem[], isFirstPage = true):
   let current: SentenceSplit["chunks"] = []
   /** Most recent chunk, even if its sentence has already ended (`casa.` + `»`). */
   let last: SentenceSplit["chunks"][number] | null = null
+  /** The last word closed a sentence; it ends once a space follows ("¡Ea!—dijo" runs on). */
+  let endsHere = false
   let gap = ""
   let nextChunkId = 0
+  const isVerse = isVersePage(items)
   /** A title is one step even if a chunk in it ends like a sentence ("I." + "PLATERO"). */
   let inTitle = false
 
   const endSentence = () => {
+    endsHere = false
     if (current.length === 0) return
     sentences.push({ id: sentences.length, chunks: current })
     current = []
@@ -469,33 +489,37 @@ export function splitIntoSentences(items: ReconciledItem[], isFirstPage = true):
       return
     }
     const raw = typeof item.chunk === "string" ? item.chunk : String(item.chunk ?? "")
-    const span = raw.replaceAll(PARAGRAPH_BREAK_MARKER, "")
+    let span = raw.replaceAll(PARAGRAPH_BREAK_MARKER, "")
     if (prev?.type === "chunk") gap += gapBetweenReconciledChunks(prev, item)
+    // A row can open with the previous word's punctuation (", pero", ": elle").
+    const opening = /^\s*[,.;:!?…»”)\]}]+(?=\s)/u.exec(span)?.[0] ?? ""
+    gap += opening
+    span = span.slice(opening.length)
 
     // The model sometimes emits punctuation as its own row; it isn't a word, so it's gap text.
     if (!/[\p{L}\p{N}]/u.test(span)) {
       gap += span
-      if (!inTitle && /[.!?]$/.test(span.trim()) && current.length > 0) {
-        settleGap()
-        endSentence()
-      }
+      if (!inTitle && /[.!?]$/.test(span.trim())) endsHere = true
       return
     }
 
     gap += /^\s*/u.exec(span)![0]
+    const lineBefore = isVerse && gap.includes("\n")
     settleGap()
+    if (endsHere && /^\s/u.test(gap)) endSentence()
+    endsHere = !inTitle && /[.!?]$/.test(span.trim())
     const chunk = {
       id: nextChunkId++,
       text: gap.trimStart() + span.trim(),
       meaning: typeof item.meaning === "string" ? item.meaning : String(item.meaning ?? ""),
       literal: item.literal,
       grammar: item.note,
-      spaceBefore: /^\s/u.test(gap) && !/^\s*[,.)\]}]/u.test(gap + span.trim()),
+      spaceBefore: /^\s/u.test(gap) && !/^\s*(?:[,)\]}]|\.(?!\.))/u.test(gap + span.trim()),
+      ...(lineBefore ? { lineBefore } : {}),
     }
     gap = /\s*$/u.exec(span)![0]
     current.push(chunk)
     last = chunk
-    if (!inTitle && /[.!?]$/.test(span.trim())) endSentence()
   }
 
   /** Finish the running sentence so a title or chapter marker can stand alone. */
@@ -509,7 +533,7 @@ export function splitIntoSentences(items: ReconciledItem[], isFirstPage = true):
   }
 
   const blocks = groupItemsIntoParagraphBlocks(items)
-  const titles = isVersePage(items)
+  const titles = isVerse
     ? new Set<number>()
     : findSectionHeadingBlocks(blocks, firstParagraphContinuesFromPriorPage(items, isFirstPage))
 

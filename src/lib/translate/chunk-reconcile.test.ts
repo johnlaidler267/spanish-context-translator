@@ -7,6 +7,8 @@ import {
   reconcileChunks,
   splitIntoSentences,
 } from "@/lib/translate/chunk-reconcile"
+import { postProcessChunks } from "@/lib/translate/chunk-merges"
+import { PARAGRAPH_BREAK_MARKER } from "@/lib/translate/page-split"
 import type { RawChunk, ReconciledChunk, ReconciledItem } from "@/lib/translate/types"
 
 const chunk = (text: string): ReconciledChunk => ({ type: "chunk", chunk: text, meaning: "" })
@@ -159,5 +161,27 @@ describe("splitIntoSentences - page boundary bug", () => {
     const firstChunk = result[0].chunks[0]
     expect(firstChunk.text).toBe("durante")
     expect(firstChunk.text).not.toMatch(/^\)/)
+  })
+})
+
+describe("the page always reads exactly like the book", () => {
+  const read = (rows: string[], source: string) => {
+    const merged = postProcessChunks(rows.map((c) => ({ c, m: "x" }))) as { c: string; m: string }[]
+    const items = reconcileChunks(merged.map((r) => ({ chunk: r.c, meaning: r.m })), source)
+    return coalesceGlueablePunctuationReconciledItems(items)
+      .map((i) => (i.type === "text" ? i.text : i.type === "chapter" ? i.label : i.chunk))
+      .join("")
+  }
+
+  it.each([
+    ["a merged phrase that starts a sentence", ["En", "cambio", "lo", "doblé"], "En cambio, lo doblé."],
+    ["the same word three times running", ["no", "no,", "no"], "pero no, no, no"],
+    ["a censored name", ["puente", "de", "K", "***", "."], "puente de K***."],
+    ["a contraction split in two", ["de", "el", "ella"], "del pan ella"],
+    ["a row the model misquoted", ["El", "gatto", "duerme"], "El gato duerme"],
+    ["a dash set off by spaces", ["Chez Sirah", "—", "Grand couturier"], "Chez Sirah — Grand couturier"],
+    ["a new paragraph's dash as its own row", ["casa", ".", "—", "Hola"], `casa. ${PARAGRAPH_BREAK_MARKER}—Hola`],
+  ])("%s", (_name, rows, source) => {
+    expect(read(rows, source)).toBe(source)
   })
 })

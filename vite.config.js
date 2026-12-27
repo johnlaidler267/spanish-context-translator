@@ -21,6 +21,7 @@ const PAGINATION_SOURCE_FILES = [
   'src/lib/translate/llm-settings.ts',
   'src/lib/reading/reading-page-measure.ts',
   'src/lib/reading/reading-layout.ts',
+  'src/lib/reading/section-heading.ts',
   'src/lib/reading/drop-cap.ts',
   'src/lib/storage/book-layout-cache.ts',
 ]

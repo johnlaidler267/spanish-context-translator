@@ -29,7 +29,7 @@ export {
   PAGE_SIZE_WORDS_MOBILE,
   buildSentencePages,
   computePageStartSentenceIndices,
-  dedupeConsecutiveDuplicateLines,
+  prepareSourceText,
   findPageIndexForSentenceIndex,
   looksLikeLineBreakHeavySource,
   mergeArticlePagesIfWholeTextFitsLimits,

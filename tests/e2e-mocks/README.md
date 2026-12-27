@@ -85,7 +85,8 @@ See `SetupMocksOptions` in `supabase-mock.ts` for the full list: `signedIn`, `us
 `discoverItems`, `subscription`, `restTables` (any other `supabase.from(table)` your
 flow needs), `groqChatContent`, `chunkDetails`, `trackUsage`.
 
-For a translate/read flow, `groqChatContent` needs to be a JSON array string
+For a translate/read flow, `groqChatContent` needs to be made of the words on the page (a reply that
+matches none of them is rejected and retried), and a JSON array string
 matching the LLM's actual chunk contract (`{"c": "...", "m": "...", "l"?: "...",
 "n"?: "..."}` — chunk / meaning / literal / note; see
 `src/lib/translate/chunk-reconcile.ts`), not the default placeholder.
