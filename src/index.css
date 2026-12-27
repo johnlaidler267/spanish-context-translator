@@ -3237,6 +3237,27 @@ article span {
   color: #b9aa9b;
 }
 
+.add-book > .add-book__badge {
+  position: absolute;
+  z-index: 1;
+  top: 0.7rem;
+  right: 0.7rem;
+  border-radius: 999px;
+  background: #ad5a3b;
+  padding: 0.28rem 0.6rem;
+  font-size: var(--text-label-2xs);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: var(--track-label-2xs);
+  text-transform: uppercase;
+  color: #fff;
+}
+/* No free corner inside the button: the badge sits on its outline instead. */
+.add-book--button > .add-book__badge {
+  top: -0.65rem;
+  right: -0.6rem;
+}
+
 .add-book--tile {
   display: flex;
   min-width: 0;

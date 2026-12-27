@@ -104,7 +104,10 @@ export default function LibraryPage({ onStartReading, onStartDiscoverReading }: 
   const navigate = useNavigate()
   const { learning } = useLanguageLearningPreferences()
   const { registerNewChat } = useLandingShellNewChat()
-  const { user, isGuest } = useAuth()
+  const { user, isGuest, isLoading: authLoading } = useAuth()
+  // Not while auth is still resolving: isGuest reads true then, and a signed-in reader would see
+  // the badge flash.
+  const showProBadge = isGuest && !authLoading
   // Cache-first paint: if App.tsx's landing-page background prefetch (or a previous visit
   // this session) already warmed this user's library, render it immediately instead of a
   // skeleton -- see library-catalog.ts's docstring for why this replaced a plain
@@ -500,11 +503,11 @@ export default function LibraryPage({ onStartReading, onStartDiscoverReading }: 
               Add a book of your own, or start one in Discover, and it'll show up here with your reading
               progress every time you come back.
             </p>
-            <AddBookButton onClick={handleUploadClick} uploading={uploading} />
+            <AddBookButton onClick={handleUploadClick} uploading={uploading} showProBadge={showProBadge} />
           </div>
         ) : (
           <div className="discover-grid">
-            <AddBookTile onClick={handleUploadClick} uploading={uploading} />
+            <AddBookTile onClick={handleUploadClick} uploading={uploading} showProBadge={showProBadge} />
             {entries.map((entry) =>
               entry.kind === "upload" ? (
                 <LibraryCard

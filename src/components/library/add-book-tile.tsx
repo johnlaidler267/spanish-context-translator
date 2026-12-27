@@ -40,12 +40,19 @@ interface AddBookProps {
   onClick: () => void
   /** True while the chosen file is being read and saved. */
   uploading: boolean
+  /** Shows a small "Pro" badge -- the Library passes this for signed-out visitors. */
+  showProBadge: boolean
 }
 
-export function AddBookTile({ onClick, uploading }: AddBookProps) {
+function ProBadge() {
+  return <span className="add-book__badge">Pro</span>
+}
+
+export function AddBookTile({ onClick, uploading, showProBadge }: AddBookProps) {
   return (
     <button type="button" className="add-book add-book--tile" onClick={onClick} disabled={uploading}>
       <SketchFrame shape="tile" />
+      {showProBadge && <ProBadge />}
       <SketchBook className={uploading ? "add-book__icon animate-pulse" : "add-book__icon"} />
       <span className="add-book__title">{uploading ? "Reading your book…" : "Read your own book"}</span>
       {!uploading && <span className="add-book__note">Upload an EPUB file</span>}
@@ -53,10 +60,11 @@ export function AddBookTile({ onClick, uploading }: AddBookProps) {
   )
 }
 
-export function AddBookButton({ onClick, uploading }: AddBookProps) {
+export function AddBookButton({ onClick, uploading, showProBadge }: AddBookProps) {
   return (
     <button type="button" className="add-book add-book--button" onClick={onClick} disabled={uploading}>
       <SketchFrame shape="button" />
+      {showProBadge && <ProBadge />}
       <SketchBook className={uploading ? "add-book__icon animate-pulse" : "add-book__icon"} />
       <span>
         <span className="add-book__title">{uploading ? "Reading your book…" : "Read your own book"}</span>
