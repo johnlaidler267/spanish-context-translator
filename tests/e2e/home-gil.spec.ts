@@ -1,7 +1,7 @@
 /**
  * Home, for a reader with a book in progress: Gil peeks over the search bar next to the
- * greeting. Checks Gil never
- * covers the greeting (he steps aside for a long name) and stays off phones.
+ * greeting. Checks he never covers the greeting (he steps aside for a long name), stays off
+ * phones, and watches the cursor.
  */
 import { test, expect, type Page } from "@playwright/test"
 import { setupMocks, DEFAULT_MOCK_USER } from "../e2e-mocks/supabase-mock"
@@ -39,4 +39,23 @@ for (const [name, shown] of [["Juan", true], ["Mariana", true], ["Marianna", fal
 test("phone: no Gil on the search bar", async ({ page }) => {
   await openHome(page, "Juan", 390)
   await expect(page.locator(".composer-gil")).toBeHidden()
+})
+
+test("Gil's eye follows the cursor, and rests when it leaves", async ({ page }) => {
+  await openHome(page, "Juan", 1280)
+  const gil = (await page.locator(".composer-gil").boundingBox())!
+  const shift = () =>
+    page.locator(".composer-gil__pupil").evaluate((el) => {
+      const m = new DOMMatrix(getComputedStyle(el).transform)
+      return { x: m.e, y: m.f }
+    })
+  const midY = gil.y + gil.height / 2
+  await page.mouse.move(gil.x - 300, midY)
+  await expect.poll(async () => (await shift()).x).toBeLessThan(-2)
+  await page.mouse.move(gil.x + 250, midY)
+  await expect.poll(async () => (await shift()).x).toBeGreaterThan(6)
+  await page.mouse.move(gil.x + 35, midY + 300)
+  await expect.poll(async () => (await shift()).y).toBeGreaterThan(1)
+  await page.evaluate(() => document.documentElement.dispatchEvent(new PointerEvent("pointerleave")))
+  await expect.poll(async () => Math.abs((await shift()).x)).toBeLessThan(0.1)
 })

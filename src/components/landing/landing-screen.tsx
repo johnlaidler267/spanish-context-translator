@@ -21,6 +21,7 @@ import { supabase } from "@/lib/supabase"
 import { getTier, type TierId } from "@/lib/subscription/tiers"
 import { pricingUiPlanIdFromRow, type SubscriptionRowLike } from "@/lib/subscription/subscription-display"
 import { LandingQuickFillControls } from "@/components/landing/landing-quick-fill-controls"
+import { ComposerGil } from "@/components/landing/composer-gil"
 import { useLandingContinueReading } from "@/components/landing/landing-continue-reading"
 import { ContentCard } from "@/pages/discover/content-card"
 import { fetchDiscoverCatalog, itemsForLearningLanguage, readCachedDiscoverItems } from "@/lib/discover/discover-catalog"
@@ -705,7 +706,7 @@ export function LandingScreen({
           {mobileRow}
           <div className={`relative order-3 md:order-1 flex flex-col gap-2 w-full${splitSlack ? " max-md:mt-auto max-md:pt-4" : ""}`}>
             {/* Beside the composer box, not in it: the box clips its contents while it grows. */}
-            {showGil && <span className="composer-gil" aria-hidden />}
+            {showGil && <ComposerGil />}
             <form
               ref={composerFormRef}
               className="contents"

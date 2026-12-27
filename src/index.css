@@ -3565,6 +3565,8 @@ article span {
   pointer-events: none;
 }
 .dark .composer-gil { background-image: url("/gil/peek-dark.svg"); }
+.composer-gil svg { display: block; width: 100%; height: 100%; }
+.composer-gil__pupil { transition: transform 140ms ease-out; }
 @media (min-width: 1024px) {
   .composer-gil { display: block; }
 }
