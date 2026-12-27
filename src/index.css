@@ -3599,6 +3599,103 @@ article span {
   .composer-gil { display: block; }
 }
 
+/* Daily challenge button in the top bar. Until today's is done it's a filled terracotta pill, the
+   one warm button up there; afterwards it's as quiet as the theme button beside it. */
+.daily-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  color: var(--foreground);
+  transition: background-color 200ms ease, box-shadow 200ms ease;
+}
+.daily-button:hover { background-color: color-mix(in srgb, var(--muted) 50%, transparent); }
+.daily-button__page { flex: none; width: 1.35rem; height: 1.35rem; }
+.daily-button--waiting,
+.daily-button--waiting:hover {
+  width: auto;
+  padding: 0 0.95rem 0 0.7rem;
+  color: #fffaf3;
+  background-color: #b4492d;
+  box-shadow: 0 6px 16px -8px rgba(140, 50, 25, 0.75);
+}
+.daily-button--waiting:hover { background-color: #9f3e25; }
+.daily-button__label { font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+/* The page tips once, a moment after the screen settles. */
+@keyframes daily-tip {
+  0%, 100% { transform: none; }
+  25% { transform: rotate(-13deg); }
+  55% { transform: rotate(10deg); }
+  80% { transform: rotate(-5deg); }
+}
+.daily-button--waiting .daily-button__page { transform-origin: 50% 15%; animation: daily-tip 700ms 1400ms ease-in-out 1; }
+@media (prefers-reduced-motion: reduce) {
+  .daily-button--waiting .daily-button__page { animation: none; }
+}
+@media (max-width: 767px) {
+  .daily-button { height: 2.75rem; width: 2.75rem; }
+  .daily-button__page { width: 1.5rem; height: 1.5rem; }
+  .daily-button--waiting, .daily-button--waiting:hover { width: auto; height: 2.4rem; }
+}
+/* Short phones put the plan pill in this row too, so there's no room for the word. */
+@media (max-width: 767px) and (max-height: 740px) {
+  .daily-button--waiting, .daily-button--waiting:hover { width: 2.4rem; padding: 0; }
+  .daily-button__label { display: none; }
+}
+
+/* Closing the popup after finishing: the top bar's button pops once as its check appears. */
+@keyframes daily-pop { 0% { transform: scale(0.6); } 55% { transform: scale(1.3); } 100% { transform: none; } }
+.daily-button--just-done .daily-button__page { animation: daily-pop 480ms 160ms cubic-bezier(0.3, 0.7, 0.3, 1) backwards; }
+
+/* Daily challenge finish: a check stamp comes down on today's calendar page, the page gives under
+   it, and bits fly out on impact (280ms in, when the stamp lands). */
+.daily-stamp { position: relative; flex: none; width: 4.75rem; height: 5rem; color: #b4492d; }
+.dark .daily-stamp { color: #e58a6c; }
+.daily-stamp__page { display: block; width: 100%; height: 100%; }
+.daily-stamp__mark { position: absolute; right: -0.5rem; bottom: -0.25rem; width: 3.4rem; height: 3.4rem; transform: rotate(-12deg); }
+.daily-stamp__ring { fill: color-mix(in srgb, var(--background) 82%, transparent); stroke: currentColor; }
+.daily-stamp__bit {
+  position: absolute;
+  left: 60%;
+  top: 62%;
+  width: 0.55rem;
+  height: 0.2rem;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0;
+  transform: rotate(var(--turn)) translateX(1.6rem);
+}
+.daily-stamp__bit:nth-child(3n) { background: #e2b04a; }
+.daily-stamp__bit:nth-child(3n + 1) { background: #3e5a8c; }
+.dark .daily-stamp__bit:nth-child(3n + 1) { background: #86a8d8; }
+@keyframes daily-stamp-down {
+  0% { opacity: 0; transform: translateY(-2.2rem) scale(2.3) rotate(8deg); }
+  45% { opacity: 1; }
+  70% { transform: scale(0.88) rotate(-14deg); }
+  100% { transform: rotate(-12deg); }
+}
+@keyframes daily-page-give {
+  0% { transform: none; }
+  35% { transform: translateY(3px) scale(1.05, 0.92) rotate(2deg); }
+  70% { transform: translateY(-1px) scale(0.99, 1.02) rotate(-1deg); }
+  100% { transform: none; }
+}
+@keyframes daily-bit-fly {
+  0% { opacity: 1; transform: rotate(var(--turn)) translateX(1.4rem) scaleX(1.4); }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--turn)) translateX(4rem) scaleX(0.3); }
+}
+.daily-stamp--animate .daily-stamp__mark { animation: daily-stamp-down 420ms 250ms cubic-bezier(0.5, 0, 0.6, 1) backwards; }
+.daily-stamp--animate .daily-stamp__page { transform-origin: 50% 100%; animation: daily-page-give 380ms 530ms ease-out; }
+.daily-stamp--animate .daily-stamp__bit { animation: daily-bit-fly 620ms 530ms cubic-bezier(0.1, 0.7, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .daily-button--just-done .daily-button__page,
+  .daily-stamp--animate * { animation: none; }
+}
+
 /* Folio number — bottom-right of text input, pencil grey metadata */
 .folio-number {
   font-family: "Courier New", monospace;
