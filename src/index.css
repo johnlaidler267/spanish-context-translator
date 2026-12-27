@@ -3519,6 +3519,11 @@ article span {
   .mobile-plan-chip-row > * {
     pointer-events: auto;
   }
+  /* With a page's own button beside the theme one (the daily challenge), centered between the
+     menu and that button instead: on a 320px phone the pill otherwise covers it. */
+  header:has(.main-header-slot:not(:empty)) .mobile-plan-chip-row {
+    padding-right: 3.75rem;
+  }
   /* Doubled class for specificity: the padding this overrides comes from a Tailwind
      `max-md:pt-[...]` utility, which ties with a single class and would win on source order. */
   .landing-column.landing-column {

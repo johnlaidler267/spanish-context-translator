@@ -22,6 +22,7 @@ import { getTier, type TierId } from "@/lib/subscription/tiers"
 import { pricingUiPlanIdFromRow, type SubscriptionRowLike } from "@/lib/subscription/subscription-display"
 import { LandingQuickFillControls } from "@/components/landing/landing-quick-fill-controls"
 import { ComposerGil } from "@/components/landing/composer-gil"
+import { DailyChallengeButton } from "@/components/landing/daily-challenge"
 import { useLandingContinueReading } from "@/components/landing/landing-continue-reading"
 import { ContentCard } from "@/pages/discover/content-card"
 import { fetchDiscoverCatalog, itemsForLearningLanguage, readCachedDiscoverItems } from "@/lib/discover/discover-catalog"
@@ -853,6 +854,10 @@ export function LandingScreen({
         </div>
       </div>
       </div>
+      {/* Not on a first visit, where the demo is the one thing to try. */}
+      {!isFirstVisit && langPrefs.learning === "spanish" && (
+        <DailyChallengeButton catalog={featuredCatalog} onRead={onContinueReading} />
+      )}
       {needsLanguagePick && !showDemo && (
         <LanguagePickerModal
           onChoose={(prefs) => chooseLanguageLearningPreferences(prefs, user)}
