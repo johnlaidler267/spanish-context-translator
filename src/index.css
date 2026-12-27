@@ -3561,13 +3561,12 @@ article span {
 }
 
 /* Filigree — whisper, not performance (~20% lighter + slightly smaller motif) */
-/* A thin twining vine, pencil-drawn like Gil. The short one stands alone between two sections;
+/* A thin twining vine, kept faint so the books stay the loudest thing on the page. The short one stands alone between two sections;
    beside a label it grows out both ways to the edges of the row. */
 .vine-divider {
   display: block;
   width: 220px;
-  height: 44px;
-  margin-block: -0.5rem;
+  height: 30px;
   background: url("/vine/short.svg") center / contain no-repeat;
 }
 .dark .vine-divider { background-image: url("/vine/short-dark.svg"); }
@@ -3581,8 +3580,8 @@ article span {
 .vine-label::after {
   content: "";
   flex: 1;
-  height: 48px;
-  margin-block: -1rem;
+  height: 32px;
+  margin-block: -0.5rem;
   background: url("/vine/left.svg") right center / contain no-repeat;
 }
 .vine-label::after { background: url("/vine/right.svg") left center / contain no-repeat; }
@@ -3777,7 +3776,7 @@ article span {
 }
 /* Room for the leaves between the search bar and the cards. */
 .continue-reading .vine-label {
-  margin: 0.625rem 0 1rem;
+  margin: 0.5rem 0 0.75rem;
 }
 .continue-reading__row .discover-card__frame {
   aspect-ratio: 4 / 3;
