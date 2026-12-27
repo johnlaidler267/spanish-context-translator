@@ -339,3 +339,6 @@ export function pickWriteRound(done: string[], size = WRITE_ROUND_SIZE): WriteSe
   const again = done.map((id) => WRITE_SENTENCES.find((s) => s.id === id)).filter((s): s is WriteSentence => s != null)
   return [...fresh, ...again].slice(0, size)
 }
+
+/** The sentence shown to readers without Write it; the locked page works through this same one. */
+export const WRITE_EXAMPLE = WRITE_SENTENCES.find((s) => s.id === "bonita-entera")!

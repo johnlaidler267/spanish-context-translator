@@ -111,3 +111,14 @@ test("the Learn card says Pro only to readers without it", async ({ page }) => {
   await page.goto("/learn")
   await expect(page.getByRole("link", { name: /Write it\s*Pro/ })).toBeVisible()
 })
+
+test("the sentence on the Learn page is the one the round opens with", async ({ page }) => {
+  await setupMocks(page, { subscription: PRO })
+  await page.addInitScript(() => localStorage.setItem("lexalens-learn-written", JSON.stringify(["x"])))
+  await page.goto("/learn")
+  const row = page.getByRole("link", { name: /Write it/ })
+  const teaser = await row.innerText()
+  await row.click()
+  const english = await page.getByTestId("write-english").innerText()
+  expect(teaser).toContain(english)
+})

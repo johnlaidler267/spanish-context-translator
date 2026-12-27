@@ -1,14 +1,20 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { LearnPageShell } from "@/components/learn/learn-page-shell"
-import { LearnChoiceCard, VerbWheel, WarmUpCard } from "@/components/learn/learn-hub-parts"
-import { listTenses } from "@/lib/learn/conjugation"
+import { LearnChoiceCard, VerbWheel, WarmUpCard, WriteItRow } from "@/components/learn/learn-hub-parts"
+import { listTenses, TENSES, type TenseId } from "@/lib/learn/conjugation"
 import { buildWarmUp, weakestTense } from "@/lib/learn/drill-round"
 import { useHasFeature } from "@/hooks/use-has-feature"
 import { useLanguageLearningPreferences } from "@/hooks/use-language-learning-preferences"
 import { LESSON_LANGUAGES, lessonsFor } from "@/lib/learn/lessons"
-import { WRITE_ROUND_SIZE, WRITE_SENTENCES } from "@/lib/learn/write-sentences"
+import { pickWriteRound, WRITE_EXAMPLE, WRITE_ROUND_SIZE, WRITE_SENTENCES } from "@/lib/learn/write-sentences"
 import { loadCompletedLessons, loadDrillSettings, loadTenseStats, loadWrittenSentences, recordTenseAnswer } from "@/lib/learn/progress-storage"
+
+/** The list by name while it's short; a long one would stretch the card, so just how many. */
+function tensesUpNext(ids: readonly TenseId[]): string {
+  if (ids.length <= 3) return listTenses(ids)
+  return ids.length === TENSES.length ? `all ${ids.length} tenses` : `${ids.length} tenses`
+}
 
 /**
  * Learn landing: a warm-up question, then the way into conjugation drills, writing or mini lessons.
@@ -67,7 +73,7 @@ export default function LearnPage() {
 
   return (
     // Wider than the other Learn pages: on desktop the intro and warm-up sit side by side, and
-    // the two cards share a row, instead of one narrow column down the middle of the window.
+    // the two smaller cards share a row, instead of one narrow column down the middle of the window.
     <LearnPageShell className="max-w-5xl">
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-14">
         <div>
@@ -95,7 +101,7 @@ export default function LearnPage() {
         </div>
       </div>
 
-      <div className="mt-8 grid gap-3.5 lg:mt-12 lg:grid-cols-3 lg:gap-5">
+      <div className="mt-8 grid gap-3.5 lg:mt-12 lg:grid-cols-2 lg:gap-5">
         <LearnChoiceCard
           to="/learn/conjugation"
           variant="conjugation"
@@ -103,7 +109,7 @@ export default function LearnPage() {
           description="Drill verb forms in short rounds of ten."
           next={
             <>
-              Up next: <span className="font-medium text-foreground">{listTenses(settings.tenses)}</span>
+              Up next: <span className="font-medium text-foreground">{tensesUpNext(settings.tenses)}</span>
               {weak && settings.tenses.length > 1 && (
                 <>
                   , with extra {weak.tense.name.toLowerCase()} ({Math.round(weak.accuracy * 100)}%)
@@ -113,16 +119,16 @@ export default function LearnPage() {
           }
           action="10 questions"
         />
-        <LearnChoiceCard
-          to="/learn/write"
-          variant="write"
-          title="Write it"
-          description="Put a sentence into Spanish, then see how the book said it."
-          next={
-            !hasWriteIt ? (
-              <>See how it works</>
-            ) : written.length === 0 ? (
-              <>Tap any phrase when you&apos;re stuck</>
+        {lessonsCard}
+      </div>
+      <div className="mt-3.5 lg:mt-5">
+        <WriteItRow
+          sentence={hasWriteIt ? pickWriteRound(written)[0] : WRITE_EXAMPLE}
+          progress={
+            !hasWriteIt ? null : written.length === 0 ? (
+              <>{WRITE_ROUND_SIZE} sentences a round</>
+            ) : written.length >= WRITE_SENTENCES.length ? (
+              <>All {WRITE_SENTENCES.length} written. Go around again.</>
             ) : (
               <>
                 <span className="font-medium text-foreground">
@@ -132,10 +138,9 @@ export default function LearnPage() {
               </>
             )
           }
-          action={`${WRITE_ROUND_SIZE} sentences`}
+          action={hasWriteIt || planLoading ? "Start writing" : "See how it works"}
           pro={!hasWriteIt && !planLoading}
         />
-        {lessonsCard}
       </div>
     </LearnPageShell>
   )

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { BlankSentence } from "@/components/learn/conjugation-answer"
 import { conjugate, personShort, TENSE_NAME, TENSES } from "@/lib/learn/conjugation"
 import type { WarmUp } from "@/lib/learn/drill-round"
+import { englishOf, type WriteSentence } from "@/lib/learn/write-sentences"
 import { cn } from "@/lib/utils"
 
 const WHEEL_VERB = "tener"
@@ -116,9 +117,9 @@ export function WarmUpCard({
   )
 }
 
-const CHOICE_CLASS = { conjugation: "learn-choice--conj", write: "learn-choice--write", lessons: "learn-choice--lesson" }
+const CHOICE_CLASS = { conjugation: "learn-choice--conj", lessons: "learn-choice--lesson" }
 
-/** The landing's doors. Each gets a small motif: fanned verb cards, a line being written, or a book ribbon. */
+/** The landing's doors. Each gets a small motif: fanned verb cards or a book ribbon. */
 export function LearnChoiceCard({
   to,
   variant,
@@ -126,16 +127,13 @@ export function LearnChoiceCard({
   description,
   next,
   action,
-  pro,
 }: {
   to: string
-  variant: "conjugation" | "write" | "lessons"
+  variant: "conjugation" | "lessons"
   title: string
   description: string
   next: React.ReactNode
   action: string
-  /** Label it as part of Pro, for readers who don't have it. */
-  pro?: boolean
 }) {
   return (
     <Link to={to} className={cn("learn-choice group", CHOICE_CLASS[variant])}>
@@ -145,26 +143,66 @@ export function LearnChoiceCard({
           <i>-aste</i>
           <i>-ó</i>
         </span>
-      ) : variant === "write" ? (
-        <span className="learn-line" aria-hidden>
-          <i>así</i>
-        </span>
       ) : (
         <span className="learn-ribbon" aria-hidden />
       )}
-      <span className="block pr-20 font-serif text-[1.55rem] font-medium leading-tight tracking-tight text-foreground">
-        {title}
-        {pro && (
-          <span className="ml-2.5 inline-block rounded-full border border-current px-2 py-[3px] align-middle font-sans text-[0.7rem] font-semibold leading-none tracking-normal text-muted-foreground">
-            Pro
-          </span>
-        )}
-      </span>
+      <span className="block pr-20 font-serif text-[1.55rem] font-medium leading-tight tracking-tight text-foreground">{title}</span>
       <span className="mb-4 mt-1 block pr-20 text-[0.95rem] text-muted-foreground">{description}</span>
       {/* mt-auto: cards share a row on desktop, so this footer lines up at the bottom of both. */}
       <span className="mt-auto flex items-center gap-3 border-t border-border pt-3.5 text-sm text-muted-foreground">
         <span className="min-w-0 flex-1">{next}</span>
         <span className="learn-choice__action shrink-0 font-medium">{action} →</span>
+      </span>
+    </Link>
+  )
+}
+
+/**
+ * Write it gets a row to itself: the sentence waiting for the reader, with an empty line under it.
+ * It's the one their round really opens with, so the page asks the question and the link answers it.
+ */
+export function WriteItRow({
+  sentence,
+  progress,
+  action,
+  pro,
+}: {
+  sentence: WriteSentence
+  progress: React.ReactNode
+  action: string
+  /** Label it as part of Pro, for readers who don't have it. */
+  pro?: boolean
+}) {
+  return (
+    <Link to="/learn/write" className="learn-choice learn-choice--write group">
+      <span className="flex flex-1 flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-stretch lg:gap-10">
+        <span className="flex flex-col items-start">
+          <span className="font-serif text-[1.55rem] font-medium leading-tight tracking-tight text-foreground lg:text-[1.9rem]">
+            Write it
+            {pro && (
+              <span className="ml-2.5 inline-block rounded-full border border-current px-2 py-[3px] align-middle font-sans text-[0.7rem] font-semibold leading-none tracking-normal text-muted-foreground">
+                Pro
+              </span>
+            )}
+          </span>
+          <span className="mt-1 max-w-[19rem] text-[0.95rem] text-muted-foreground">
+            Put a line from a real book into Spanish, with help on any phrase you&apos;re stuck on.
+          </span>
+          {progress && <span className="mt-auto pt-2.5 text-sm text-muted-foreground lg:pt-6">{progress}</span>}
+        </span>
+
+        <span className="learn-page">
+          <span className="block text-sm text-muted-foreground">{sentence.setup}</span>
+          <span className="mt-1.5 block text-balance font-serif text-[1.45rem] font-medium leading-snug tracking-tight text-foreground sm:text-[1.75rem]">
+            {englishOf(sentence)}
+          </span>
+          <span className="mt-6 flex flex-wrap items-end gap-x-6 gap-y-5">
+            <span className="learn-page__line" aria-hidden>
+              <i>En español</i>
+            </span>
+            <span className="learn-page__action">{action}</span>
+          </span>
+        </span>
       </span>
     </Link>
   )
