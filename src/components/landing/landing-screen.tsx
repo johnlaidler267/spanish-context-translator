@@ -617,6 +617,13 @@ export function LandingScreen({
             justify-end would push the top of the art out of reach of its own scroll. */}
         <div className={`hero-mark hero-mark--literary text-center relative order-1 flex flex-col ${splitSlack ? "max-md:flex-[1_1_auto] md:flex-1" : "flex-1"} justify-center max-md:justify-start items-center min-h-0 max-md:overflow-y-auto md:flex-none md:overflow-visible md:block pt-2 md:pt-0 ${showDemo ? "pb-2" : "pb-[clamp(0.75rem,5dvh,2.5rem)]"} md:pb-6`}>
           {!showDemo && (
+          // The drawing moves on its own (CSS inside the SVG). An SVG in an <img> can't see the
+          // reader's "reduce motion" setting, so the page picks the still file for them.
+          <picture className="contents">
+          <source
+            media="(prefers-reduced-motion: reduce)"
+            srcSet={theme === "dark" ? "/gil/castle-dark-still.svg" : "/gil/castle-still.svg"}
+          />
           <img
             src={theme === "dark" ? "/gil/castle-dark.svg" : "/gil/castle.svg"}
             alt=""
@@ -636,6 +643,7 @@ export function LandingScreen({
             loading="eager"
             fetchPriority="high"
           />
+          </picture>
           )}
           {/* With no Continue Reading row (signed out, or nothing in progress) there's nothing
               below for the greeting to introduce, so pair the art's mt-auto with mb-auto here to

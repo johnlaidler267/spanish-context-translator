@@ -31,7 +31,10 @@ export function warmLandingArtFirstPaint(): void {
   const dark = getStoredReadingTheme() === "dark"
   const sources = [dark ? "/landing-bg-dark.webp" : "/landing-bg.webp"]
   // The hero illustration is md:hidden -- only mobile renders it (see landing-screen.tsx).
-  if (window.matchMedia(MOBILE_MEDIA_QUERY).matches) sources.push(dark ? "/gil/castle-dark.svg" : "/gil/castle.svg")
+  if (window.matchMedia(MOBILE_MEDIA_QUERY).matches) {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "-still" : ""
+    sources.push(`/gil/castle${dark ? "-dark" : ""}${still}.svg`)
+  }
   const decoded = sources.map((src) => {
     const img = new Image()
     img.src = src
