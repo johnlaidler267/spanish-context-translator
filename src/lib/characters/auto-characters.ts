@@ -19,6 +19,8 @@ export type AutoCharacterCard = {
   firstMention: string | null
   /** The latest earlier mention, when it isn't also the first. */
   lastMention: string | null
+  /** How many times they come up between those two. */
+  mentionsBetween: number
 }
 
 const set = (words: string) => new Set(words.split(/\s+/))
@@ -376,12 +378,13 @@ export function findAutoCharacterCard(
   const firstOf = (list: number[]) => {
     for (const at of list.slice(0, 5)) {
       const quote = quoteAt(read, at)
-      if (quote) return quote
+      if (quote) return { quote, at }
     }
     return null
   }
-  const firstMention = firstOf(earlier)
-  const lastMention = firstOf([...earlier].reverse())
+  const first = firstOf(earlier)
+  const latest = firstOf([...earlier].reverse())
+  const last = latest && latest.quote !== first?.quote ? latest : null
 
   // "Mi hija" and "mi hermana" for one person come from different speakers, so neither helps.
   const roles = [...calledAs.values()].sort((a, b) => b.count - a.count)
@@ -394,7 +397,8 @@ export function findAutoCharacterCard(
     calledAs: usableRoles.slice(0, 3).map(({ phrase, gloss }) => ({ phrase, gloss })),
     mentions: mentions.length,
     oftenWith,
-    firstMention,
-    lastMention: lastMention === firstMention ? null : lastMention,
+    firstMention: first?.quote ?? null,
+    lastMention: last?.quote ?? null,
+    mentionsBetween: first && last ? earlier.filter((at) => at > first.at && at < last.at).length : 0,
   }
 }

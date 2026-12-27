@@ -71,7 +71,6 @@ export function DetailsBox({
   const headerWord =
     card?.name ??
     (activeChunk != null && activeChunk.trim() ? chunkTextForWordDisplay(activeChunk) : "")
-  const HeaderIcon = card ? UserRound : BookOpen
   const reduceMotion = useReducedMotion()
   const isMdUp = useMediaQuery("(min-width: 768px)")
   const fixedInset =
@@ -203,10 +202,17 @@ export function DetailsBox({
               "shadow-[0_-4px_24px_rgba(0,0,0,0.10)]",
             )}
           >
-            <div className="flex items-center gap-3 px-5 pt-4 pb-3">
-              <HeaderIcon className="h-4 w-4 shrink-0 text-reading-warm opacity-80 block" aria-hidden />
+            <div className={cn("flex items-center gap-3 px-5 pt-4", card ? "pb-1" : "pb-3")}>
+              {card ? (
+                <UserRound className="h-5 w-5 shrink-0 text-reading-warm block" aria-hidden />
+              ) : (
+                <BookOpen className="h-4 w-4 shrink-0 text-reading-warm opacity-80 block" aria-hidden />
+              )}
               <span
-                className="flex-1 min-w-0 font-serif text-lg leading-snug text-foreground truncate -translate-y-[3px]"
+                className={cn(
+                  "flex-1 min-w-0 font-serif text-foreground truncate",
+                  card ? "text-2xl font-medium leading-tight" : "text-lg leading-snug -translate-y-[3px]",
+                )}
                 title={headerWord}
               >
                 {headerWord}
@@ -288,9 +294,28 @@ function CharacterCardContent({ card }: { card: CharacterCard }) {
   )
 }
 
-const CARD_LABEL = "mb-1.5 text-label-2xs uppercase text-muted-foreground font-sans leading-snug"
+/** One stop on the timeline: a dot, a label and the line from the book. */
+function MentionStop({ label, quote, name }: { label: string; quote: string; name: string }) {
+  return (
+    <div className="relative">
+      <span
+        className="absolute -left-[27px] top-1 h-2.5 w-2.5 rounded-full bg-reading-warm ring-[3px] ring-reading-surface"
+        aria-hidden
+      />
+      <p className="text-xs font-sans font-semibold text-reading-warm leading-snug">{label}</p>
+      <p className="mt-0.5 font-reading text-lg leading-[1.45] text-foreground" translate="no">
+        {markName(quote, name).map(({ text, isName }, i) =>
+          isName ? <strong key={i} className="font-bold">{text}</strong> : text,
+        )}
+      </p>
+    </div>
+  )
+}
 
-/** A card worked out from an uploaded book's own text: facts and quotes, no summary. */
+/**
+ * A card worked out from an uploaded book's own text: a timeline from where the reader met
+ * this person to where they last saw them, in the book's own lines.
+ */
 function AutoCharacterCardContent({
   card,
   onExplainWord,
@@ -298,48 +323,60 @@ function AutoCharacterCardContent({
   card: AutoCharacterCard
   onExplainWord?: () => void
 }) {
-  const quotes = [
-    { label: "First mentioned", text: card.firstMention },
-    { label: "Last mentioned", text: card.lastMention },
-  ].filter((q) => q.text)
   return (
-    <div className="max-h-[45dvh] space-y-3 overflow-y-auto" data-testid="character-card">
-      <div className="space-y-1 text-sm font-sans text-foreground/85 leading-relaxed">
-        <p>
-          {card.mentions > 1
-            ? `A name in this book, mentioned ${card.mentions} times so far.`
-            : "A name in this book. This is the first mention."}
-        </p>
-        {card.calledAs.length > 0 && (
-          <p>
-            Called{" "}
-            {card.calledAs.map(({ phrase, gloss }, i) => (
-              <span key={phrase}>
-                {i > 0 && ", "}
-                <span className="font-serif text-reading-warm" translate="no">{phrase}</span> ({gloss})
-              </span>
-            ))}
-          </p>
-        )}
-        {card.oftenWith.length > 0 && <p>Often appears with {card.oftenWith.join(", ")}</p>}
-      </div>
-      {quotes.map((q) => (
-        <div key={q.label}>
-          <p className={CARD_LABEL}>{q.label}</p>
-          <p className="font-serif text-sm text-foreground/85 leading-relaxed" translate="no">
-            {markName(q.text!, card.name).map(({ text, isName }, i) =>
-              isName ? <strong key={i} className="font-bold text-foreground">{text}</strong> : text,
-            )}
-          </p>
+    <div className="max-h-[50dvh] space-y-4 overflow-y-auto" data-testid="character-card">
+      {(card.calledAs.length > 0 || card.oftenWith.length > 0) && (
+        <div className="space-y-0.5 text-sm font-sans text-muted-foreground leading-relaxed">
+          {card.calledAs.length > 0 && (
+            <p>
+              Called{" "}
+              {card.calledAs.map(({ phrase, gloss }, i) => (
+                <span key={phrase}>
+                  {i > 0 && ", "}
+                  <span className="font-serif text-base italic text-foreground" translate="no">{phrase}</span> ({gloss})
+                </span>
+              ))}
+            </p>
+          )}
+          {card.oftenWith.length > 0 && (
+            <p>
+              Often with{" "}
+              {card.oftenWith.map((other, i) => (
+                <span key={other}>
+                  {i > 0 && (i === card.oftenWith.length - 1 ? " and " : ", ")}
+                  <span className="font-serif text-base italic text-foreground" translate="no">{other}</span>
+                </span>
+              ))}
+            </p>
+          )}
         </div>
-      ))}
+      )}
+      {card.firstMention ? (
+        // The line runs under the person icon; the text lines up with the name.
+        <div className="relative ml-[9.5px] space-y-3 pl-[22.5px]">
+          <span className="absolute bottom-1 left-0 top-2 w-px bg-reading-warm/50" aria-hidden />
+          <MentionStop label="First mention" quote={card.firstMention} name={card.name} />
+          {card.mentionsBetween > 0 && (
+            <p className="text-xs font-sans text-muted-foreground">
+              {card.mentionsBetween} {card.mentionsBetween === 1 ? "mention" : "mentions"} in between
+            </p>
+          )}
+          {card.lastMention && (
+            <MentionStop label="Latest mention" quote={card.lastMention} name={card.name} />
+          )}
+        </div>
+      ) : (
+        <p className="text-sm font-sans text-foreground/85">
+          {card.mentions > 1 ? `Mentioned ${card.mentions} times so far.` : "This is their first mention."}
+        </p>
+      )}
       {onExplainWord && (
         <button
           type="button"
           onClick={onExplainWord}
-          className="py-1 text-xs font-sans text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          className="block py-1 text-xs font-sans text-muted-foreground underline decoration-muted-foreground/40 underline-offset-[3px] hover:text-foreground"
         >
-          Not a character? Explain the word
+          Explain the word instead
         </button>
       )}
     </div>

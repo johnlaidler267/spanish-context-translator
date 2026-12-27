@@ -56,6 +56,7 @@ describe("findAutoCharacterCard", () => {
     expect(later.mentions).toBe(4)
     expect(later.firstMention).toBe("Su hermana Marta llegó tarde a Sevilla.")
     expect(later.lastMention).toBe("Marta no contestó.")
+    expect(later.mentionsBetween).toBe(1)
     expect(JSON.stringify(later)).not.toContain("mató")
   })
 

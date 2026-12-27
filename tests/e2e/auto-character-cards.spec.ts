@@ -54,7 +54,8 @@ test("a name in an uploaded book opens an automatic card", async ({ page }) => {
   const card = page.getByTestId("character-card")
 
   await word("Marta").nth(2).click({ timeout: 20_000 })
-  await expect(card).toContainText("mentioned 3 times so far")
+  await expect(card).toContainText("First mention")
+  await expect(card).toContainText("Latest mention")
   await expect(card).toContainText("su hermana (his/her sister)")
   await expect(card).toContainText("Su hermana Marta llegó tarde a Sevilla.")
   await expect(card).toContainText("—¿Dónde estabas, Marta? —preguntó Octavio Nébel desde la puerta.")
