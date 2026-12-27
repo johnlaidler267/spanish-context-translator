@@ -16,6 +16,7 @@ const LearnPage = lazyRoute(() => import("@/pages/learn"))
 const LearnConjugationPage = lazyRoute(() => import("@/pages/learn/conjugation"))
 const LearnLessonsPage = lazyRoute(() => import("@/pages/learn/lessons"))
 const LearnLessonPage = lazyRoute(() => import("@/pages/learn/lesson"))
+const LearnWritePage = lazyRoute(() => import("@/pages/learn/write"))
 const UpgradePage = lazyRoute(() => import("@/pages/upgrade"))
 const TermsPage = lazyRoute(() => import("@/pages/terms"))
 const PrivacyPage = lazyRoute(() => import("@/pages/privacy"))
@@ -37,7 +38,6 @@ import {
   buildSentencePages,
   clampPageLimitsForLlmBatching,
   computePageStartSentenceIndices,
-  dedupeConsecutiveDuplicateLines,
   findPageIndexForSentenceIndex,
   mergeArticlePagesIfWholeTextFitsLimits,
   maybeSummarizePreviousPageOnLeave,
@@ -45,6 +45,7 @@ import {
   pageSourceText,
   READ_MODE_CHARS_PER_STEP_MOBILE,
   sendPageRecapBeaconOnLeave,
+  prepareSourceText,
   splitSourceIntoSentences,
   subdivideReadStepsForDesktop,
   subdivideReadStepsForMobile,
@@ -808,7 +809,7 @@ export default function App() {
         setGuestSignupOpen(true)
         return
       }
-      const trimmed = savedLayout ? "" : dedupeConsecutiveDuplicateLines(text).trim()
+      const trimmed = savedLayout ? "" : prepareSourceText(text)
       const textLength = savedLayout?.textLength ?? trimmed.length
       if (populateLandingDraft && !savedLayout) setLandingDraft(trimmed)
 
@@ -1351,7 +1352,7 @@ export default function App() {
       // handleTextSubmit itself prefers a real saved reading position over this whenever one
       // exists. Expressed as a fraction of `book.charCount` (the length storyStartOffset was
       // measured against at parse/save time), not the raw offset -- the text handleTextSubmit
-      // actually paginates has since been through dedupeConsecutiveDuplicateLines, which can
+      // actually paginates has since been through prepareSourceText, which can
       // shift absolute character positions.
       const initialPageRatio =
         book.storyStartOffset > 0 && book.charCount > 0
@@ -2057,6 +2058,7 @@ export default function App() {
             <Route path="words/practice" element={<WordsPracticePage />} />
             <Route path="learn" element={<LearnPage />} />
             <Route path="learn/conjugation" element={<LearnConjugationPage />} />
+            <Route path="learn/write" element={<LearnWritePage />} />
             <Route path="learn/lessons" element={<LearnLessonsPage />} />
             <Route path="learn/lessons/:lessonId" element={<LearnLessonPage />} />
           </Route>

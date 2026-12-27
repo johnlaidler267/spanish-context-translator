@@ -1,9 +1,8 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react"
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
 import { Link } from "react-router-dom"
 import { ArrowRight, Check, X } from "lucide-react"
 import { useLandingShellNewChat } from "@/components/landing/landing-shell-layout"
-import { Confetti } from "@/components/words/confetti"
 import { DiscoverCoverArt } from "@/components/discover/discover-cover-art"
 import { TensePicture } from "@/components/learn/tense-picture"
 import { Button } from "@/components/ui/button"
@@ -57,7 +56,7 @@ export function DailyChallengeButton({ catalog, onRead }: { catalog: ContentItem
         type="button"
         aria-label={done ? "Today's challenge, done" : "Today's challenge"}
         title="Today's challenge"
-        className={cn("daily-button", !done && "daily-button--waiting", justFinished && !open && "daily-button--just-done")}
+        className={cn("daily-button", !done && "daily-button--waiting")}
       >
         <CalendarPage day={today.getDate()} done={done} />
         {!done && (
@@ -77,7 +76,7 @@ export function DailyChallengeButton({ catalog, onRead }: { catalog: ContentItem
         <Challenge
           key={challenge.id}
           challenge={challenge}
-          day={today.getDate()}
+          date={today}
           result={result}
           celebrate={justFinished}
           onFinish={(right) => {
@@ -108,7 +107,7 @@ export function DailyChallengeButton({ catalog, onRead }: { catalog: ContentItem
 function CalendarPage({ day, done }: { day: number; done: boolean }) {
   return (
     <svg viewBox="0 0 24 24" className="daily-button__page" fill="none" aria-hidden>
-      <path d="M4 8.5V6.6A2.1 2.1 0 0 1 6.1 4.5h11.8A2.1 2.1 0 0 1 20 6.6v1.9Z" className={done ? "fill-accent" : "fill-current"} />
+      <path d="M4 8.5V6.6A2.1 2.1 0 0 1 6.1 4.5h11.8A2.1 2.1 0 0 1 20 6.6v1.9Z" className="daily-button__band" />
       <rect x="4" y="4.5" width="16" height="16.5" rx="2.1" stroke="currentColor" strokeWidth="1.5" />
       <path d="M8.5 2.6v3M15.5 2.6v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       {done ? (
@@ -124,7 +123,7 @@ function CalendarPage({ day, done }: { day: number; done: boolean }) {
 
 function Challenge({
   challenge,
-  day,
+  date,
   result,
   celebrate,
   onFinish,
@@ -132,7 +131,7 @@ function Challenge({
   onRead,
 }: {
   challenge: DailyChallenge
-  day: number
+  date: Date
   result: number | null
   celebrate: boolean
   onFinish: (right: number) => void
@@ -155,7 +154,7 @@ function Challenge({
   if (result != null) {
     return (
       <div ref={contentRef}>
-        <Finished challenge={challenge} day={day} right={result} celebrate={celebrate} book={book} onRead={onRead} />
+        <Finished challenge={challenge} date={date} right={result} celebrate={celebrate} book={book} onRead={onRead} />
       </div>
     )
   }
@@ -288,14 +287,14 @@ function VerbLesson({ verb }: { verb: DailyChallenge["verb"] }) {
 
 function Finished({
   challenge,
-  day,
+  date,
   right,
   celebrate,
   book,
   onRead,
 }: {
   challenge: DailyChallenge
-  day: number
+  date: Date
   right: number
   celebrate: boolean
   book?: ContentItem
@@ -303,22 +302,24 @@ function Finished({
 }) {
   const tense = challenge.verb.tense
   return (
-    <>
-      {/* On the page itself: inside the popup it would be cut off at the popup's edges. */}
-      {celebrate && right === STEPS.length && createPortal(<Confetti />, document.body)}
-      <div className="flex items-center gap-4 pr-7">
-        <StampedPage day={day} animate={celebrate} />
-        <div className="min-w-0">
-          <p className={cn(LABEL, "whitespace-nowrap text-accent")}>Done · {right} of 3</p>
-          <DialogTitle className="mt-1.5 text-balance font-serif text-[1.55rem] font-medium leading-tight text-foreground">
-            You just read a line of {challenge.book.author}.
-          </DialogTitle>
-        </div>
+    <div className={cn(celebrate && "daily-finish")}>
+      <div className="flex flex-col items-center text-center">
+        <CircledDate date={date} />
+        <DialogTitle className="mt-3 text-balance font-serif text-[1.6rem] font-medium leading-tight text-foreground">
+          You just read {challenge.book.author}.
+        </DialogTitle>
+        <p lang="es" className="mt-4 text-balance font-reading text-[1.35rem] leading-snug text-foreground">
+          {challenge.sentence.split(" ").map((word, i) => (
+            <Fragment key={i}>
+              {i > 0 && " "}
+              <span className="daily-ink" style={{ "--word": i } as CSSProperties}>{word}</span>
+            </Fragment>
+          ))}
+        </p>
+        <DialogDescription className="mt-2 text-balance text-[0.95rem]">{challenge.english}</DialogDescription>
       </div>
-      <p lang="es" className="mt-4 font-reading text-[1.3rem] leading-snug text-foreground">{challenge.sentence}</p>
-      <DialogDescription className="mt-1.5 text-[0.95rem]">{challenge.english}</DialogDescription>
 
-      <div className="mt-5 flex items-center gap-4 rounded-xl bg-card p-3.5">
+      <div className="mt-6 flex items-center gap-4 border-t border-border pt-5">
         {book && (
           <span className="block aspect-[2/3] w-16 shrink-0 overflow-hidden rounded-md">
             <DiscoverCoverArt content={book} className="h-full w-full object-cover" eager />
@@ -338,30 +339,23 @@ function Finished({
         <Link to={`/learn/conjugation?tense=${tense}`} className="text-primary underline underline-offset-4">
           Practice the {TENSE_NAME[tense].toLowerCase()}
         </Link>
-        <span aria-hidden> · </span>New one tomorrow
+        <span aria-hidden> · </span>{right === STEPS.length ? "All three right" : `${right} of ${STEPS.length} right`}
       </p>
-    </>
+    </div>
   )
 }
 
-const BITS = Array.from({ length: 12 }, (_, i) => i)
-
-/** Today's calendar page with a check stamped on it. `animate` drops the stamp and lets bits fly. */
-function StampedPage({ day, animate }: { day: number; animate: boolean }) {
+/** Today's date with a pen ring around it, the way you'd mark a day on a wall calendar. */
+function CircledDate({ date }: { date: Date }) {
   return (
-    <span className={cn("daily-stamp", animate && "daily-stamp--animate")} data-testid="daily-stamp" aria-hidden>
-      {animate && BITS.map((i) => <i key={i} className="daily-stamp__bit" style={{ "--turn": `${i * 30}deg` } as CSSProperties} />)}
-      <svg viewBox="0 0 72 76" className="daily-stamp__page">
-        <rect x="6" y="10" width="60" height="62" rx="8" className="fill-card stroke-foreground" strokeWidth="2.5" />
-        <path d="M6 27V18a8 8 0 0 1 8-8h44a8 8 0 0 1 8 8v9Z" className="fill-accent stroke-foreground" strokeWidth="2.5" />
-        <path d="M22 4v11M50 4v11" className="stroke-foreground" strokeWidth="3" strokeLinecap="round" />
-        <text x="36" y="60" textAnchor="middle" className="fill-foreground font-serif text-[29px] font-medium" opacity="0.4">
-          {day}
-        </text>
-      </svg>
-      <svg viewBox="0 0 60 60" className="daily-stamp__mark">
-        <circle cx="30" cy="30" r="26" className="daily-stamp__ring" strokeWidth="4" />
-        <path d="m18.5 31.5 8 8 15.5-18" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+    <span className="daily-date" data-testid="daily-date">
+      <span className="daily-date__month">{date.toLocaleDateString("en-US", { month: "long" })}</span>
+      <span className="daily-date__day">{date.getDate()}</span>
+      <svg viewBox="0 0 120 84" preserveAspectRatio="none" className="daily-date__ring" aria-hidden>
+        <path
+          pathLength={1}
+          d="M78 6C48 -1 13 11 9 40 5 67 41 79 68 76 97 73 115 57 112 35 108 13 78 3 48 7"
+        />
       </svg>
     </span>
   )

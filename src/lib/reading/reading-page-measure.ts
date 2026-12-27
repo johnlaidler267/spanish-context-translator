@@ -6,7 +6,7 @@
  */
 
 import { canShowDropCap } from "@/lib/reading/drop-cap"
-import { markSectionHeadings } from "@/lib/reading/section-heading"
+import { looksLikeSectionHeading, markSectionHeadings } from "@/lib/reading/section-heading"
 import { READING_CONTENT_TOP_MOBILE_REM } from "@/lib/reading/reading-layout"
 import type { PageSplitLimits } from "@/lib/translate"
 import {
@@ -258,6 +258,13 @@ export async function measureArticlePageSplitLimitsWhenReady(isMobile: boolean):
  */
 const REAL_FIT_HEIGHT_SAFETY = 0.97
 
+/**
+ * How much narrower than the page the probe is. The real render is one span per chunk, which can
+ * run a pixel or two wider than the same words as plain text; on a line that only just fits, its
+ * last word wraps, the page grows a line, and that line was cut off at the bottom.
+ */
+const REAL_FIT_WIDTH_SAFETY_PX = 4
+
 function createRealFitProbe(isMobile: boolean, widthPx: number, heightPx: number): HTMLDivElement {
   const probe = document.createElement("div")
   probe.setAttribute("aria-hidden", "true")
@@ -379,6 +386,34 @@ function setRealFitProbeText(probe: HTMLDivElement, text: string, isFirstPage: b
       probe.appendChild(p)
     }
   }
+}
+
+/**
+ * How many of a packed page's last pieces are section titles whose text starts on the next page.
+ * They belong up there with it: at the foot of a page a title is stranded, and since a page's last
+ * paragraph may be cut short it can't be told from body text either (see markSectionHeadings).
+ *
+ * `rest` is what follows the page: the cut-off remainder of its last piece, if any, then the
+ * pieces after it.
+ */
+export function countStrandedTitlePieces(
+  pieces: readonly string[],
+  splitRemainder: string | null,
+  nextPiece: string | undefined,
+): number {
+  let end = pieces.length
+  let after = nextPiece
+  while (after?.startsWith(PARAGRAPH_BREAK_MARKER)) {
+    let start = end - 1
+    while (start > 0 && !pieces[start]!.startsWith(PARAGRAPH_BREAK_MARKER)) start--
+    if (start <= 0) break
+    const own = pieces.slice(start, end)
+    if (end === pieces.length && splitRemainder) own.push(splitRemainder)
+    if (!looksLikeSectionHeading(pageSourceText(own).replaceAll(PARAGRAPH_BREAK_MARKER, ""))) break
+    after = pieces[start]
+    end = start
+  }
+  return pieces.length - end
 }
 
 type FitProbe = (pieces: string[]) => boolean
@@ -632,7 +667,7 @@ export async function reflowPagesForRealFit(
   const flatPieces = pages.flat().filter((p) => p.length > 0)
   if (flatPieces.length === 0) return { pages, topFillPaddingPx: pages.map(() => 0) }
 
-  const probe = createRealFitProbe(isMobile, width, height)
+  const probe = createRealFitProbe(isMobile, width - REAL_FIT_WIDTH_SAFETY_PX, height)
   let fitsCallCount = 0
   // Updated by `fits` on every call to the just-measured real height — lets callers below reuse
   // the measurement that decided a page fits for the fill-padding calculation too, instead of
@@ -781,7 +816,17 @@ export async function reflowPagesForRealFit(
 
     while (startIdx < flatPieces.length && fitsCallCount < maxFitsCalls) {
       packingFirstPage = result.length === 0
-      const packed = packOnePage(startIdx, flatPieces, guess)
+      let packed = packOnePage(startIdx, flatPieces, guess)
+      const stranded = countStrandedTitlePieces(
+        packed.pieces,
+        packed.splitRemainder,
+        flatPieces[startIdx + packed.usedWholePieces + (packed.splitRemainder ? 1 : 0)],
+      )
+      if (stranded > 0) {
+        const kept = packed.pieces.slice(0, -stranded)
+        fits(kept)
+        packed = { pieces: kept, height: heightBox.value, usedWholePieces: kept.length, splitRemainder: null }
+      }
       guess = Math.max(1, packed.pieces.length)
       result.push(packed.pieces)
       resultHeights.push(packed.height)

@@ -171,6 +171,8 @@ export function chunkReplyToItems(
 
   const reconciled = reconcileChunks(chunks, canonical)
   if (!reconciled.some((item) => item.type === "chunk")) {
+    // Rows came back, but none of them quote this page: as unusable as a reply that stopped short.
+    if (chunks.length > 0) throw new ChunkingCutOffError()
     throw new Error(
       "Model returned no usable chunk rows: each object needs source \"c\" and gloss \"m\". Without them the UI would show plain text only (one big type:text span).",
     )

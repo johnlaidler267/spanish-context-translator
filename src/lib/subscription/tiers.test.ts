@@ -62,6 +62,8 @@ describe("hasFeature", () => {
     expect(hasFeature("pro", "exportTranslations")).toBe(true)
     expect(hasFeature("pro", "apiAccess")).toBe(true)
     expect(hasFeature("pro", "prioritySupport")).toBe(true)
+    expect(hasFeature("free", "writeIt")).toBe(false)
+    expect(hasFeature("pro", "writeIt")).toBe(true)
   })
 })
 

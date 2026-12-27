@@ -1,0 +1,55 @@
+name: Book sweep
+
+# Checks every page of every Discover book for display glitches. See tests/book-sweep/README.md.
+on:
+  schedule:
+    - cron: "23 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Same reason as in ci.yml.
+      NVM_DIR: /opt/no-nvm-here
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Download the books
+        run: npm run sweep:books:fetch
+
+      - name: Check the text of every page
+        run: npm run sweep:books
+
+      - name: Check phone and desktop screens
+        if: success() || failure()
+        run: npm run sweep:books:screens
+
+      - name: Open an issue if something broke
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Book sweep found a problem"
+          open=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq length)
+          if [ "$open" = 0 ]; then
+            gh issue create --title "$title" --body "The nightly check of the Discover books failed. What it found: $RUN_URL"
+          fi

@@ -48,6 +48,8 @@ export type ReadSentence = {
     grammar?: string
     /** The source has a space between the previous chunk and this one. */
     spaceBefore?: boolean
+    /** Verse only: this chunk starts a new line of the poem or song. */
+    lineBefore?: boolean
   }>
   /** Roman chapter line — own read step with no word chunks, or shown above a section title. */
   chapterHeading?: string

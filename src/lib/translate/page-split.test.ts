@@ -3,6 +3,7 @@ import {
   pageCharCapForWordLimit,
   resolvePageSplitLimits,
   dedupeConsecutiveDuplicateLines,
+  prepareSourceText,
   splitSourceIntoSentences,
   pageSourceText,
   buildSentencePages,
@@ -310,5 +311,18 @@ describe("opensMidParagraph", () => {
     expect(opensMidParagraph(`  ${PARAGRAPH_BREAK_MARKER}Hola`)).toBe(false)
     expect(opensMidParagraph("  enseñado»), o lo")).toBe(true)
     expect(opensMidParagraph("   ")).toBe(false)
+  })
+})
+
+describe("prepareSourceText", () => {
+  it("drops the plain-text stand-ins for formatting", () => {
+    expect(prepareSourceText("--_Espéramos_ _en la\nchocolatería_--ordenó la _tía Picores_.")).toBe(
+      "—Espéramos en la\nchocolatería—ordenó la tía Picores.",
+    )
+    expect(prepareSourceText("Uno.\n\n[Ilustración: Lám. I.\nMis padres.]\n\nDos.")).toBe("Uno.\n\n\n\nDos.")
+  })
+
+  it("leaves other underscores, dashes and brackets alone", () => {
+    for (const t of ["snake_case_name", "____ (rellena)", "a --- b", "[Intro]\nEh"]) expect(prepareSourceText(t)).toBe(t)
   })
 })

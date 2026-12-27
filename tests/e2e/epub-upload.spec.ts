@@ -68,6 +68,12 @@ async function buildSampleEpub(): Promise<Buffer> {
 //     `user_id` filters in the request, so its own id doesn't need to match `undefined`.
 test.use({
   mockOptions: {
+    groqChatContent: JSON.stringify([
+      { c: "Había una vez", m: "Once upon a time there was" },
+      { c: "un zorro", m: "a fox" },
+      { c: "que vivía feliz", m: "that lived happily" },
+      { c: "en el bosque", m: "in the forest" },
+    ]),
     restTables: {
       user_epubs: [
         {
@@ -99,9 +105,8 @@ test("uploading an EPUB flows through translate into the reading view", async ({
     buffer: epubBuffer,
   })
 
-  // The reading view renders the mocked groq-chat response's chunk text ("Hola"/"mundo" --
-  // see DEFAULT_GROQ_CHAT_CONTENT in tests/e2e-mocks/supabase-mock.ts), which only appears
+  // Each phrase of the mocked reply is its own element in the reading view, which only appears
   // once the parsed EPUB text has actually gone through handleTextSubmit's translate call.
-  await expect(page.getByText("Hola").first()).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByText("mundo").first()).toBeVisible()
+  await expect(page.getByText("un zorro", { exact: true })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText("en el bosque", { exact: true })).toBeVisible()
 })

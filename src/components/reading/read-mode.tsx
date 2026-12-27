@@ -548,7 +548,7 @@ export function ReadMode({
           {currentSentence.chunks.map((chunk: ChunkData, index: number) => {
             return (
               <span key={chunk.id}>
-                  {index > 0 && chunk.spaceBefore ? " " : ""}
+                  {index === 0 ? null : chunk.lineBefore ? <br /> : chunk.spaceBefore ? " " : null}
                   <TextChunk
                     chunk={chunk}
                     isCoarsePointer={isCoarsePointer}

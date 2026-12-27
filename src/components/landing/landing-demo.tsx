@@ -19,6 +19,8 @@ interface LandingDemoProps {
   level: DemoLevel
   onChangeLevel: (level: DemoLevel) => void
   copy: DemoCopy
+  /** Phone menu open on top: keep tooltips shut, since they render above everything. */
+  menuOpen: boolean
 }
 
 const LANG_ATTR: Record<DemoLanguage, string> = { spanish: "es", french: "fr", english: "en" }
@@ -45,6 +47,7 @@ export function LandingDemo({
   level,
   onChangeLevel,
   copy,
+  menuOpen,
 }: LandingDemoProps) {
   // Phones get one sentence in larger type rather than the whole passage in small type.
   const isPhone = useMediaQuery(PHONE_QUERY)
@@ -63,7 +66,8 @@ export function LandingDemo({
   // so it doesn't open on one phrase and then jump to the walkthrough's first one.
   const [ghostPending, setGhostPending] = useState(true)
   const showcasePending = touchedKey !== passageKey
-  const active = hovered ?? (showcasePending && !isCoarsePointer && !ghostOn && !ghostPending ? passage.initial : null)
+  const showcase = showcasePending && !isCoarsePointer && !ghostOn && !ghostPending ? passage.initial : null
+  const active = menuOpen ? null : (hovered ?? showcase)
   const nudged = showcasePending && isCoarsePointer ? passage.initial : null
 
   // Pointer tracking lives here, on the passage, the way the reader does it (read-mode.tsx):

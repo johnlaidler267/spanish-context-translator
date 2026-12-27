@@ -116,7 +116,9 @@ export function WarmUpCard({
   )
 }
 
-/** The landing's two doors. Each gets a small motif: fanned verb cards, or a book ribbon. */
+const CHOICE_CLASS = { conjugation: "learn-choice--conj", write: "learn-choice--write", lessons: "learn-choice--lesson" }
+
+/** The landing's doors. Each gets a small motif: fanned verb cards, a line being written, or a book ribbon. */
 export function LearnChoiceCard({
   to,
   variant,
@@ -124,26 +126,40 @@ export function LearnChoiceCard({
   description,
   next,
   action,
+  pro,
 }: {
   to: string
-  variant: "conjugation" | "lessons"
+  variant: "conjugation" | "write" | "lessons"
   title: string
   description: string
   next: React.ReactNode
   action: string
+  /** Label it as part of Pro, for readers who don't have it. */
+  pro?: boolean
 }) {
   return (
-    <Link to={to} className={cn("learn-choice group", variant === "conjugation" ? "learn-choice--conj" : "learn-choice--lesson")}>
+    <Link to={to} className={cn("learn-choice group", CHOICE_CLASS[variant])}>
       {variant === "conjugation" ? (
         <span className="learn-fan" aria-hidden>
           <i>-é</i>
           <i>-aste</i>
           <i>-ó</i>
         </span>
+      ) : variant === "write" ? (
+        <span className="learn-line" aria-hidden>
+          <i>así</i>
+        </span>
       ) : (
         <span className="learn-ribbon" aria-hidden />
       )}
-      <span className="block pr-20 font-serif text-[1.55rem] font-medium leading-tight tracking-tight text-foreground">{title}</span>
+      <span className="block pr-20 font-serif text-[1.55rem] font-medium leading-tight tracking-tight text-foreground">
+        {title}
+        {pro && (
+          <span className="ml-2.5 inline-block rounded-full border border-current px-2 py-[3px] align-middle font-sans text-[0.7rem] font-semibold leading-none tracking-normal text-muted-foreground">
+            Pro
+          </span>
+        )}
+      </span>
       <span className="mb-4 mt-1 block pr-20 text-[0.95rem] text-muted-foreground">{description}</span>
       {/* mt-auto: cards share a row on desktop, so this footer lines up at the bottom of both. */}
       <span className="mt-auto flex items-center gap-3 border-t border-border pt-3.5 text-sm text-muted-foreground">

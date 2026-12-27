@@ -35,14 +35,14 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
       await dialog.getByRole("button", { name: options.find((o) => o.right)!.text, exact: true }).click()
       await dialog.getByRole("button", { name: /^(Next|Finish)$/ }).click()
     }
-    await expect(dialog).toContainText("Done · 3 of 3")
-    await expect(dialog.getByTestId("daily-stamp")).toBeInViewport({ ratio: 1 })
+    await expect(dialog).toContainText("All three right")
+    await expect(dialog.getByTestId("daily-date")).toBeInViewport({ ratio: 1 })
     expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
     await dialog.getByRole("button", { name: "Close" }).click()
 
     await page.reload()
     await page.getByRole("button", { name: "Today's challenge, done" }).click()
-    await expect(page.getByRole("dialog")).toContainText("Done · 3 of 3")
+    await expect(page.getByRole("dialog")).toContainText("All three right")
   })
 }
 

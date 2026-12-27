@@ -805,9 +805,119 @@ html.lector-reading-session .global-corner-letter {
   left: 0;
   right: 0;
   top: 0;
-  border-radius: var(--radius);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
   will-change: transform, height;
+}
+
+/* Sidebar drawn in Gil's pencil style (sketch-icon.tsx). The current page's icon is colored in. */
+.landing-sidebar {
+  --pencil: #2f2926;
+  --pencil-soft: color-mix(in srgb, var(--pencil) 30%, transparent);
+  --pencil-shading: #f0b98f;
+}
+.dark .landing-sidebar {
+  --pencil: #eae0d5;
+  --pencil-shading: #7a4c35;
+}
+.sketch-icon {
+  position: relative;
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sketch-icon__lines {
+  stroke: var(--pencil);
+  stroke-width: 2.9;
+}
+.sketch-icon__edge {
+  display: none;
+}
+/* In the dark, a colored drawing keeps its dark ink and gets a thin cream edge, like Gil himself. */
+.dark .sketch-icon--colored .sketch-icon__edge {
+  display: block;
+  stroke: #eae0d5;
+  stroke-width: 6.4;
+}
+.dark .sketch-icon--colored .sketch-icon__lines {
+  stroke: #2f2926;
+}
+.sketch-icon__color {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.sketch-icon--colored .sketch-icon__color {
+  opacity: 1;
+}
+/* Pointing at another page colors its icon in, as a preview of the current-page look. */
+@media (hover: hover) {
+  .landing-sidebar a:hover .sketch-icon__color {
+    opacity: 1;
+  }
+  .dark .landing-sidebar nav a:hover .sketch-icon__edge {
+    display: block;
+    stroke: #eae0d5;
+    stroke-width: 6.4;
+  }
+  .dark .landing-sidebar nav a:hover .sketch-icon__lines {
+    stroke: #2f2926;
+  }
+}
+.sketch-box {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 1.6px;
+  stroke-linecap: round;
+}
+.sketch-shading {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--pencil-shading);
+  stroke-width: 2.4px;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+.sketch-ring {
+  position: absolute;
+  inset: -2px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.sketch-rule {
+  display: block;
+  min-width: 0;
+}
+.sketch-rule svg {
+  display: block;
+  width: 100%;
+  height: 6px;
+  fill: none;
+  stroke: var(--pencil-soft);
+  stroke-width: 1.3px;
+  stroke-linecap: round;
+}
+.sketch-button {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .sketch-button:enabled:hover {
+    transform: translateY(-2px);
+  }
 }
 
 /* Editorial typography — body opacity & line-height.
@@ -3599,101 +3709,68 @@ article span {
   .composer-gil { display: block; }
 }
 
-/* Daily challenge button in the top bar. Until today's is done it's a filled terracotta pill, the
-   one warm button up there; afterwards it's as quiet as the theme button beside it. */
+/* Daily challenge button in the top bar. Until today's is done it's a slip of paper lettered like
+   the greeting; afterwards just the calendar page, as quiet as the theme button beside it. */
 .daily-button {
+  --terracotta: #a94f33;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 999px;
   color: var(--foreground);
-  transition: background-color 200ms ease, box-shadow 200ms ease;
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
 }
+.dark .daily-button { --terracotta: #e0906f; }
 .daily-button:hover { background-color: color-mix(in srgb, var(--muted) 50%, transparent); }
 .daily-button__page { flex: none; width: 1.35rem; height: 1.35rem; }
+.daily-button__band { fill: var(--terracotta); }
 .daily-button--waiting,
 .daily-button--waiting:hover {
   width: auto;
-  padding: 0 0.95rem 0 0.7rem;
-  color: #fffaf3;
-  background-color: #b4492d;
-  box-shadow: 0 6px 16px -8px rgba(140, 50, 25, 0.75);
+  height: 2.5rem;
+  padding: 0 1.1rem 0 0.85rem;
+  background-color: #fffdf8;
+  border: 1px solid color-mix(in srgb, var(--terracotta) 38%, transparent);
+  box-shadow: 0 1px 2px rgba(90, 50, 30, 0.06), 0 8px 20px -12px rgba(120, 60, 35, 0.45);
 }
-.daily-button--waiting:hover { background-color: #9f3e25; }
-.daily-button__label { font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
-/* The page tips once, a moment after the screen settles. */
-@keyframes daily-tip {
-  0%, 100% { transform: none; }
-  25% { transform: rotate(-13deg); }
-  55% { transform: rotate(10deg); }
-  80% { transform: rotate(-5deg); }
-}
-.daily-button--waiting .daily-button__page { transform-origin: 50% 15%; animation: daily-tip 700ms 1400ms ease-in-out 1; }
-@media (prefers-reduced-motion: reduce) {
-  .daily-button--waiting .daily-button__page { animation: none; }
+.dark .daily-button--waiting, .dark .daily-button--waiting:hover { background-color: #262422; }
+.daily-button--waiting:hover { border-color: var(--terracotta); }
+.daily-button__label {
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  font-style: italic;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--terracotta);
 }
 @media (max-width: 767px) {
   .daily-button { height: 2.75rem; width: 2.75rem; }
   .daily-button__page { width: 1.5rem; height: 1.5rem; }
-  .daily-button--waiting, .daily-button--waiting:hover { width: auto; height: 2.4rem; }
+  .daily-button--waiting, .daily-button--waiting:hover { width: auto; }
 }
 /* Short phones put the plan pill in this row too, so there's no room for the word. */
 @media (max-width: 767px) and (max-height: 740px) {
-  .daily-button--waiting, .daily-button--waiting:hover { width: 2.4rem; padding: 0; }
+  .daily-button--waiting, .daily-button--waiting:hover { width: 2.5rem; padding: 0; }
   .daily-button__label { display: none; }
 }
 
-/* Closing the popup after finishing: the top bar's button pops once as its check appears. */
-@keyframes daily-pop { 0% { transform: scale(0.6); } 55% { transform: scale(1.3); } 100% { transform: none; } }
-.daily-button--just-done .daily-button__page { animation: daily-pop 480ms 160ms cubic-bezier(0.3, 0.7, 0.3, 1) backwards; }
-
-/* Daily challenge finish: a check stamp comes down on today's calendar page, the page gives under
-   it, and bits fly out on impact (280ms in, when the stamp lands). */
-.daily-stamp { position: relative; flex: none; width: 4.75rem; height: 5rem; color: #b4492d; }
-.dark .daily-stamp { color: #e58a6c; }
-.daily-stamp__page { display: block; width: 100%; height: 100%; }
-.daily-stamp__mark { position: absolute; right: -0.5rem; bottom: -0.25rem; width: 3.4rem; height: 3.4rem; transform: rotate(-12deg); }
-.daily-stamp__ring { fill: color-mix(in srgb, var(--background) 82%, transparent); stroke: currentColor; }
-.daily-stamp__bit {
-  position: absolute;
-  left: 60%;
-  top: 62%;
-  width: 0.55rem;
-  height: 0.2rem;
-  border-radius: 1px;
-  background: currentColor;
-  opacity: 0;
-  transform: rotate(var(--turn)) translateX(1.6rem);
-}
-.daily-stamp__bit:nth-child(3n) { background: #e2b04a; }
-.daily-stamp__bit:nth-child(3n + 1) { background: #3e5a8c; }
-.dark .daily-stamp__bit:nth-child(3n + 1) { background: #86a8d8; }
-@keyframes daily-stamp-down {
-  0% { opacity: 0; transform: translateY(-2.2rem) scale(2.3) rotate(8deg); }
-  45% { opacity: 1; }
-  70% { transform: scale(0.88) rotate(-14deg); }
-  100% { transform: rotate(-12deg); }
-}
-@keyframes daily-page-give {
-  0% { transform: none; }
-  35% { transform: translateY(3px) scale(1.05, 0.92) rotate(2deg); }
-  70% { transform: translateY(-1px) scale(0.99, 1.02) rotate(-1deg); }
-  100% { transform: none; }
-}
-@keyframes daily-bit-fly {
-  0% { opacity: 1; transform: rotate(var(--turn)) translateX(1.4rem) scaleX(1.4); }
-  60% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(var(--turn)) translateX(4rem) scaleX(0.3); }
-}
-.daily-stamp--animate .daily-stamp__mark { animation: daily-stamp-down 420ms 250ms cubic-bezier(0.5, 0, 0.6, 1) backwards; }
-.daily-stamp--animate .daily-stamp__page { transform-origin: 50% 100%; animation: daily-page-give 380ms 530ms ease-out; }
-.daily-stamp--animate .daily-stamp__bit { animation: daily-bit-fly 620ms 530ms cubic-bezier(0.1, 0.7, 0.3, 1); }
+/* Daily challenge finish: a pen circles today's date, then the sentence inks in word by word, the
+   way it now reads. Only on finishing; reopening shows it all in place. */
+.daily-date { position: relative; display: flex; flex-direction: column; align-items: center; padding: 1.45rem 2.3rem 1.2rem; color: #b5593b; }
+.dark .daily-date { color: #e0906f; }
+.daily-date__month { font-family: var(--font-serif); font-size: 0.95rem; font-style: italic; line-height: 1; color: var(--muted-foreground); }
+.daily-date__day { margin-top: 0.15rem; font-family: var(--font-serif); font-size: 2.6rem; font-weight: 500; line-height: 1; font-variant-numeric: lining-nums; color: var(--foreground); }
+.daily-date__ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.daily-date__ring path { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1; }
+@keyframes daily-ring { from { stroke-dashoffset: 1; opacity: 0; } 4% { opacity: 1; } to { stroke-dashoffset: 0; } }
+@keyframes daily-ink { from { opacity: 0.16; } to { opacity: 1; } }
+.daily-finish .daily-date__ring path { animation: daily-ring 850ms 250ms cubic-bezier(0.45, 0.05, 0.25, 1) backwards; }
+.daily-finish .daily-ink { animation: daily-ink 420ms calc(850ms + var(--word) * 65ms) ease-out backwards; }
 @media (prefers-reduced-motion: reduce) {
-  .daily-button--just-done .daily-button__page,
-  .daily-stamp--animate * { animation: none; }
+  .daily-finish * { animation: none !important; }
 }
 
 /* Folio number — bottom-right of text input, pencil grey metadata */
@@ -4523,6 +4600,51 @@ article span {
 .learn-choice--conj:hover .learn-fan i:nth-child(2) { transform: translateY(-6px); }
 .learn-choice--conj:hover .learn-fan i:nth-child(3) { transform: rotate(26deg) translateX(9px); }
 
+/* Write it: terracotta tint, a word on a ruled line whose rule draws out on hover. */
+.learn-choice--write {
+  background: color-mix(in srgb, var(--editorial) 7%, transparent);
+  border-color: color-mix(in srgb, var(--editorial) 30%, var(--border));
+}
+.learn-choice--write:hover { background: color-mix(in srgb, var(--editorial) 12%, transparent); }
+.learn-choice--write .learn-choice__action { color: color-mix(in srgb, var(--editorial) 65%, var(--foreground)); }
+
+.learn-line { position: absolute; top: 1.5rem; right: 1.4rem; width: 56px; }
+.learn-line i {
+  display: block;
+  padding-left: 4px;
+  font-family: var(--font-reading);
+  font-size: 1.5rem;
+  line-height: 1.25;
+  color: color-mix(in srgb, var(--editorial) 75%, var(--foreground));
+}
+.learn-line::after {
+  content: "";
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--editorial);
+  transform: scaleX(0.6);
+  transform-origin: left;
+  transition: transform 260ms cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.learn-choice--write:hover .learn-line::after { transform: none; }
+
+/* Write it: English phrases that open help when tapped, and the words that differ afterwards. */
+.write-phrase {
+  display: inline;
+  text-align: left;
+  text-decoration: underline dotted color-mix(in srgb, var(--foreground) 35%, transparent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
+  transition: color 150ms ease, text-decoration-color 150ms ease;
+}
+.write-phrase:hover, .write-phrase--open { color: var(--primary); text-decoration-color: var(--primary); }
+.write-phrase--used { text-decoration-color: var(--accent); }
+.write-phrase:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 3px; }
+.write-mark--yours, .write-mark--book { background: none; color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
+.write-mark--yours { color: color-mix(in srgb, var(--editorial) 75%, var(--foreground)); text-decoration: underline wavy 1px; }
+.write-mark--book { color: var(--primary); text-decoration-thickness: 2px; }
+
 /* Lessons: warm tint, a bookmark ribbon that dips on hover. */
 .learn-choice--lesson {
   background: color-mix(in srgb, var(--accent) 8%, transparent);
@@ -4558,7 +4680,7 @@ article span {
 
 @media (prefers-reduced-motion: reduce) {
   .learn-wheel-word, .learn-arc, .learn-dot, .learn-ending, .learn-built { animation: none; }
-  .learn-fan i, .learn-ribbon { transition: none; }
+  .learn-fan i, .learn-ribbon, .learn-line::after { transition: none; }
 }
 
 /* ── Slim composer: one line until clicked into, pasted into, or filled ───────────────────────

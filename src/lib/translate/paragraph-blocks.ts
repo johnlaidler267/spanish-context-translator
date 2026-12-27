@@ -64,11 +64,17 @@ export function groupItemsIntoParagraphBlocks(items: ReconciledItem[]): Paragrap
       blocks.push({ kind: "chapter", key: `chap-${i}`, item })
       return
     }
-    if (item.type === "text" && item.text.includes(PARAGRAPH_BREAK_MARKER)) {
-      const parts = item.text.split(PARAGRAPH_BREAK_MARKER)
-      parts.forEach((part, pi) => {
+    const text = item.type === "text" ? item.text : item.chunk
+    if (text.includes(PARAGRAPH_BREAK_MARKER)) {
+      // Usually a gap; translations saved before 2026-12-27 can also hold a break inside a chunk.
+      text.split(PARAGRAPH_BREAK_MARKER).forEach((part, pi) => {
         if (pi > 0) flushParagraph()
-        if (part) current.push({ key: `item-${i}-${pi}`, item: { type: "text", text: part } })
+        if (!part) return
+        const isWord = item.type === "chunk" && /[\p{L}\p{N}]/u.test(part)
+        current.push({
+          key: `item-${i}-${pi}`,
+          item: isWord ? { ...item, chunk: part } : { type: "text", text: part },
+        })
       })
       return
     }

@@ -299,6 +299,7 @@ const PRO_TIER_PLUS: string[] = [
   "Read whole books, not just the first pages",
   "Paste as much as you want each day",
   "Paste full articles and chapters, not just a paragraph",
+  "Write it: put real book sentences into Spanish and see what to fix",
 ]
 
 /** Footnote under the cards: the real Pro caps, so "as much as you want" stays honest. */
@@ -330,6 +331,7 @@ function tierBullets(tier: TierConfig): string[] {
   if (features.articleMode)        bullets.push("Article mode")
   if (features.readMode)           bullets.push("Read mode")
   if (features.voiceInput)         bullets.push("Voice input")
+  if (features.writeIt)            bullets.push("Write it practice")
   if (features.exportTranslations) bullets.push("Export translations")
   if (features.apiAccess)          bullets.push("API access")
   if (features.prioritySupport)    bullets.push("Priority support")

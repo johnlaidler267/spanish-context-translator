@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { findAutoCharacterCard, scanForPeople } from "@/lib/characters/auto-characters"
+import { findAutoCharacterCard, markName, scanForPeople } from "@/lib/characters/auto-characters"
 
 const BOOK = [
   "Su hermana Marta llegó tarde a Sevilla. —¿Dónde estabas, Marta? —preguntó Octavio Nébel desde la puerta.",
@@ -31,6 +31,18 @@ describe("scanForPeople", () => {
     const text =
       "Le docteur Lupin entra dans Rouen. —Bonjour, Lupin! Alors Lupin sourit. Il quitta Rouen avec Lupin, vers Rouen."
     expect([...people(text)]).toEqual(["Lupin"])
+  })
+})
+
+describe("markName", () => {
+  const bold = (quote: string, name: string) =>
+    markName(quote, name).filter((p) => p.isName).map((p) => p.text)
+
+  it("marks whole names only, full or partial, and keeps the quote intact", () => {
+    const quote = "—¿Marta? —dijo Octavio Nébel a Martaza; Nébel rió."
+    expect(bold(quote, "Marta")).toEqual(["Marta"])
+    expect(bold(quote, "Octavio Nébel")).toEqual(["Octavio", "Nébel", "Nébel"])
+    expect(markName(quote, "Marta").map((p) => p.text).join("")).toBe(quote)
   })
 })
 
