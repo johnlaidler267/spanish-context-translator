@@ -12,7 +12,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { createPortal } from "react-dom"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { GiBrain } from "react-icons/gi"
-import { X, BookOpen, Bookmark, BookmarkCheck, Loader2, ChevronRight } from "lucide-react"
+import { X, BookOpen, UserRound, Bookmark, BookmarkCheck, Loader2, ChevronRight } from "lucide-react"
 import { chunkTextForWordDisplay } from "@/lib/translate/chunk-text"
 import { cn } from "@/lib/utils"
 import { fetchMemoryTrickViaEdge } from "@/lib/groq-edge"
@@ -21,6 +21,7 @@ import { type DetailState } from "@/hooks/use-chunk-details"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { useSavedWords } from "@/hooks/use-saved-words"
 import { useAuth } from "@/contexts/auth-context"
+import type { CharacterCard } from "@/lib/characters/character-cards"
 import type { SavedWordDraft } from "@/lib/saved-words"
 
 /** Deceleration — quick start, soft settle (supplementary UI, not a drawer). */
@@ -62,8 +63,11 @@ export function DetailsBox({
   saveDraft = null,
 }: DetailsBoxProps) {
   const open = Boolean(activeChunk?.trim())
+  const card = detail?.type === "character" ? detail.card : null
   const headerWord =
-    activeChunk != null && activeChunk.trim() ? chunkTextForWordDisplay(activeChunk) : ""
+    card?.name ??
+    (activeChunk != null && activeChunk.trim() ? chunkTextForWordDisplay(activeChunk) : "")
+  const HeaderIcon = card ? UserRound : BookOpen
   const reduceMotion = useReducedMotion()
   const isMdUp = useMediaQuery("(min-width: 768px)")
   const fixedInset =
@@ -196,7 +200,7 @@ export function DetailsBox({
             )}
           >
             <div className="flex items-center gap-3 px-5 pt-4 pb-3">
-              <BookOpen className="h-4 w-4 shrink-0 text-reading-warm opacity-80 block" aria-hidden />
+              <HeaderIcon className="h-4 w-4 shrink-0 text-reading-warm opacity-80 block" aria-hidden />
               <span
                 className="flex-1 min-w-0 font-serif text-lg leading-snug text-foreground truncate -translate-y-[3px]"
                 title={headerWord}
@@ -217,7 +221,7 @@ export function DetailsBox({
             <div
               className={cn(
                 "px-5",
-                detail && !loading && !error
+                detail && !card && !loading && !error
                   ? "pb-3"
                   : "pb-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]",
               )}
@@ -238,7 +242,8 @@ export function DetailsBox({
               )}
             </div>
 
-            {detail && !loading && !error && (
+            {/* A memory trick is for words, not people. */}
+            {detail && !card && !loading && !error && (
               <DetailsFooter headerWord={headerWord} />
             )}
           </div>
@@ -251,7 +256,37 @@ export function DetailsBox({
 
 // ─── Detail content renderers ─────────────────────────────────────────────────
 
+function CharacterCardContent({ card }: { card: CharacterCard }) {
+  return (
+    <div className="space-y-3" data-testid="character-card">
+      {card.alsoCalled.length > 0 && (
+        <p className="text-xs font-sans text-muted-foreground leading-snug">
+          Also called{" "}
+          <span lang="es" className="font-serif text-reading-warm">
+            {card.alsoCalled.join(", ")}
+          </span>
+        </p>
+      )}
+      <p className="text-sm font-sans text-foreground/85 leading-relaxed">{card.who}</p>
+      {card.soFar.length > 0 && (
+        <div>
+          <p className="mb-1.5 text-label-2xs uppercase text-muted-foreground font-sans leading-snug">
+            So far in your reading
+          </p>
+          <ul className="max-h-[32dvh] list-disc space-y-1 overflow-y-auto pl-4 text-sm font-sans text-foreground/85 leading-relaxed marker:text-reading-warm/60">
+            {card.soFar.map((fact) => (
+              <li key={fact}>{fact}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function DetailContent({ detail }: { detail: DetailState }) {
+  if (detail.type === "character") return <CharacterCardContent card={detail.card} />
+
   if (detail.type === "llm_verb") {
     return (
       <div className="space-y-3">

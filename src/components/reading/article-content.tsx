@@ -40,6 +40,7 @@ import { cn } from "@/lib/utils"
 import { READING_CONTENT_TOP_MOBILE_REM } from "@/lib/reading/reading-layout"
 import { resolvePageJumpTarget } from "@/lib/reading/page-jump"
 import { DetailsBoxLazy } from "@/components/reading/details-box-lazy"
+import type { FindCharacter } from "@/hooks/use-character-cards"
 import { useChunkDetails } from "@/hooks/use-chunk-details"
 import { useLandingShellNewChat } from "@/components/landing/landing-shell-layout"
 import { AppErrorModal } from "@/components/app-error-modal"
@@ -87,6 +88,8 @@ interface ArticleContentProps {
    * page that already mostly fills the box. Purely cosmetic; never affects whether content fits
    * (pagination already guarantees that by construction). */
   topFillPaddingPx?: number
+  /** Finds the character card for a tapped name; omitted for texts without cards. */
+  findCharacter?: FindCharacter
 }
 
 const CHUNK_HOVER_GAP_CLEAR_MS = 90
@@ -115,6 +118,7 @@ export function ArticleContent({
   bookTitle = null,
   runningHeadHidden = false,
   topFillPaddingPx = 0,
+  findCharacter,
 }: ArticleContentProps) {
   const [errorModalDismissed, setErrorModalDismissed] = useState(false)
   // Reset during render (not in an effect) when the page or error changes, so a new error is
@@ -633,6 +637,17 @@ export function ArticleContent({
                     commitExploringChunkId(null)
                     setPinnedChunkId(null)
                     setMenuOnlyChunkId(id)
+                    const itemIndex = items.indexOf(item)
+                    const card = findCharacter?.(
+                      item.chunk,
+                      reconciledItemsText(items.slice(0, itemIndex)),
+                      reconciledItemsText(items.slice(itemIndex + 1)),
+                    )
+                    if (card) {
+                      setDetailsSaveDraft(null)
+                      chunkDetails.showCharacter(item.chunk, card)
+                      return
+                    }
                     setDetailsSaveDraft({
                       word: chunkTextForWordDisplay(item.chunk),
                       meaning: item.meaning,

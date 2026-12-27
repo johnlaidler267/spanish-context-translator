@@ -26,6 +26,7 @@ import { chunkTextForWordDisplay } from "@/lib/translate/chunk-text"
 import { joinReadChunks } from "@/lib/translate/read-mode"
 import type { ReadSentence } from "@/lib/translate/types"
 import { DetailsBoxLazy } from "@/components/reading/details-box-lazy"
+import type { FindCharacter } from "@/hooks/use-character-cards"
 import { useChunkDetails } from "@/hooks/use-chunk-details"
 import { useLandingShellNewChat } from "@/components/landing/landing-shell-layout"
 import { AppErrorModal } from "@/components/app-error-modal"
@@ -67,6 +68,8 @@ interface ReadModeProps {
   /** Previous article page is translating after the reader asked to go back (resumed content — see App.tsx). */
   prevPageLoading?: boolean
   hoverTtsEnabled?: boolean
+  /** Finds the character card for a tapped name; omitted for texts without cards. */
+  findCharacter?: FindCharacter
 }
 
 /** Brief delay before clearing hover over inter-chunk gaps (read + article pointer paths). */
@@ -95,6 +98,7 @@ export function ReadMode({
   onRetryNextPage,
   prevPageLoading = false,
   hoverTtsEnabled = false,
+  findCharacter,
 }: ReadModeProps) {
   const [nextPageErrorDismissed, setNextPageErrorDismissed] = useState(false)
   // Reset during render (not in an effect) so a new error is never painted as already-dismissed.
@@ -585,6 +589,19 @@ export function ReadMode({
                     commitExploringChunkId(null)
                     setPinnedChunkId(null)
                     setMenuOnlyChunkId(chunk.id)
+                    const card = findCharacter?.(
+                      chunk.text,
+                      [
+                        ...sentences.slice(0, currentSentenceIndex).map((s) => joinReadChunks(s.chunks)),
+                        `${joinReadChunks(currentSentence.chunks.slice(0, index))} `,
+                      ].join(" "),
+                      ` ${joinReadChunks(currentSentence.chunks.slice(index + 1))}`,
+                    )
+                    if (card) {
+                      setDetailsSaveDraft(null)
+                      chunkDetails.showCharacter(chunk.text, card)
+                      return
+                    }
                     setDetailsSaveDraft({
                       word: chunkTextForWordDisplay(chunk.text),
                       meaning: chunk.meaning,

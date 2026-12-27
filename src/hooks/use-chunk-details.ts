@@ -10,6 +10,7 @@
  */
 
 import { useCallback, useRef, useState } from "react"
+import type { CharacterCard } from "@/lib/characters/character-cards"
 import { fetchChunkDetailsViaEdge } from "@/lib/groq-edge"
 import {
   getStoredLanguageLearningPreferences,
@@ -18,7 +19,8 @@ import {
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type DetailState =
+/** What a lookup can return; cached between taps. */
+type LookupDetail =
   | {
       type: "llm_verb"
       infinitive: string
@@ -28,6 +30,8 @@ export type DetailState =
     }
   | { type: "llm"; text: string }
 
+export type DetailState = LookupDetail | { type: "character"; card: CharacterCard }
+
 export interface ChunkDetailsState {
   /** The raw target-language text of the currently selected chunk. */
   activeChunk: string | null
@@ -36,6 +40,8 @@ export interface ChunkDetailsState {
   error:       string | null
   /** Open the details box for a chunk. Triggers LLM lookup. */
   fetchDetails: (chunk: string, sentence: string) => void
+  /** Open the details box on a character's card. No lookup: the card ships with the book. */
+  showCharacter: (chunk: string, card: CharacterCard) => void
   /** Dismiss / close the details box. */
   close: () => void
 }
@@ -78,7 +84,7 @@ function extractOtherExplanationLenient(raw: string): string | null {
 }
 
 /** If the model JSON ended up as a single string (invalid parse on server), pull out the explanation. */
-function salvageLlmJsonBlob(d: DetailState): DetailState {
+function salvageLlmJsonBlob(d: LookupDetail): LookupDetail {
   if (d.type !== "llm") return d
   const t = d.text.trim()
   if (t.startsWith("{") && t.includes('"explanation"')) {
@@ -88,7 +94,7 @@ function salvageLlmJsonBlob(d: DetailState): DetailState {
   return d
 }
 
-function parseChunkDetailJson(raw: string): DetailState {
+function parseChunkDetailJson(raw: string): LookupDetail {
   let cleaned = raw.trim()
   cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim()
 
@@ -132,7 +138,7 @@ function parseChunkDetailJson(raw: string): DetailState {
   return { type: "llm", text: raw }
 }
 
-function payloadToDetail(p: LlmPayload): DetailState {
+function payloadToDetail(p: LlmPayload): LookupDetail {
   if (p.kind === "verb") {
     return {
       type: "llm_verb",
@@ -145,7 +151,7 @@ function payloadToDetail(p: LlmPayload): DetailState {
   return { type: "llm", text: p.explanation || "" }
 }
 
-function detailToCacheValue(d: DetailState): string {
+function detailToCacheValue(d: LookupDetail): string {
   if (d.type === "llm_verb") {
     const p: LlmVerbPayload = {
       kind: "verb",
@@ -160,7 +166,7 @@ function detailToCacheValue(d: DetailState): string {
   return JSON.stringify(p)
 }
 
-function cacheValueToDetail(cached: string): DetailState {
+function cacheValueToDetail(cached: string): LookupDetail {
   try {
     const p = JSON.parse(cached) as LlmPayload
     if (p && typeof p === "object" && (p.kind === "verb" || p.kind === "other")) {
@@ -171,7 +177,7 @@ function cacheValueToDetail(cached: string): DetailState {
 }
 
 /** True when "prose" is really unparsed model JSON (e.g. an array of per-verb objects). */
-export function looksLikeRawJson(d: DetailState): boolean {
+export function looksLikeRawJson(d: LookupDetail): boolean {
   if (d.type !== "llm") return false
   const t = d.text.trim()
   return t.startsWith("{") || t.startsWith("[")
@@ -220,7 +226,7 @@ export async function fetchDetailsFromEdge(
   chunk: string,
   sentence: string,
   prefs: LanguageLearningPreferences,
-): Promise<DetailState> {
+): Promise<LookupDetail> {
   const res = await fetchChunkDetailsViaEdge(chunk, sentence, prefs)
   if (!res.ok) {
     let msg = `HTTP ${res.status}`
@@ -289,6 +295,14 @@ export function useChunkDetails(): ChunkDetailsState {
       })
   }, [])
 
+  const showCharacter = useCallback((chunk: string, card: CharacterCard) => {
+    requestIdRef.current++ // a lookup still in flight must not replace the card
+    setActiveChunk(chunk)
+    setDetail({ type: "character", card })
+    setLoading(false)
+    setError(null)
+  }, [])
+
   const close = useCallback(() => {
     requestIdRef.current++
     setActiveChunk(null)
@@ -297,5 +311,5 @@ export function useChunkDetails(): ChunkDetailsState {
     setError(null)
   }, [])
 
-  return { activeChunk, detail, loading, error, fetchDetails, close }
+  return { activeChunk, detail, loading, error, fetchDetails, showCharacter, close }
 }

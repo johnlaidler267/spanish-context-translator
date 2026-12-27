@@ -94,6 +94,7 @@ import { RateLimitModal } from "@/components/subscription/rate-limit-modal"
 import { friendlyTranslationError, isRateLimitApiMessage } from "@/lib/api-errors"
 import { useAuth } from "@/contexts/auth-context"
 import { useArticlePageSplitLimits } from "@/hooks/use-article-page-split-limits"
+import { useCharacterCards } from "@/hooks/use-character-cards"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { GuestSignupModal } from "@/components/auth/guest-signup-modal"
 import { recordLandingEvent } from "@/lib/landing-events"
@@ -1479,6 +1480,7 @@ export default function App() {
   const handleExitReadingToHome = useCallback(() => exitReading("home"), [exitReading])
 
   const totalPages = sourcePages.length
+  const findCharacter = useCharacterCards(activeReadingContentId, sourcePages, articlePageIndex)
 
   /**
    * Free-plan reading-cap indicator (see `freeReadingPagesPerBook` in tiers.ts and the actual
@@ -1916,6 +1918,7 @@ export default function App() {
                   onRetry={articleErr ? retryArticlePage : undefined}
                   pageKey={articlePageIndex}
                   hoverTtsEnabled={hoverTtsEnabled}
+                  findCharacter={findCharacter}
                   bookTitle={activeReadingTitle}
                   runningHeadHidden={toolbarVisible}
                   topFillPaddingPx={pageTopFillPaddingPx[articlePageIndex]}
@@ -1955,6 +1958,7 @@ export default function App() {
                   onRetryNextPage={readNextPageError ? retryReadNextPage : undefined}
                   prevPageLoading={prevPageLoading}
                   hoverTtsEnabled={hoverTtsEnabled}
+                  findCharacter={findCharacter}
                 />
               </div>
             ) : totalPages > 0 ? (
@@ -1966,6 +1970,7 @@ export default function App() {
                   onRetry={articleErr ? retryArticlePage : undefined}
                   pageKey={articlePageIndex}
                   hoverTtsEnabled={hoverTtsEnabled}
+                  findCharacter={findCharacter}
                   bookTitle={activeReadingTitle}
                   runningHeadHidden={toolbarVisible}
                   topFillPaddingPx={pageTopFillPaddingPx[articlePageIndex]}
