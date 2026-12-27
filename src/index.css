@@ -24,15 +24,6 @@
   }
 }
 
-@keyframes levitate {
-  0%, 100% { transform: translateY(0); }
-  50%       { transform: translateY(-3px); }
-}
-
-.animate-levitate {
-  animation: levitate 4s ease-in-out infinite;
-}
-
 @keyframes translating-page-gradient-shift {
   0% {
     background-position: 0% 50%;
@@ -3531,8 +3522,8 @@ article span {
   /* Doubled class for specificity: the padding this overrides comes from a Tailwind
      `max-md:pt-[...]` utility, which ties with a single class and would win on source order. */
   .landing-column.landing-column {
-    /* Clears the now single-row header (3.5rem + safe area) with a little room for the
-       illustration's 3px bob (see @keyframes levitate), so it never grazes the header. */
+    /* Clears the now single-row header (3.5rem + safe area) with a little room, so the
+       illustration never grazes the header. */
     padding-top: max(4rem, calc(env(safe-area-inset-top, 0px) + 3.75rem));
   }
   .landing-column .hero-mark--literary {
