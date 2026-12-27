@@ -3561,7 +3561,7 @@ article span {
 }
 
 /* Filigree — whisper, not performance (~20% lighter + slightly smaller motif) */
-/* A thin twining vine, kept faint so the books stay the loudest thing on the page. The short one stands alone between two sections;
+/* A single thin vine, kept faint so the books stay the loudest thing on the page. The short one stands alone between two sections;
    beside a label it grows out both ways to the edges of the row. */
 .vine-divider {
   display: block;
