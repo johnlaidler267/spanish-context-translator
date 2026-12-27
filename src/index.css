@@ -3561,32 +3561,32 @@ article span {
 }
 
 /* Filigree — whisper, not performance (~20% lighter + slightly smaller motif) */
-/* A single thin vine, kept faint so the books stay the loudest thing on the page. The short one stands alone between two sections;
-   beside a label it grows out both ways to the edges of the row. */
-.vine-divider {
+/* A faint pencil ripple, the same blue as the water in Gil's bowl. The short one stands alone
+   between two sections; beside a label it runs out both ways and fades toward the row's edges. */
+.water-divider {
   display: block;
-  width: 220px;
-  height: 30px;
-  background: url("/vine/short.svg") center / contain no-repeat;
+  width: 200px;
+  height: 24px;
+  background: url("/water/short.svg") center / contain no-repeat;
 }
-.dark .vine-divider { background-image: url("/vine/short-dark.svg"); }
-.vine-label {
+.water-label {
   display: flex;
   align-items: center;
   gap: 0.875rem;
   line-height: 1;
 }
-.vine-label::before,
-.vine-label::after {
+.water-label::before,
+.water-label::after {
   content: "";
   flex: 1;
-  height: 32px;
-  margin-block: -0.5rem;
-  background: url("/vine/left.svg") right center / contain no-repeat;
+  height: 24px;
+  margin-block: -0.25rem;
+  background: url("/water/left.svg") right center / contain no-repeat;
 }
-.vine-label::after { background: url("/vine/right.svg") left center / contain no-repeat; }
-.dark .vine-label::before { background-image: url("/vine/left-dark.svg"); }
-.dark .vine-label::after { background-image: url("/vine/right-dark.svg"); }
+.water-label::after { background: url("/water/right.svg") left center / contain no-repeat; }
+.dark .water-divider,
+.dark .water-label::before,
+.dark .water-label::after { opacity: 0.6; }
 
 /* Gil peeking over the search bar, hands on its top edge. Desktop only: phones have no room. */
 .composer-gil {
@@ -3774,8 +3774,8 @@ article span {
 .continue-reading .sample-excerpt-label {
   margin-bottom: 0.5rem;
 }
-/* Room for the leaves between the search bar and the cards. */
-.continue-reading .vine-label {
+/* Room for the ripple between the search bar and the cards. */
+.continue-reading .water-label {
   margin: 0.5rem 0 0.75rem;
 }
 .continue-reading__row .discover-card__frame {

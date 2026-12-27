@@ -1,6 +1,6 @@
 /**
  * Home, for a reader with a book in progress: Gil peeks over the search bar next to the greeting,
- * and the vine runs from the "Continue reading" label out to the card edges. Checks Gil never
+ * and the water line runs from the "Continue reading" label out to the card edges. Checks Gil never
  * covers the greeting (he steps aside for a long name) and stays off phones.
  */
 import { test, expect, type Page } from "@playwright/test"
@@ -36,8 +36,8 @@ for (const [name, shown] of [["Juan", true], ["Mariana", true], ["Marianna", fal
   })
 }
 
-test("phone: the vine without Gil", async ({ page }) => {
+test("phone: the water line without Gil", async ({ page }) => {
   await openHome(page, "Juan", 390)
-  await expect(page.locator(".vine-divider")).toBeVisible()
+  await expect(page.locator(".water-divider")).toBeVisible()
   await expect(page.locator(".composer-gil")).toBeHidden()
 })
