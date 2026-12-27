@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { Loader2, LogIn, Settings2 } from "lucide-react"
+import { Loader2, LogIn } from "lucide-react"
+import { SketchIcon, SketchRing, SketchRule } from "@/components/landing/sketch-icon"
 import { AuthCta } from "@/components/auth/auth-cta"
 import { useAuth } from "@/contexts/auth-context"
 import { useSubscriptionOptional } from "@/contexts/subscription-context"
@@ -109,15 +110,17 @@ export function LandingSidebarProfile({
    * opacity-modified utility — see the discover-modal__cta hover fix for the same issue.
    */
   const avatarClass =
-    "flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-ui-sm font-semibold no-underline outline-none ring-2 ring-transparent focus-visible:ring-ring transition-[transform,box-shadow] duration-200 ease-out hover:shadow-[0_0_0_4px_rgba(201,122,90,0.25)] motion-safe:hover:scale-105 motion-safe:active:scale-100"
+    "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-ui-sm font-semibold no-underline outline-none ring-2 ring-transparent focus-visible:ring-ring transition-[transform,box-shadow] duration-200 ease-out hover:shadow-[0_0_0_4px_rgba(201,122,90,0.25)] motion-safe:hover:scale-105 motion-safe:active:scale-100"
 
   if (compactRail) {
     return (
-      <div className="overflow-hidden border-t border-border/50 px-2 py-3 font-sans">
+      <div className="overflow-hidden px-2 pb-3 font-sans">
+      <SketchRule className="mb-3" />
         <div className="flex flex-col items-center">
           {user ? (
             <Link to="/settings" className={avatarClass} aria-label="Settings" title="Settings">
               {letterInitial}
+              <SketchRing />
             </Link>
           ) : (
             // The collapsed rail has no room for a label, so the guest gets the
@@ -131,6 +134,7 @@ export function LandingSidebarProfile({
               title="Sign in"
             >
               <LogIn className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
+              <SketchRing />
             </button>
           )}
         </div>
@@ -140,7 +144,8 @@ export function LandingSidebarProfile({
 
   if (!user) {
     return (
-      <div className="overflow-hidden border-t border-border/50 px-3 py-3 font-sans">
+      <div className="overflow-hidden px-3 pb-3 font-sans">
+      <SketchRule className="mb-3" />
         <p className="text-ui-2xs leading-snug text-muted-foreground">
           Save your place in every story.
         </p>
@@ -150,17 +155,19 @@ export function LandingSidebarProfile({
   }
 
   return (
-    <div className="overflow-hidden border-t border-border/50 px-3 py-3 font-sans">
+    <div className="overflow-hidden px-3 pb-3 font-sans">
+      <SketchRule className="mb-3" />
       <div className="flex items-center gap-2.5">
         <Link to="/settings" className={avatarClass} aria-label="Account and settings">
           {letterInitial}
+          <SketchRing />
         </Link>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <p className="truncate text-sm font-semibold leading-none text-foreground">{titleName}</p>
           {planLine}
         </div>
         <Link to="/settings" className={iconBtn} aria-label="Settings and account">
-          <Settings2 className="h-4 w-4" strokeWidth={1.65} aria-hidden />
+          <SketchIcon name="settings" />
         </Link>
       </div>
     </div>

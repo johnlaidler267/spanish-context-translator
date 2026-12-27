@@ -805,9 +805,119 @@ html.lector-reading-session .global-corner-letter {
   left: 0;
   right: 0;
   top: 0;
-  border-radius: var(--radius);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
   will-change: transform, height;
+}
+
+/* Sidebar drawn in Gil's pencil style (sketch-icon.tsx). The current page's icon is colored in. */
+.landing-sidebar {
+  --pencil: #2f2926;
+  --pencil-soft: color-mix(in srgb, var(--pencil) 30%, transparent);
+  --pencil-shading: #f0b98f;
+}
+.dark .landing-sidebar {
+  --pencil: #eae0d5;
+  --pencil-shading: #7a4c35;
+}
+.sketch-icon {
+  position: relative;
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sketch-icon__lines {
+  stroke: var(--pencil);
+  stroke-width: 2.9;
+}
+.sketch-icon__edge {
+  display: none;
+}
+/* In the dark, a colored drawing keeps its dark ink and gets a thin cream edge, like Gil himself. */
+.dark .sketch-icon--colored .sketch-icon__edge {
+  display: block;
+  stroke: #eae0d5;
+  stroke-width: 6.4;
+}
+.dark .sketch-icon--colored .sketch-icon__lines {
+  stroke: #2f2926;
+}
+.sketch-icon__color {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.sketch-icon--colored .sketch-icon__color {
+  opacity: 1;
+}
+/* Pointing at another page colors its icon in, as a preview of the current-page look. */
+@media (hover: hover) {
+  .landing-sidebar a:hover .sketch-icon__color {
+    opacity: 1;
+  }
+  .dark .landing-sidebar nav a:hover .sketch-icon__edge {
+    display: block;
+    stroke: #eae0d5;
+    stroke-width: 6.4;
+  }
+  .dark .landing-sidebar nav a:hover .sketch-icon__lines {
+    stroke: #2f2926;
+  }
+}
+.sketch-box {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 1.6px;
+  stroke-linecap: round;
+}
+.sketch-shading {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--pencil-shading);
+  stroke-width: 2.4px;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+.sketch-ring {
+  position: absolute;
+  inset: -2px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.sketch-rule {
+  display: block;
+  min-width: 0;
+}
+.sketch-rule svg {
+  display: block;
+  width: 100%;
+  height: 6px;
+  fill: none;
+  stroke: var(--pencil-soft);
+  stroke-width: 1.3px;
+  stroke-linecap: round;
+}
+.sketch-button {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .sketch-button:enabled:hover {
+    transform: translateY(-2px);
+  }
 }
 
 /* Editorial typography — body opacity & line-height.
