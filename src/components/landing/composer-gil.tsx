@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
 
-// Coordinates are the drawing's own (viewBox of public/gil/peek.svg). The file has no pupil; it's
+// Coordinates are the drawing's own (viewBox of public/gil/peek-no-pupil.svg). The file has no pupil; it's
 // drawn here, on top, clipped to the part of the eye below his heavy eyelid.
 const VIEW_BOX = "30 -16 140 128"
 const EYE = { x: 83, y: 61 }

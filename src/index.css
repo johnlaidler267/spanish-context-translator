@@ -3552,7 +3552,9 @@ article span {
 }
 
 /* Filigree — whisper, not performance (~20% lighter + slightly smaller motif) */
-/* Gil peeking over the search bar, hands on its top edge. Desktop only: phones have no room. */
+/* Gil peeking over the search bar, hands on its top edge. Desktop only: phones have no room.
+   Changing the drawing? Give it a new file name: browsers keep the old one, and an old eye under
+   the live pupil (composer-gil.tsx) looks like two pupils. */
 .composer-gil {
   display: none;
   position: absolute;
@@ -3561,10 +3563,10 @@ article span {
   top: -69px;
   width: 84px;
   aspect-ratio: 140 / 128;
-  background: url("/gil/peek.svg") center / contain no-repeat;
+  background: url("/gil/peek-no-pupil.svg") center / contain no-repeat;
   pointer-events: none;
 }
-.dark .composer-gil { background-image: url("/gil/peek-dark.svg"); }
+.dark .composer-gil { background-image: url("/gil/peek-no-pupil-dark.svg"); }
 .composer-gil svg { display: block; width: 100%; height: 100%; }
 .composer-gil__pupil { transition: transform 140ms ease-out; }
 @media (min-width: 1024px) {
