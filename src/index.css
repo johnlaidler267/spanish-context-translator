@@ -1229,6 +1229,44 @@ article span {
   background: #232321;
   border-color: rgba(255, 255, 255, 0.08);
 }
+/* Gil with his magnifying glass, hands on the card's top edge (demo-gil.tsx). His spot fills the gap
+   between the switches, and he sits it out when that gap is too narrow for him.
+   Changing the drawing? Give it a new file name: browsers keep the old one. */
+.landing-demo__gil-spot {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  container-type: inline-size;
+  pointer-events: none;
+}
+.demo-gil {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  /* The card's edge is the switches' bottom margin below, and his hands hang 12/128 over it. */
+  bottom: calc(-0.65rem - 7px);
+  width: 88px;
+  aspect-ratio: 154 / 128;
+  transform: translateX(-50%);
+  background: url("/gil/lens.svg") center / contain no-repeat;
+}
+.dark .demo-gil { background-image: url("/gil/lens-dark.svg"); }
+.demo-gil svg { display: block; width: 100%; height: 100%; }
+/* His eye wanders: a quick look somewhere, a pause, then somewhere else. */
+@media (prefers-reduced-motion: no-preference) {
+  .demo-gil__pupil { animation: demo-gil-look 9s ease-in-out infinite; }
+}
+@keyframes demo-gil-look {
+  0%, 18% { transform: none; }
+  21%, 36% { transform: translate(-6px, 3px); }
+  40%, 54% { transform: translate(13px, 2px); }
+  58%, 68% { transform: translate(5px, 5px); }
+  71%, 84% { transform: translate(-5px, -2px); }
+  88%, 100% { transform: none; }
+}
+@container (max-width: 100px) {
+  .demo-gil { display: none; }
+}
 /* Phone walkthrough hand (landing-demo.tsx): its fingertip sits on the point the script moves,
    so the tooltip opens just above it the way it does for a real finger. */
 .landing-demo__hand-layer {
@@ -4792,6 +4830,21 @@ article span {
   .landing-eyebrow:has(+ .landing-demo-title) { display: none; }
   .landing-demo__levels { display: none; }
   .landing-demo__controls { margin-bottom: 1rem; }
+  /* Gil fits beside the "Free" note. Without it (signed in) he'd be up against the headline. */
+  .landing-demo__gil-spot { display: none; }
+  .landing-free-note--hero + .landing-demo .landing-demo__gil-spot {
+    display: block;
+    position: absolute;
+    right: 14px;
+    bottom: 100%;
+    width: 64px;
+    container-type: normal;
+  }
+  .demo-gil { width: 64px; bottom: -5px; }
+}
+/* The narrowest phones have no room for him beside the headline. */
+@media (max-width: 349px) {
+  .landing-free-note--hero + .landing-demo .landing-demo__gil-spot { display: none; }
 }
 /* Short phone browsers (in-app browsers on smaller iPhones, SE-size phones): tighten the hero's
    type so headline, whole demo sentence, short read and composer fit without scrolling. */

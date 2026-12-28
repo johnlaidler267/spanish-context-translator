@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { MousePointer2, Pointer } from "lucide-react"
+import { DemoGil } from "@/components/landing/demo-gil"
 import { TextChunk } from "@/components/reading/text-chunk"
 import { DEMO_LEVELS, demoPassage, phoneExcerpt, type DemoLanguage, type DemoLevel } from "@/lib/landing/demo-passages"
 import type { DemoCopy } from "@/lib/landing/demo-copy"
@@ -202,6 +203,14 @@ export function LandingDemo({
   }
   const isEmulatedMouse = () => Date.now() - lastTouchAt.current < 1000
 
+  // Stands on the card's top edge: in the gap between the two switches, or on a phone (where they
+  // aren't above the card) at its right end.
+  const gil = (
+    <span className="landing-demo__gil-spot">
+      <DemoGil />
+    </span>
+  )
+
   const controls = (
     <div className="landing-demo__controls">
       <div className="landing-demo__segmented" role="group" aria-label={copy.languageGroup}>
@@ -217,6 +226,7 @@ export function LandingDemo({
           </button>
         ))}
       </div>
+      {!isPhone && gil}
       <div className="landing-demo__segmented landing-demo__levels" role="group" aria-label={copy.levelGroup}>
         {DEMO_LEVELS.map((opt) => (
           <button
@@ -240,6 +250,7 @@ export function LandingDemo({
           showcase tooltip opens on its own above a second-line phrase and would cover them. */}
       {!isPhone && controls}
       <div className="landing-demo__card">
+        {isPhone && gil}
         {/* Desktop only: on a phone the headline right above already says it, and the
             switches take this spot. */}
         {isPhone ? (
