@@ -82,14 +82,20 @@ async function mockGuestReading(page: Page) {
   })
 }
 
-for (const [name, viewport, selector] of [
-  ["phone", { width: 390, height: 750 }, ".landing-guest-pick-line"],
-  ["desktop", { width: 1280, height: 800 }, ".continue-reading__row .discover-card"],
+/** Opens on a chapter title, which sits lower on the page and puts the big first letter under it. */
+const CHAPTER_STORY = { ...OPEN_STORY, body_text: `CAPÍTULO I\n\n${STORY}`, preview: `CAPÍTULO I\n\n${STORY}` }
+
+for (const [name, viewport, selector, story] of [
+  ["phone", { width: 390, height: 750 }, ".landing-guest-pick-line", OPEN_STORY],
+  ["desktop", { width: 1280, height: 800 }, ".continue-reading__row .discover-card", OPEN_STORY],
+  ["phone, chapter title", { width: 390, height: 750 }, ".landing-guest-pick-line", CHAPTER_STORY],
+  ["desktop, chapter title", { width: 1280, height: 800 }, ".continue-reading__row .discover-card", CHAPTER_STORY],
 ] as const) {
+  const phone = name.startsWith("phone")
   test.describe(`words, ${name}`, () => {
-    test.use({ viewport, isMobile: name === "phone", hasTouch: name === "phone" })
+    test.use({ viewport, isMobile: phone, hasTouch: phone })
     test("the first lines are on the page from the start and end up where the reader sets them", async ({ page }) => {
-      await setupMocks(page, { signedIn: false, discoverItems: [OPEN_STORY] })
+      await setupMocks(page, { signedIn: false, discoverItems: [story] })
       await mockGuestReading(page)
       await page.goto("/")
       const card = page.locator(selector).first()

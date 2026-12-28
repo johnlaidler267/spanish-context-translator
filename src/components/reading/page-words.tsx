@@ -1,5 +1,5 @@
 import { useMemo } from "react"
-import { canShowDropCap } from "@/lib/reading/drop-cap"
+import { dropCapBlock } from "@/lib/reading/drop-cap"
 import { ARTICLE_COLUMN_CLASS, ARTICLE_TEXT_CLASS, READING_CONTENT_TOP_MOBILE_REM } from "@/lib/reading/reading-layout"
 import {
   findSectionHeadingBlocks,
@@ -33,10 +33,11 @@ export function PageWords({
     const blocks = verse ? [] : groupItemsIntoParagraphBlocks(items).filter((b) => b.kind === "paragraph")
     const continues = !verse && firstParagraphContinuesFromPriorPage(items, isFirstPage)
     const headings = findSectionHeadingBlocks(blocks, continues)
-    const firstBody = blocks.findIndex((_, i) => !headings.has(i))
-    const canDrop =
-      isFirstPage && firstBody >= 0 && canShowDropCap(reconciledItemsText(blocks[firstBody]!.entries.map((e) => e.item)))
-    return { verse, blocks, continues, headings, dropCapIndex: canDrop ? firstBody : -1 }
+    const dropCapIndex = dropCapBlock(
+      blocks.map((b, i) => ({ text: reconciledItemsText(b.entries.map((e) => e.item)), isHeading: headings.has(i) })),
+      isFirstPage,
+    )
+    return { verse, blocks, continues, headings, dropCapIndex }
   }, [text, isFirstPage])
 
   return (
@@ -46,7 +47,9 @@ export function PageWords({
     >
       {/* On a phone the reading toolbar sits where the title would be. */}
       {title && (
-        <p className="mb-6 text-center font-sans text-base font-bold text-muted-foreground max-md:hidden">{title}</p>
+        <p className="mb-6 text-center font-reading text-[0.9375rem] font-medium uppercase tracking-[0.16em] text-reading-folio max-md:hidden">
+          {title}
+        </p>
       )}
       <div
         data-page-words

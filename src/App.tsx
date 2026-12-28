@@ -28,6 +28,7 @@ import {
   ArticleContent,
   ReadMode,
   ReadingHeader,
+  ChapterEnd,
   LookBackNote,
   PreviouslyNote,
   FirstReadTip,
@@ -73,6 +74,7 @@ import type { ReadingTheme } from "@/components/reading/theme-toggle"
 import { getStoredLandingDraft, setStoredLandingDraft } from "@/lib/storage/landing-draft-storage"
 import { getStoredReadingTheme, setStoredReadingTheme } from "@/lib/storage/theme-storage"
 import { isLandingArtReady, whenLandingArtReady } from "@/lib/landing-art-warmup"
+import { findChapterEndings } from "@/lib/reading/chapters"
 import { resumeLineFromSentences } from "@/lib/reading/resume-line"
 import { getResumePage, saveResumePage } from "@/lib/storage/resume-page-storage"
 import { getReadingProgressEntry, setReadingProgress } from "@/lib/storage/reading-progress-storage"
@@ -82,6 +84,7 @@ import {
 } from "@/lib/storage/language-learning-account"
 import {
   getStoredLanguageLearningPreferences,
+  LEARNING_LANGUAGE_LABEL,
   normalizeLanguageLearningPreferences,
   type LearningLanguage,
 } from "@/lib/storage/language-learning-preferences"
@@ -507,6 +510,12 @@ export default function App() {
     currentPageRef.current = { contentId: activeReadingContentId, pageIndex: articlePageIndex }
   }, [activeReadingContentId, articlePageIndex])
   const [readingSessionId, setReadingSessionId] = useState(0)
+  /** The page (0-based) whose chapter ending is showing in place of the text, if any. */
+  const [chapterEndPage, setChapterEndPage] = useState<number | null>(null)
+  /** Side the page came in from after a chapter ending, for the page-turn motion. */
+  const [enterFrom, setEnterFrom] = useState<1 | -1 | null>(null)
+  // Turning back to that page later should show its text, not the ending again.
+  if (chapterEndPage != null && chapterEndPage !== articlePageIndex) setChapterEndPage(null)
   /** Increment when Read mode goes to previous article page from first step (land on last read step). */
   const [readEnterLastStepNonce, setReadEnterLastStepNonce] = useState(0)
   /** Last `readEnterLastStepNonce` applied by ReadMode (avoids remount / Strict Mode re-applying). */
@@ -1170,6 +1179,8 @@ export default function App() {
           : null
         setSourcePages(pages)
         setArticlePageIndex(initialPageIndex)
+        setChapterEndPage(null)
+        setEnterFrom(null)
         setActiveReadingContentId(contentId ?? null)
         setActiveReadingTitle(contentTitle ?? null)
         setActiveReadingIsBook(isBook)
@@ -1536,6 +1547,8 @@ export default function App() {
     setActiveReadingIsUpload(false)
     setRecapNote(null)
     setReadReturn(null)
+    setChapterEndPage(null)
+    setEnterFrom(null)
     pageStartSentenceIndicesRef.current = []
     clampedResumeRef.current = null
     setPageTopFillPaddingPx([])
@@ -1564,6 +1577,14 @@ export default function App() {
   const handleExitReadingToHome = useCallback(() => exitReading("home"), [exitReading])
 
   const totalPages = sourcePages.length
+  const chapterEndings = useMemo(() => findChapterEndings(sourcePages), [sourcePages])
+  /** The ending of the chapter being read; undefined in the last one, or a book without chapters. */
+  const currentEnding = useMemo(() => {
+    for (const ending of chapterEndings.values()) {
+      if (articlePageIndex >= ending.startPage && articlePageIndex <= ending.lastPage) return ending
+    }
+    return undefined
+  }, [chapterEndings, articlePageIndex])
   const findCharacter = useCharacterCards(
     activeReadingContentId,
     sourcePages,
@@ -1936,8 +1957,27 @@ export default function App() {
 
     const goArticleNext = () => {
       if (articlePageIndex >= totalPages - 1 || articleLoading) return
+      if (currentEnding?.lastPage === articlePageIndex && !lookBack) {
+        setChapterEndPage(articlePageIndex)
+        return
+      }
+      setEnterFrom(null)
       goToArticlePage(articlePageIndex + 1)
     }
+
+    const continueFromChapterEnd = () => {
+      setEnterFrom(1)
+      goToArticlePage(articlePageIndex + 1)
+    }
+
+    const backFromChapterEnd = () => {
+      setEnterFrom(-1)
+      setChapterEndPage(null)
+      // Read mode mounts afresh: land on the page's last step, where the reader was.
+      setReadEnterLastStepNonce((n) => n + 1)
+    }
+
+    const showingEnding = chapterEndPage === articlePageIndex ? currentEnding : undefined
 
     const goToArticlePageInput = (page1Based: number) => {
       goToArticlePage(page1Based - 1)
@@ -2018,13 +2058,16 @@ export default function App() {
       // would only ever be a second loading indicator stacked on top of that one.
       <Suspense fallback={null}>
         <main
-          className={`min-h-app bg-background ${viewportMain}`}
+          className={`reading-page min-h-app bg-background ${viewportMain}`}
           style={{ maxHeight: "100dvh" }}
         >
           <div className="shrink-0">
             <ReadingHeader
               mode={viewMode}
-              onModeChange={setViewMode}
+              onModeChange={(mode) => {
+                setEnterFrom(null)
+                setViewMode(mode)
+              }}
               onBack={handleBack}
               theme={readingTheme}
               onThemeChange={setReadingTheme}
@@ -2039,7 +2082,21 @@ export default function App() {
             className={`flex min-h-0 flex-1 flex-col overflow-x-hidden max-md:overflow-hidden md:overflow-y-auto${openedFromCard ? "" : " animate-fade-in-up"}`}
             onClick={handleReadingSurfaceTap}
           >
-            {viewMode === "article" && totalPages > 0 ? (
+            {showingEnding ? (
+              <ChapterEnd
+                ending={showingEnding}
+                languageLabel={LEARNING_LANGUAGE_LABEL[getStoredLanguageLearningPreferences().learning]}
+                bookTitle={activeReadingTitle}
+                percentThrough={Math.round(((articlePageIndex + 1) / totalPages) * 100)}
+                chapterText={sourcePages
+                  .slice(showingEnding.startPage, showingEnding.lastPage + 1)
+                  .map(pageSourceText)
+                  .join(" ")}
+                nextLoading={nextPageLoading}
+                onContinue={continueFromChapterEnd}
+                onBack={backFromChapterEnd}
+              />
+            ) : viewMode === "article" && totalPages > 0 ? (
               <div className="flex w-full min-h-0 flex-1 flex-col">
                 <ArticleContent
                   items={articleItems}
@@ -2051,6 +2108,7 @@ export default function App() {
                   hoverTtsEnabled={hoverTtsEnabled}
                   findCharacter={findCharacter}
                   onOpenMention={openMention}
+                  enterFrom={enterFrom}
                   highlightName={highlightName}
                   bookTitle={activeReadingTitle}
                   runningHeadHidden={toolbarVisible}
@@ -2093,6 +2151,7 @@ export default function App() {
                   hoverTtsEnabled={hoverTtsEnabled}
                   findCharacter={findCharacter}
                   onOpenMention={openMention}
+                  enterFrom={enterFrom}
                   initialStep={readReturn?.pageIndex === articlePageIndex ? readReturn.step : 0}
                 />
               </div>
@@ -2108,6 +2167,7 @@ export default function App() {
                   hoverTtsEnabled={hoverTtsEnabled}
                   findCharacter={findCharacter}
                   onOpenMention={openMention}
+                  enterFrom={enterFrom}
                   highlightName={highlightName}
                   bookTitle={activeReadingTitle}
                   runningHeadHidden={toolbarVisible}

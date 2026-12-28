@@ -13,7 +13,7 @@ import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react"
 import { ARTICLE_COLUMN_CLASS, ARTICLE_TEXT_CLASS, READING_CONTENT_TOP_MOBILE_REM } from "@/lib/reading/reading-layout"
 import { ChapterMark } from "@/components/reading/chapter-mark"
 import { TextChunk } from "@/components/reading/text-chunk"
-import { canShowDropCap } from "@/lib/reading/drop-cap"
+import { dropCapBlock } from "@/lib/reading/drop-cap"
 import {
   gapBetweenReconciledChunks,
   looksLikeLineBreakHeavySource,
@@ -46,7 +46,7 @@ import { useChunkDetails } from "@/hooks/use-chunk-details"
 import { useLandingShellNewChat } from "@/components/landing/landing-shell-layout"
 import { AppErrorModal } from "@/components/app-error-modal"
 import { MobileReadingEdgeTurn } from "@/components/reading/mobile-reading-edge-turn"
-import { useReadingPageEnterAnimation } from "@/hooks/use-reading-page-enter"
+import { usePageTurnMotion, type TurnDirection } from "@/hooks/use-page-turn-motion"
 import {
   cancelHoverSpeech,
   speakHoverChunk,
@@ -97,6 +97,8 @@ interface ArticleContentProps {
   onOpenMention?: (page: number, name: string) => void
   /** A character's name to pick out on this page, after opening one of their mentions. */
   highlightName?: string | null
+  /** Which side this page was turned from, when it mounts in place of a chapter ending. */
+  enterFrom?: TurnDirection | null
 }
 
 const CHUNK_HOVER_GAP_CLEAR_MS = 90
@@ -129,6 +131,7 @@ export function ArticleContent({
   onOpenMention,
   highlightName = null,
   errorDetail = null,
+  enterFrom = null,
 }: ArticleContentProps) {
   const [errorModalDismissed, setErrorModalDismissed] = useState(false)
   // Reset during render (not in an effect) when the page or error changes, so a new error is
@@ -393,7 +396,7 @@ export function ArticleContent({
     }
   }, [hoverTtsEnabled])
 
-  const { pageEnterStyle } = useReadingPageEnterAnimation(pageKey)
+  usePageTurnMotion(touchSurfaceRef, pageKey, 0, enterFrom)
 
   /** Replacing `key={pageKey}` remount — keep scroll at top per page without remounting (WebKit skips enter anim on fresh nodes). */
   useLayoutEffect(() => {
@@ -418,15 +421,7 @@ export function ArticleContent({
     [items, isVerseLike],
   )
 
-  /**
-   * Drop cap: only the very first page (no pagination = the only page), and only for prose —
-   * verse already gets its own treatment above, and a drop cap fights the "Page 1 of N" framing
-   * on later pages. Skipped when the page opens with a chapter heading (see below): the heading
-   * already signals "a new section starts here", and floating the initial next to it looks off.
-   */
   const isFirstPage = !pagination || pagination.pageIndex === 0
-  const showDropCapBase =
-    !loading && !errorMessage && isFirstPage && !isVerseLike && items != null && items[0]?.type !== "chapter"
 
   /** A later page that opens mid-paragraph (the previous page's paragraph carrying over) gets no
    * first-line indent on that opening paragraph — an indent there reads as a new paragraph. */
@@ -440,18 +435,17 @@ export function ArticleContent({
     return findSectionHeadingBlocks(paragraphBlocks, firstParagraphContinues)
   }, [paragraphBlocks, firstParagraphContinues])
 
-  /** Page 1's drop cap goes on the first real paragraph, after any opening section titles. */
+  /** The first paragraph of the book, or of a chapter that opens this page (see dropCapBlock). */
   const dropCapBlockIndex = useMemo(() => {
-    if (!showDropCapBase || !paragraphBlocks) return -1
-    for (let bi = 0; bi < paragraphBlocks.length; bi++) {
-      const block = paragraphBlocks[bi]!
-      if (block.kind !== "paragraph") return -1
-      if (sectionHeadingBlocks.has(bi)) continue
-      const text = block.entries.map((e) => (e.item.type === "text" ? e.item.text : e.item.chunk)).join("")
-      return canShowDropCap(text) ? bi : -1
-    }
-    return -1
-  }, [showDropCapBase, paragraphBlocks, sectionHeadingBlocks])
+    if (loading || errorMessage || !paragraphBlocks) return -1
+    return dropCapBlock(
+      paragraphBlocks.map((block, bi) => ({
+        text: block.kind === "chapter" ? block.item.label : reconciledItemsText(block.entries.map((e) => e.item)),
+        isHeading: block.kind === "chapter" || sectionHeadingBlocks.has(bi),
+      })),
+      isFirstPage,
+    )
+  }, [loading, errorMessage, paragraphBlocks, sectionHeadingBlocks, isFirstPage])
 
   const handleGlobalClick = useCallback((e: MouseEvent) => {
     const target = e.target as HTMLElement
@@ -522,12 +516,11 @@ export function ArticleContent({
         */
         <p
           className={cn(
-            "text-center md:font-sans md:text-base md:font-bold md:text-muted-foreground",
-            // Mobile: a book running head in the page's own Garamond — spaced caps in the folio's
+            "text-center font-reading font-medium uppercase tracking-[0.16em] text-reading-folio md:text-[0.9375rem]",
+            // A book running head in the page's own Garamond — spaced caps in the folio's
             // colour, so it pairs with the serif "Page X of Y" at the bottom instead of being the
-            // one bold sans line on the page. One line; a long title truncates rather than wraps.
-            "max-md:font-reading max-md:text-[0.8125rem] max-md:font-medium max-md:uppercase",
-            "max-md:tracking-[0.16em] max-md:text-reading-folio max-md:truncate",
+            // one bold sans line on the page. On a phone a long title truncates rather than wraps.
+            "max-md:text-[0.8125rem] max-md:truncate",
             "max-md:absolute max-md:inset-x-6 max-md:top-[calc(env(safe-area-inset-top,0px)+1.25rem)] max-md:mb-0",
             // Mobile: the reading toolbar occupies this same strip while it's showing, so the
             // running head steps aside for it (and comes back when the toolbar idles out) rather
@@ -550,7 +543,6 @@ export function ArticleContent({
       <article
         ref={touchSurfaceRef}
         style={{
-          ...pageEnterStyle,
           // Desktop vertical-fill polish only (see measurePageTopFillPaddingPx) — always 0 on
           // mobile, so this never touches the mobile top offset (--reading-content-top above).
           ...(topFillPaddingPx > 0 ? { paddingTop: `${topFillPaddingPx}px` } : null),
@@ -770,8 +762,8 @@ export function ArticleContent({
                 style={{ width: `${((pagination.pageIndex + 1) / pagination.pageCount) * 100}%` }}
               />
             </span>
-            <span className="text-sm font-sans text-muted-foreground tabular-nums max-md:font-serif max-md:text-ui-lg max-md:text-reading-folio">
-              <span className="max-md:text-reading-folio-label max-md:italic">Page</span>{" "}
+            <span className="font-serif text-ui-lg text-reading-folio tabular-nums">
+              <span className="italic text-reading-folio-label">Page</span>{" "}
               {pageJumpEditing ? (
                 <input
                   ref={pageJumpInputRef}
@@ -806,7 +798,7 @@ export function ArticleContent({
                   {pagination.pageIndex + 1}
                 </button>
               )}{" "}
-              <span className="max-md:text-reading-folio-dim">of</span>{" "}
+              <span className="text-reading-folio-dim">of</span>{" "}
               {pagination.pageCount}
             </span>
           </div>

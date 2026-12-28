@@ -31,7 +31,7 @@ import { useChunkDetails } from "@/hooks/use-chunk-details"
 import { useLandingShellNewChat } from "@/components/landing/landing-shell-layout"
 import { AppErrorModal } from "@/components/app-error-modal"
 import { MobileReadingEdgeTurn } from "@/components/reading/mobile-reading-edge-turn"
-import { useReadingPageEnterAnimation } from "@/hooks/use-reading-page-enter"
+import { usePageTurnMotion, type TurnDirection } from "@/hooks/use-page-turn-motion"
 import {
   cancelHoverSpeech,
   speakHoverChunk,
@@ -74,6 +74,8 @@ interface ReadModeProps {
   onOpenMention?: (page: number, name: string, step: number) => void
   /** Step to open on, when returning to a page left partway through. */
   initialStep?: number
+  /** Which side this page was turned from, when it mounts in place of a chapter ending. */
+  enterFrom?: TurnDirection | null
 }
 
 /** Brief delay before clearing hover over inter-chunk gaps (read + article pointer paths). */
@@ -105,6 +107,7 @@ export function ReadMode({
   findCharacter,
   onOpenMention,
   initialStep = 0,
+  enterFrom = null,
 }: ReadModeProps) {
   const [nextPageErrorDismissed, setNextPageErrorDismissed] = useState(false)
   // Reset during render (not in an effect) so a new error is never painted as already-dismissed.
@@ -348,9 +351,7 @@ export function ReadMode({
   }, [hoverTtsEnabled])
 
   const totalSentences = sentences.length
-  /** Linear read position — changes on every sentence (and article page) so enter anim can run per step */
-  const readEnterAnimKey = readStepOffset + currentSentenceIndex
-  const { pageEnterStyle } = useReadingPageEnterAnimation(readEnterAnimKey)
+  usePageTurnMotion(touchSurfaceRef, readPageKey, currentSentenceIndex, enterFrom)
 
   /** Current sentence as plain text for LLM context */
   const currentSentenceText = useMemo(
@@ -538,7 +539,6 @@ export function ReadMode({
         )}
         <div
           ref={touchSurfaceRef}
-          style={pageEnterStyle}
           className={cn(
             "block w-full font-reading text-[2.34375rem] md:text-[3.45rem] lg:text-[4.3125rem] max-md:leading-[1.52] md:leading-snug text-center text-foreground text-balance selection:bg-primary/20",
             // No iOS long-press callout: it can swallow the lift of a press-and-hold explore.

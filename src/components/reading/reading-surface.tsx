@@ -14,6 +14,7 @@
 export { ReadingHeader } from "@/components/reading/reading-header"
 export { ArticleContent } from "@/components/reading/article-content"
 export { ReadMode } from "@/components/reading/read-mode"
+export { ChapterEnd } from "@/components/reading/chapter-end"
 export { LookBackNote } from "@/components/reading/look-back-note"
 export { PreviouslyNote } from "@/components/reading/previously-note"
 export { FirstReadTip } from "@/components/reading/first-read-tip"

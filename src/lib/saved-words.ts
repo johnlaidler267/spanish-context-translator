@@ -58,6 +58,22 @@ export function sentenceAround(text: string, word: string): string {
   return clip(flat.slice(start, end).trim())
 }
 
+/** How many saved words were saved from this stretch of text, going by the sentence kept with each. */
+export function countSavedFrom(
+  words: readonly Pick<SavedWord, "sentence" | "source_title">[],
+  text: string,
+  title: string | null,
+): number {
+  // Spacing differs between the page as shown and its source, so compare without any.
+  const bare = (s: string) => s.replace(/[\s\u2063]+/gu, "").replace(/…$/u, "")
+  const source = bare(text)
+  return words.filter((w) => {
+    if (w.source_title && title && w.source_title !== title) return false
+    const sentence = bare(w.sentence ?? "")
+    return sentence !== "" && source.includes(sentence)
+  }).length
+}
+
 function clip(s: string): string {
   return s.length > MAX_SENTENCE_CHARS ? `${s.slice(0, MAX_SENTENCE_CHARS - 1).trimEnd()}…` : s
 }

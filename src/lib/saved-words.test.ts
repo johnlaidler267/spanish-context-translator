@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { canSaveWords, savedWordKey, sentenceAround } from "@/lib/saved-words"
+import { canSaveWords, countSavedFrom, savedWordKey, sentenceAround } from "@/lib/saved-words"
 import type { User } from "@supabase/supabase-js"
 
 describe("sentenceAround", () => {
@@ -37,5 +37,18 @@ describe("savedWordKey / canSaveWords", () => {
     expect(canSaveWords(null)).toBe(false)
     expect(canSaveWords({ id: "a", is_anonymous: true } as User)).toBe(false)
     expect(canSaveWords({ id: "a", is_anonymous: false } as User)).toBe(true)
+  })
+})
+
+describe("countSavedFrom", () => {
+  const text = "El zorro corría por el bosque.\n\nSe detuvo junto al río."
+  const saved = (sentence: string | null, source_title: string | null = null) => ({ sentence, source_title })
+
+  it("counts words whose sentence is in the text, whatever the spacing", () => {
+    expect(countSavedFrom([saved("El zorro  corría por el bosque."), saved("Otra cosa."), saved(null)], text, "Zorro")).toBe(1)
+  })
+
+  it("leaves out words saved from another book", () => {
+    expect(countSavedFrom([saved("Se detuvo junto al río.", "Otro"), saved("Se detuvo junto al río.", "Zorro")], text, "Zorro")).toBe(1)
   })
 })

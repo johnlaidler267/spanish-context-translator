@@ -5,7 +5,8 @@
  * Read-mode uses larger type; article pagination still follows article body metrics.
  */
 
-import { canShowDropCap } from "@/lib/reading/drop-cap"
+import { findChapterStarts } from "@/lib/reading/chapters"
+import { dropCapBlock } from "@/lib/reading/drop-cap"
 import { looksLikeSectionHeading, markSectionHeadings } from "@/lib/reading/section-heading"
 import { READING_CONTENT_TOP_MOBILE_REM } from "@/lib/reading/reading-layout"
 import type { PageSplitLimits } from "@/lib/translate"
@@ -123,7 +124,7 @@ function desktopTitleReservePx(isMobile: boolean, title: string | null | undefin
   if (isMobile || !title || typeof document === "undefined") return 0
   const probe = document.createElement("p")
   probe.setAttribute("aria-hidden", "true")
-  probe.className = "text-center font-sans text-base font-bold"
+  probe.className = "text-center font-reading text-[0.9375rem] font-medium uppercase tracking-[0.16em]"
   Object.assign(probe.style, {
     position: "fixed",
     visibility: "hidden",
@@ -324,7 +325,7 @@ function createChapterHeadingProbe(label: string): HTMLDivElement {
 /**
  * Mirrors ArticleContent's render structure: verse is one flat `whitespace-pre-line` block, and
  * prose is one indented `<p>` per paragraph (split on {@link PARAGRAPH_BREAK_MARKER}), with the
- * book's very first paragraph getting the drop cap instead of the indent. Standalone Roman-numeral
+ * first paragraph of the book or of a chapter getting the drop cap (see dropCapBlock). Standalone Roman-numeral
  * lines become `.chapter-heading` blocks in both, as they do on screen.
  *
  * Prose used to be measured as a single run of text with the (invisible) markers inline, so a
@@ -350,42 +351,38 @@ function setRealFitProbeText(probe: HTMLDivElement, text: string, isFirstPage: b
     return
   }
   probe.style.whiteSpace = "normal"
-  // No drop cap when the page opens with a chapter heading (see ArticleContent's showDropCap).
-  let dropCapPending =
-    isFirstPage && segments[0]?.kind === "text"
   // A later page opening mid-paragraph renders that paragraph unindented (see ArticleContent's
   // firstParagraphContinues).
-  let continuationPending =
-    !isFirstPage && segments[0]?.kind === "text" && opensMidParagraph(segments[0].text)
+  const continues = !isFirstPage && segments[0]?.kind === "text" && opensMidParagraph(segments[0].text)
+  const blocks = segments.flatMap((seg) =>
+    seg.kind === "chapter"
+      ? [{ mark: true, text: seg.label }]
+      : seg.text
+          .split(PARAGRAPH_BREAK_MARKER)
+          .filter((part) => part.length > 0)
+          .map((part) => ({ mark: false, text: part })),
+  )
   // Same section-title detection as ArticleContent, over the page's prose paragraphs in order.
-  const paragraphs: string[] = []
-  for (const seg of segments) {
-    if (seg.kind === "text") for (const part of seg.text.split(PARAGRAPH_BREAK_MARKER)) if (part.length > 0) paragraphs.push(part)
-  }
-  const headingMarks = markSectionHeadings(paragraphs, continuationPending)
+  const headingMarks = markSectionHeadings(blocks.filter((b) => !b.mark).map((b) => b.text), continues)
   let paraIndex = 0
-  for (const seg of segments) {
-    if (seg.kind === "chapter") {
-      probe.appendChild(createChapterHeadingProbe(seg.label))
-      dropCapPending = false
-      continue
+  const isHeading = blocks.map((b) => b.mark || headingMarks[paraIndex++]!)
+  const dropCap = dropCapBlock(blocks.map((b, i) => ({ text: b.text, isHeading: isHeading[i]! })), isFirstPage)
+  blocks.forEach((block, i) => {
+    if (block.mark) {
+      probe.appendChild(createChapterHeadingProbe(block.text))
+      return
     }
-    for (const part of seg.text.split(PARAGRAPH_BREAK_MARKER)) {
-      if (part.length === 0) continue
-      const p = document.createElement("p")
-      if (headingMarks[paraIndex++]) {
-        p.className = "section-heading"
-        continuationPending = false
-      } else {
-        p.className =
-          dropCapPending && canShowDropCap(part) ? "article-drop-cap" : continuationPending ? "" : "indent-5 md:indent-7"
-        dropCapPending = false
-        continuationPending = false
-      }
-      p.textContent = part
-      probe.appendChild(p)
-    }
-  }
+    const p = document.createElement("p")
+    p.className = isHeading[i]
+      ? "section-heading"
+      : i === dropCap
+        ? "article-drop-cap"
+        : i === 0 && continues
+          ? ""
+          : "indent-5 md:indent-7"
+    p.textContent = block.text
+    probe.appendChild(p)
+  })
 }
 
 /**
@@ -667,6 +664,10 @@ export async function reflowPagesForRealFit(
   const flatPieces = pages.flat().filter((p) => p.length > 0)
   if (flatPieces.length === 0) return { pages, topFillPaddingPx: pages.map(() => 0) }
 
+  // Every chapter starts on a fresh page. Piece indices hold still while packing: a piece cut
+  // across two pages has its remainder put back in the same slot.
+  const chapterStarts = findChapterStarts(flatPieces).slice(1).map((c) => c.piece)
+
   const probe = createRealFitProbe(isMobile, width - REAL_FIT_WIDTH_SAFETY_PX, height)
   let fitsCallCount = 0
   // Updated by `fits` on every call to the just-measured real height — lets callers below reuse
@@ -702,8 +703,8 @@ export async function reflowPagesForRealFit(
   // common case is exactly two measurements: `guess` fits, `guess + 1` doesn't. Worst case is still
   // O(log MAX_LOOKAHEAD_PIECES) measurements over at most MAX_LOOKAHEAD_PIECES pieces of text,
   // regardless of how far into the book this page starts or how the estimate was biased.
-  const packOnePage = (start: number, flatPieces: readonly string[], guess: number): PackedPage => {
-    const maxLen = Math.min(flatPieces.length - start, MAX_LOOKAHEAD_PIECES)
+  const packOnePage = (start: number, end: number, flatPieces: readonly string[], guess: number): PackedPage => {
+    const maxLen = Math.min(end - start, MAX_LOOKAHEAD_PIECES)
     const measure = (n: number) => fits(flatPieces.slice(start, start + n))
     // Invariant: a prefix of `lo` pieces fits (0 = none known to), `hi` pieces overflows
     // (`maxLen + 1` = nothing within reach is known to overflow).
@@ -746,7 +747,7 @@ export async function reflowPagesForRealFit(
     }
 
     if (hi > maxLen) {
-      // Either the whole rest of the book fits, or we hit the lookahead cap while everything so
+      // Either the whole rest of the chapter fits, or we hit the lookahead cap while everything so
       // far still fits (an unusually short-sentence-heavy stretch) -- take it as-is. A page
       // ending at the cap instead of wherever the box would truly stop filling is the accepted
       // tradeoff for bounding cost.
@@ -804,6 +805,7 @@ export async function reflowPagesForRealFit(
     const result: string[][] = []
     const resultHeights: number[] = []
     let startIdx = 0
+    let chapter = 0
 
     // Safety valve only — a real bug elsewhere must never hang the tab forever. Bounded by piece
     // count (not page count): each page now costs at most ~(window-growth doublings + one binary
@@ -816,8 +818,12 @@ export async function reflowPagesForRealFit(
 
     while (startIdx < flatPieces.length && fitsCallCount < maxFitsCalls) {
       packingFirstPage = result.length === 0
-      let packed = packOnePage(startIdx, flatPieces, guess)
-      const stranded = countStrandedTitlePieces(
+      while (chapter < chapterStarts.length && chapterStarts[chapter]! <= startIdx) chapter++
+      const chapterEnd = chapterStarts[chapter] ?? flatPieces.length
+      let packed = packOnePage(startIdx, chapterEnd, flatPieces, guess)
+      const endsChapter =
+        chapter < chapterStarts.length && startIdx + packed.usedWholePieces === chapterEnd && !packed.splitRemainder
+      const stranded = endsChapter ? 0 : countStrandedTitlePieces(
         packed.pieces,
         packed.splitRemainder,
         flatPieces[startIdx + packed.usedWholePieces + (packed.splitRemainder ? 1 : 0)],
@@ -829,7 +835,8 @@ export async function reflowPagesForRealFit(
       }
       guess = Math.max(1, packed.pieces.length)
       result.push(packed.pieces)
-      resultHeights.push(packed.height)
+      // A chapter's last page is short on purpose: Infinity keeps its text at the top of the page.
+      resultHeights.push(endsChapter ? Number.POSITIVE_INFINITY : packed.height)
       startIdx += packed.usedWholePieces
       if (packed.splitRemainder) {
         // One piece was cut mid-piece to fill this page down to the line — put the rest of that

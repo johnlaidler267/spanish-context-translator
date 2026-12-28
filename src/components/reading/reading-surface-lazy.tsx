@@ -26,6 +26,9 @@ export const ArticleContent = lazyRoute(() =>
   loadReadingSurface().then((m) => ({ default: m.ArticleContent })),
 )
 export const ReadMode = lazyRoute(() => loadReadingSurface().then((m) => ({ default: m.ReadMode })))
+export const ChapterEnd = lazyRoute(() =>
+  loadReadingSurface().then((m) => ({ default: m.ChapterEnd })),
+)
 export const LookBackNote = lazyRoute(() =>
   loadReadingSurface().then((m) => ({ default: m.LookBackNote })),
 )
@@ -46,6 +49,6 @@ export const FirstReadTip = lazyRoute(() =>
 export function preloadReadingSurface(): Promise<unknown> {
   // Each one keeps its own record of being loaded, so ask all of them (still one download).
   return Promise.all(
-    [ReadingHeader, ArticleContent, ReadMode, LookBackNote, PreviouslyNote, FirstReadTip].map((c) => c.preload()),
+    [ReadingHeader, ArticleContent, ReadMode, ChapterEnd, LookBackNote, PreviouslyNote, FirstReadTip].map((c) => c.preload()),
   )
 }

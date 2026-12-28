@@ -23,6 +23,7 @@ const PAGINATION_SOURCE_FILES = [
   'src/lib/reading/reading-layout.ts',
   'src/lib/reading/section-heading.ts',
   'src/lib/reading/drop-cap.ts',
+  'src/lib/reading/chapters.ts',
   'src/lib/storage/book-layout-cache.ts',
 ]
 const paginationSourceHash = (() => {
