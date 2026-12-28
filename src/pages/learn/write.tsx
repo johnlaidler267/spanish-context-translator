@@ -290,7 +290,7 @@ function WriteCard({
               </Button>
               {result !== "shown" && !right && verdict !== "asking" && (
                 <button type="button" onClick={() => setClaimed(true)} className="text-sm text-primary underline underline-offset-4">
-                  Mine means the same
+                  {result.maybeTypo ? "I was right" : "Mine means the same"}
                 </button>
               )}
             </>
