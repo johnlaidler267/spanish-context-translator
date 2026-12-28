@@ -95,22 +95,37 @@ for (const [who, options] of [
   ["a guest", { signedIn: false }],
   ["a lapsed subscriber", { subscription: { status: "canceled", plan_id: "pro", past_due_since: null } }],
 ] as const) {
-  test(`${who} sees what Write it is and the way to Pro, not the exercise`, async ({ page }) => {
+  test(`${who} gets one free round, then the way to Pro`, async ({ page }) => {
     await setupMocks(page, options)
+    await page.goto("/learn")
+    const row = page.getByRole("link", { name: /Write it\s*Pro/ })
+    await expect(row).toContainText("Your first 5 sentences are free")
+    await row.click()
+    const write = async (n: number) => {
+      for (let i = 0; i < n; i++) {
+        await page.getByRole("button", { name: "Show answer" }).click()
+        await page.getByRole("button", { name: /^(Next|See results)$/ }).click()
+      }
+    }
+
+    // Leaving partway keeps what's left instead of starting over or locking early.
+    await write(2)
+    await page.getByRole("button", { name: "End round" }).click()
+    await expect(row).toContainText("3 free sentences left")
+    await row.click()
+    await expect(page.getByText("1 of 3")).toBeVisible()
+    await write(3)
+    await expect(page.getByText("That was your free round.")).toBeVisible()
+    await expect(page.getByRole("button", { name: "Another round" })).toHaveCount(0)
+
     await page.goto("/learn/write")
-    await expect(page.getByText("Write it is part of Pro.")).toBeVisible()
+    await expect(page.getByText("You've written your 5 free sentences.")).toBeVisible()
     await expect(page.getByLabel("Your translation")).toHaveCount(0)
     await page.getByRole("link", { name: "See Pro" }).click()
     await expect(page).toHaveURL(/\/upgrade$/)
-    await expect(page.getByText("Write it: put real book sentences into Spanish")).toBeVisible()
+    await expect(page.getByText("Every Write it sentence")).toBeVisible()
   })
 }
-
-test("the Learn card says Pro only to readers without it", async ({ page }) => {
-  await setupMocks(page)
-  await page.goto("/learn")
-  await expect(page.getByRole("link", { name: /Write it\s*Pro/ })).toBeVisible()
-})
 
 test("the sentence on the Learn page is the one the round opens with", async ({ page }) => {
   await setupMocks(page, { subscription: PRO })

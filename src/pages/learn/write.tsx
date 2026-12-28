@@ -10,7 +10,8 @@ import { useHasFeature } from "@/hooks/use-has-feature"
 import { loadWrittenSentences, markSentenceWritten } from "@/lib/learn/progress-storage"
 import { askIfItWorks, askTheDifference, MAX_ANSWER_CHARS, type WriteVerdict } from "@/lib/learn/write-ai-check"
 import { checkWriting, firstLetters, swapFromMarks, type MarkedWord, type Swap, type WriteCheck } from "@/lib/learn/write-check"
-import { englishOf, pickWriteRound, quoteOf, type WritePhrase, type WriteSentence } from "@/lib/learn/write-sentences"
+import { englishOf, pickWriteRound, quoteOf, WRITE_SENTENCES, type WritePhrase, type WriteSentence } from "@/lib/learn/write-sentences"
+import { FREE_WRITE_IT_SENTENCES } from "@/lib/subscription/tiers"
 import { cn } from "@/lib/utils"
 
 const ACCENT_KEYS = ["á", "é", "í", "ó", "ú", "ñ"]
@@ -19,10 +20,12 @@ const ACCENT_KEYS = ["á", "é", "í", "ó", "ú", "ñ"]
 type HelpLevel = 1 | 2 | 3
 type Done = { sentence: WriteSentence; right: boolean; helped: WritePhrase[] }
 
-/** Write it is part of Pro: everyone else sees what it is and where to get it. */
+/** Write it is part of Pro, after a free round: then everyone else sees where to get more. */
 export default function LearnWritePage() {
   const { has, isLoading } = useHasFeature("writeIt")
-  if (has) return <WriteRound />
+  // Counted once, on opening: the free round must not lock itself while it's being written.
+  const [freeLeft] = useState(() => FREE_WRITE_IT_SENTENCES - loadWrittenSentences().length)
+  if (has || (!isLoading && freeLeft > 0)) return <WriteRound size={has ? undefined : freeLeft} hasPro={has} />
   return (
     <LearnPageShell back={{ to: "/learn", label: "Learn" }}>
       {isLoading ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading" /> : <WriteLocked />}
@@ -54,22 +57,30 @@ function WriteLocked() {
         </p>
       </figure>
       <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <Link
-          to="/upgrade"
-          className="inline-flex h-10 items-center rounded-full bg-primary px-7 text-base font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          See Pro
-        </Link>
-        <span className="text-sm text-muted-foreground">Write it is part of Pro.</span>
+        <SeePro />
+        <span className="text-sm text-muted-foreground">
+          You&apos;ve written your {FREE_WRITE_IT_SENTENCES} free sentences. The rest are part of Pro.
+        </span>
       </div>
     </div>
   )
 }
 
+function SeePro() {
+  return (
+    <Link
+      to="/upgrade"
+      className="inline-flex h-10 items-center rounded-full bg-primary px-7 text-base font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
+      See Pro
+    </Link>
+  )
+}
+
 /** Read an English sentence, write the Spanish, then see how the book put it. */
-function WriteRound() {
+function WriteRound({ size, hasPro }: { size?: number; hasPro: boolean }) {
   const navigate = useNavigate()
-  const [round, setRound] = useState(() => pickWriteRound(loadWrittenSentences()))
+  const [round, setRound] = useState(() => pickWriteRound(loadWrittenSentences(), size))
   const [index, setIndex] = useState(0)
   const [done, setDone] = useState<Done[]>([])
 
@@ -78,6 +89,7 @@ function WriteRound() {
       <LearnPageShell back={{ to: "/learn", label: "Learn" }}>
         <WriteResults
           done={done}
+          hasPro={hasPro}
           onAgain={() => {
             setRound(pickWriteRound(loadWrittenSentences()))
             setIndex(0)
@@ -498,7 +510,17 @@ function MarkedText({ words, marks, className, testId }: { words: MarkedWord[]; 
   )
 }
 
-function WriteResults({ done, onAgain, onDone }: { done: Done[]; onAgain: () => void; onDone: () => void }) {
+function WriteResults({
+  done,
+  hasPro,
+  onAgain,
+  onDone,
+}: {
+  done: Done[]
+  hasPro: boolean
+  onAgain: () => void
+  onDone: () => void
+}) {
   const right = done.filter((d) => d.right).length
   const helped = done.flatMap((d) => d.helped)
   return (
@@ -539,10 +561,20 @@ function WriteResults({ done, onAgain, onDone }: { done: Done[]; onAgain: () => 
           </ul>
         </section>
       )}
-      <div className="mt-8 flex flex-wrap items-center gap-3">
-        <Button className="rounded-full px-7" onClick={onAgain}>
-          Another round
-        </Button>
+      {!hasPro && (
+        <p className="mt-8 text-[0.95rem] text-foreground">
+          That was your free round. Pro has {WRITE_SENTENCES.length - FREE_WRITE_IT_SENTENCES} more sentences, and whole books to
+          read.
+        </p>
+      )}
+      <div className={cn("flex flex-wrap items-center gap-3", hasPro ? "mt-8" : "mt-4")}>
+        {hasPro ? (
+          <Button className="rounded-full px-7" onClick={onAgain}>
+            Another round
+          </Button>
+        ) : (
+          <SeePro />
+        )}
         <Button variant="ghost" onClick={onDone}>
           Done
         </Button>

@@ -22,6 +22,7 @@ import {
   formatPrice,
   formatAnnualMonthlyEquivalent,
   normalizeTierId,
+  FREE_WRITE_IT_SENTENCES,
   PRO_FAIR_USE_CHARS_PER_DAY,
   PRO_FAIR_USE_CHARS_PER_MONTH,
   type TierId,
@@ -288,6 +289,10 @@ function getFreeTierIncludeRows(): { feature: string; limitHint: string }[] {
       limitHint: pages != null ? `The first ${pages} pages of each book` : "Limited pages per book",
     },
     {
+      feature: "Write it: put lines from real books into Spanish",
+      limitHint: `One round of ${FREE_WRITE_IT_SENTENCES} sentences`,
+    },
+    {
       feature: "Read mode, voice input and saved words",
       limitHint: "Included",
     },
@@ -299,7 +304,7 @@ const PRO_TIER_PLUS: string[] = [
   "Read whole books, not just the first pages",
   "Paste as much as you want each day",
   "Paste full articles and chapters, not just a paragraph",
-  "Write it: put real book sentences into Spanish and see what to fix",
+  "Every Write it sentence: put lines from real books into Spanish and see what to fix",
 ]
 
 /** Footnote under the cards: the real Pro caps, so "as much as you want" stays honest. */

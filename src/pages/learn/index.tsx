@@ -8,6 +8,7 @@ import { useHasFeature } from "@/hooks/use-has-feature"
 import { useLanguageLearningPreferences } from "@/hooks/use-language-learning-preferences"
 import { LESSON_LANGUAGES, lessonsFor } from "@/lib/learn/lessons"
 import { pickWriteRound, WRITE_EXAMPLE, WRITE_ROUND_SIZE, WRITE_SENTENCES } from "@/lib/learn/write-sentences"
+import { FREE_WRITE_IT_SENTENCES } from "@/lib/subscription/tiers"
 import { loadCompletedLessons, loadDrillSettings, loadTenseStats, loadWrittenSentences, recordTenseAnswer } from "@/lib/learn/progress-storage"
 
 /** The list by name while it's short; a long one would stretch the card, so just how many. */
@@ -32,6 +33,7 @@ export default function LearnPage() {
   const [completed] = useState(loadCompletedLessons)
   const { has: hasWriteIt, isLoading: planLoading } = useHasFeature("writeIt")
   const [written] = useState(loadWrittenSentences)
+  const freeLeft = FREE_WRITE_IT_SENTENCES - written.length
   const { learning } = useLanguageLearningPreferences()
   const hasConjugation = learning === "spanish"
   const lessons = lessonsFor(learning)
@@ -123,9 +125,19 @@ export default function LearnPage() {
       </div>
       <div className="mt-3.5 lg:mt-5">
         <WriteItRow
-          sentence={hasWriteIt ? pickWriteRound(written)[0] : WRITE_EXAMPLE}
+          sentence={hasWriteIt || freeLeft > 0 ? pickWriteRound(written)[0] : WRITE_EXAMPLE}
           progress={
-            !hasWriteIt ? null : written.length === 0 ? (
+            planLoading ? null : !hasWriteIt ? (
+              freeLeft >= FREE_WRITE_IT_SENTENCES ? (
+                <>Your first {FREE_WRITE_IT_SENTENCES} sentences are free</>
+              ) : freeLeft > 0 ? (
+                <>
+                  {freeLeft} free {freeLeft === 1 ? "sentence" : "sentences"} left
+                </>
+              ) : (
+                <>You&apos;ve written your {FREE_WRITE_IT_SENTENCES} free sentences</>
+              )
+            ) : written.length === 0 ? (
               <>{WRITE_ROUND_SIZE} sentences a round</>
             ) : written.length >= WRITE_SENTENCES.length ? (
               <>All {WRITE_SENTENCES.length} written. Go around again.</>
@@ -138,7 +150,7 @@ export default function LearnPage() {
               </>
             )
           }
-          action={hasWriteIt || planLoading ? "Start writing" : "See how it works"}
+          action={hasWriteIt || planLoading ? "Start writing" : freeLeft > 0 ? "Try it free" : "Get more"}
           pro={!hasWriteIt && !planLoading}
         />
       </div>

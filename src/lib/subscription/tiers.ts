@@ -11,7 +11,10 @@
  * features; major when restructuring the shape itself.
  */
 
-export const TIERS_CONFIG_VERSION = "2.1.0"
+export const TIERS_CONFIG_VERSION = "2.1.1"
+
+/** One round of "Write it" to try before Pro (counted on the device, not the server). */
+export const FREE_WRITE_IT_SENTENCES = 5
 
 /** Pro fair-use caps (mirrors `supabase/functions/_shared/tiers.ts`). */
 export const PRO_FAIR_USE_CHARS_PER_MONTH = 4_000_000
@@ -138,7 +141,7 @@ export interface TierFeatureFlags {
   articleMode: boolean
   readMode: boolean
   voiceInput: boolean
-  /** "Write it" on the Learn page: writing whole sentences, checked by the AI. */
+  /** "Write it" on the Learn page: writing whole sentences, checked by the AI. Without it, FREE_WRITE_IT_SENTENCES. */
   writeIt: boolean
   exportTranslations: boolean
   apiAccess: boolean
