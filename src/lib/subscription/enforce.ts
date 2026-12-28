@@ -8,7 +8,8 @@
  * Three-level outcome:
  *   clean   — well under limit, proceed silently
  *   warning — approaching limit (≥80 %), proceed but show a nudge
- *   blocked — at/over limit, stop the action and show the upgrade modal
+ *   blocked — would go over the limit (using exactly all of it is fine), stop the action and
+ *             show the upgrade modal
  *
  * Usage:
  *   const guard = useEnforcement()
@@ -32,7 +33,7 @@ import {
 
 /** Warn when any checked metric's fill ratio reaches this value (0–1). */
 export const WARN_RATIO  = 0.80
-/** Hard block when any checked metric's fill ratio reaches this value. */
+/** Hard block when an action would take any checked metric's fill ratio past this value. */
 export const BLOCK_RATIO = 1.00
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -51,7 +52,7 @@ export interface GuardResult {
   level:   EnforcementLevel
   /** False only when level === "blocked". */
   allowed: boolean
-  /** Metrics at or over BLOCK_RATIO. */
+  /** Metrics this action would take past BLOCK_RATIO. */
   blocked: MetricGuardStatus[]
   /** Metrics between WARN_RATIO and BLOCK_RATIO. */
   warned:  MetricGuardStatus[]
@@ -103,7 +104,7 @@ export function checkLimits(
     if (status.limit !== null) {
       if (PER_SUBMISSION_LIMIT_METRICS.has(metric)) {
         ratioAfter = status.limit > 0 ? proposed / status.limit : null
-        const isBlocked = ratioAfter != null ? ratioAfter >= blockRatio : proposed > status.limit
+        const isBlocked = ratioAfter != null ? ratioAfter > blockRatio : proposed > status.limit
         if (isBlocked) {
           level = "blocked"
         } else if (ratioAfter != null && ratioAfter >= warnRatio) {
@@ -116,7 +117,7 @@ export function checkLimits(
           : 1
 
         const isBlocked = status.limit > 0
-          ? ratioAfter >= blockRatio
+          ? ratioAfter > blockRatio
           : status.current + proposed > status.limit
         if (isBlocked) {
           level = "blocked"

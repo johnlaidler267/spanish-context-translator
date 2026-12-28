@@ -42,11 +42,11 @@ describe("checkLimits — cumulative metric (texts_submitted, limit=5)", () => {
     expect(result.allowed).toBe(true)
   })
 
-  it("blocks exactly at the limit — matches the docstring's 'at/over limit' contract", () => {
+  it("allows the last one: 5 a day means the 5th goes through, as on the server", () => {
     const counters = { ...zeroCounters(), texts_submitted: 4 }
     const result = checkLimits(counters, limits, { texts_submitted: 1 })
-    expect(result.level).toBe("blocked")
-    expect(result.allowed).toBe(false)
+    expect(result.level).toBe("warning")
+    expect(result.allowed).toBe(true)
   })
 
   it("blocks over the limit", () => {
@@ -81,8 +81,8 @@ describe("checkLimits — per-submission metric (chars_processed, limit=100)", (
     expect(checkLimits(zeroCounters(), limits, { chars_processed: 50 }).level).toBe("clean")
   })
 
-  it("blocks exactly at the cap", () => {
-    expect(checkLimits(zeroCounters(), limits, { chars_processed: 100 }).level).toBe("blocked")
+  it("allows exactly the cap", () => {
+    expect(checkLimits(zeroCounters(), limits, { chars_processed: 100 }).allowed).toBe(true)
   })
 
   it("blocks over the cap", () => {
