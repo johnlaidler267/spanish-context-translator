@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { Link, useNavigate } from "react-router-dom"
-import { Check, Loader2 } from "lucide-react"
+import { Check } from "lucide-react"
 import { Confetti } from "@/components/words/confetti"
+import { InkText, inkWord } from "@/components/ink-text"
+import { ThinkingMark } from "@/components/thinking-mark"
 import { Button } from "@/components/ui/button"
 import { DrillTopBar } from "@/components/learn/conjugation-answer"
 import { LearnHeading, LearnPageShell } from "@/components/learn/learn-page-shell"
@@ -28,7 +30,7 @@ export default function LearnWritePage() {
   if (has || (!isLoading && freeLeft > 0)) return <WriteRound size={has ? undefined : freeLeft} hasPro={has} />
   return (
     <LearnPageShell back={{ to: "/learn", label: "Learn" }}>
-      {isLoading ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading" /> : <WriteLocked />}
+      {isLoading ? <ThinkingMark label="Loading" /> : <WriteLocked />}
     </LearnPageShell>
   )
 }
@@ -383,7 +385,7 @@ function WriteResult({
           )}
         >
           {right && <Check className="h-4 w-4 shrink-0" aria-hidden />}
-          {headline(result, verdict, claimed)}
+          <InkText text={headline(result, verdict, claimed)} />
         </p>
         {result !== "shown" && result.accents && <p className="mt-1 text-sm text-muted-foreground">Just mind the accents.</p>}
         {result !== "shown" && result.misspelled.length > 0 && (
@@ -394,10 +396,10 @@ function WriteResult({
             </span>
           </p>
         )}
-        {judged?.note && !claimed && <p className="mt-1 text-[0.95rem] text-foreground">{judged.note}</p>}
+        {judged?.note && !claimed && <p className="mt-1 text-[0.95rem] text-foreground"><InkText text={judged.note} startAt={2} /></p>}
         {verdict === "asking" && (
           <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Checking if yours works too
+            <ThinkingMark className="-my-0.5 -ml-1" /> Checking if yours works too
           </p>
         )}
       </div>
@@ -412,10 +414,10 @@ function WriteResult({
       </p>
       {result === "shown" ? (
         <p lang="es" translate="no" data-testid="write-book" className="font-reading text-[1.4rem] leading-snug text-foreground">
-          {quoteOf(sentence)}
+          <InkText text={quoteOf(sentence)} />
         </p>
       ) : (
-        <MarkedText words={result.book} marks={marks} className="write-mark--book" testId="write-book" />
+        <MarkedText words={result.book} marks={marks} className="write-mark--book" testId="write-book" arrives />
       )}
       {swaps.length > 0 && <Differences sentence={sentence} swaps={swaps} />}
       {notes.length > 0 && (
@@ -484,11 +486,11 @@ function Differences({ sentence, swaps }: { sentence: WriteSentence; swaps: Swap
       {answer && (
         <p role="status" data-testid="write-difference" className="text-[0.95rem] text-foreground">
           {answer === "asking" ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-label="Looking it up" />
+            <ThinkingMark label="Looking it up" className="-ml-1" />
           ) : answer === "failed" ? (
             "Couldn't look that up. Tap again to retry."
           ) : (
-            answer
+            <InkText text={answer} />
           )}
         </p>
       )}
@@ -496,13 +498,26 @@ function Differences({ sentence, swaps }: { sentence: WriteSentence; swaps: Swap
   )
 }
 
-function MarkedText({ words, marks, className, testId }: { words: MarkedWord[]; marks: boolean; className: string; testId: string }) {
+function MarkedText({
+  words,
+  marks,
+  className,
+  testId,
+  arrives,
+}: {
+  words: MarkedWord[]
+  marks: boolean
+  className: string
+  testId: string
+  /** Word by word on first showing: for text the reader hasn't seen, not their own. */
+  arrives?: boolean
+}) {
   return (
     <p lang="es" translate="no" data-testid={testId} className="break-words font-reading text-[1.4rem] leading-snug text-foreground">
       {words.map((w, i) => (
         <span key={i}>
           {i > 0 && " "}
-          {marks && w.mark ? <mark className={className}>{w.text}</mark> : w.text}
+          <span {...(arrives ? inkWord(i) : {})}>{marks && w.mark ? <mark className={className}>{w.text}</mark> : w.text}</span>
         </span>
       ))}
     </p>
