@@ -4759,3 +4759,88 @@ article span {
   .landing-demo__passage { font-size: 1.3rem; line-height: 1.55; }
 }
 
+/* ── Phone writing sheet (composer-sheet.tsx) ─────────────────────────────────────────────────
+   Everything sits at the top: the keyboard covers the bottom of the screen on an iPhone. */
+.textarea-field--opener {
+  text-align: start;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: text;
+}
+.composer-sheet {
+  position: fixed;
+  /* Runs past the bottom so the page can't peek through if iOS nudges the screen up. */
+  inset: 0 0 -50vh;
+  z-index: 60;
+  background: var(--background);
+  outline: none;
+}
+.composer-sheet__body {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  max-width: 800px;
+  margin-inline: auto;
+  padding: max(0.75rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px)) max(1rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
+}
+/* Newer iPhones float a bar with a ✓ just above the keyboard; keep the last line clear of it. */
+.composer-sheet__body--keyboard { padding-bottom: 3.75rem; }
+.composer-sheet__bar,
+.composer-sheet__tools {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.composer-sheet__bar { justify-content: space-between; }
+.composer-sheet__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: -11px;
+  border-radius: 10px;
+  color: var(--foreground);
+}
+.composer-sheet__submit { height: 40px; }
+.composer-sheet__submit:disabled { opacity: 0.38; }
+.composer-sheet__submit-label {
+  font-family: var(--font-sans);
+  font-size: var(--text-ui-sm);
+  font-weight: 500;
+}
+.composer-sheet__tools {
+  gap: 2px;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.composer-sheet__tools .quick-fill-group { margin-inline-start: -11px; }
+.composer-sheet__tools .voice-mic-btn { width: 40px; height: 40px; }
+.composer-sheet__tools .textarea-toolbar-left { margin-inline-start: auto; }
+/* No room above it here, so the note about the limit opens downward. */
+.composer-sheet__tools .char-limit-tip { top: calc(100% + 8px); bottom: auto; left: auto; right: 0; }
+.composer-sheet__tools .char-limit-tip::before,
+.composer-sheet__tools .char-limit-tip::after { display: none; }
+.composer-sheet__field {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  padding: 1rem 0 0;
+  border: 0;
+  background: transparent;
+  resize: none;
+  outline: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-family: var(--font-serif);
+  font-size: 1.25rem; /* 16px or more, or iOS zooms the page in on focus */
+  line-height: 1.6;
+  color: var(--foreground);
+  caret-color: var(--primary);
+}
+.composer-sheet__field::placeholder { color: var(--muted-foreground); opacity: 0.7; }
+/* The pale dark-mode button needs dark lettering to be readable. */
+.dark .composer-sheet__submit { color: #1a1a1a; }

@@ -10,6 +10,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react"
+import { flushSync } from "react-dom"
 import { Link } from "react-router-dom"
 import { ArrowRight, BookOpen, Music } from "lucide-react"
 import { useLandingShellNewChat } from "@/components/landing/landing-shell-layout"
@@ -22,6 +23,8 @@ import { getTier, type TierId } from "@/lib/subscription/tiers"
 import { pricingUiPlanIdFromRow, type SubscriptionRowLike } from "@/lib/subscription/subscription-display"
 import { LandingQuickFillControls } from "@/components/landing/landing-quick-fill-controls"
 import { ComposerGil } from "@/components/landing/composer-gil"
+import { COMPOSER_SHEET_MQ, ComposerSheet } from "@/components/landing/composer-sheet"
+import { useMediaQuery } from "@/hooks/use-media-query"
 import { DailyChallengeButton } from "@/components/landing/daily-challenge"
 import { useLandingContinueReading } from "@/components/landing/landing-continue-reading"
 import { ContentCard } from "@/pages/discover/content-card"
@@ -229,10 +232,28 @@ export function LandingScreen({
   const composerFormRef = useRef<HTMLFormElement>(null)
   const composerSubmitBtnRef = useRef<HTMLButtonElement>(null)
   const { registerNewChat, menuOpen } = useLandingShellNewChat()
+  /** Phones: the box in the page is only a button; writing happens in a full-screen sheet. */
+  const usesSheet = useMediaQuery(COMPOSER_SHEET_MQ)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const sheetFieldRef = useRef<HTMLTextAreaElement>(null)
+  /** Must run inside the tap: iOS shows the keyboard only for a focus() made during one, hence
+   *  flushSync, so the field exists before this returns. */
+  const openSheetToWrite = useCallback(() => {
+    flushSync(() => setSheetOpen(true))
+    const field = sheetFieldRef.current
+    if (!field) return
+    field.focus({ preventScroll: true })
+    field.setSelectionRange(field.value.length, field.value.length)
+  }, [])
+  /** Random / Learn / mic just filled the text: show it, without a keyboard over it. */
+  const showFilledText = () => {
+    if (usesSheet) setSheetOpen(true)
+  }
   const handleNewChat = useCallback(() => {
     setText("")
-    window.setTimeout(() => textareaRef.current?.focus(), 0)
-  }, [setText])
+    if (usesSheet) openSheetToWrite()
+    else window.setTimeout(() => textareaRef.current?.focus(), 0)
+  }, [setText, usesSheet, openSheetToWrite])
   useLayoutEffect(() => {
     registerNewChat(handleNewChat)
     return () => registerNewChat(null)
@@ -276,7 +297,9 @@ export function LandingScreen({
         generateRandomLearningParagraph(),
       )
       setText(paragraph)
+      showFilledText()
     } catch (e) {
+      setSheetOpen(false) // the error shows on the page, under the sheet
       setLearnErrorKind("random")
       setLearnError(e instanceof Error ? e.message : "No se pudo generar el texto.")
     } finally {
@@ -294,7 +317,9 @@ export function LandingScreen({
         fetchLearnRandomParagraph(),
       )
       setText(intro)
+      showFilledText()
     } catch (e) {
+      setSheetOpen(false)
       setLearnErrorKind("learn")
       setLearnError(e instanceof Error ? e.message : "No se pudo generar el texto.")
     } finally {
@@ -307,6 +332,7 @@ export function LandingScreen({
   const handleComposerSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!text.trim() || isLoading) return
+    setSheetOpen(false)
     onSubmit(text.trim())
   }
 
@@ -504,8 +530,9 @@ export function LandingScreen({
   const splitSlack = !showDemo && mobileRow != null
 
 
-  // One line until the reader clicks in, pastes, or fills it (Random/Learn/voice).
-  const composerSlim = !text && !focused
+  // One line until the reader clicks in, pastes, or fills it (Random/Learn/voice). On phones it
+  // stays one line, so nothing on the page moves.
+  const composerSlim = usesSheet || (!text && !focused)
 
   // Slim <-> full swaps the box's layout (row -> column), which CSS can't transition, so the
   // height used to snap and only the radius animated. Tween the height here instead. The
@@ -557,6 +584,93 @@ export function LandingScreen({
   // greeting into his spot (about 30 characters at this size), so he sits those out.
   const greetingLength = `${heroGreeting}, ${displayName ? `${displayName}, ` : ""}${heroTailPhrase}`.length
   const showGil = !isFirstVisit && greetingLength <= 29
+
+  // The box's buttons, shared by the box in the page and the phone's writing sheet.
+  const quickFill = (
+    <LandingQuickFillControls
+      onRandom={handleRandomPill}
+      onLearn={handleLearnPill}
+      randomPending={isRolling}
+      learnPending={isLearning}
+      disabled={isLoading}
+    />
+  )
+  const voiceButton = (
+    <VoiceInputButton
+      disabled={isLoading}
+      onTranscript={(t) => {
+        setText((prev) => appendTranscriptToField(prev, t))
+        showFilledText()
+      }}
+    />
+  )
+  const charCounter = showCharLimitCounter && (
+      <div
+        className="textarea-toolbar-left"
+        ref={charLimitTipWrapRef}
+        onPointerEnter={() => {
+          if (charLimitTipHoverEnabled) setCharLimitTipOpen(true)
+        }}
+        onPointerLeave={() => {
+          if (charLimitTipHoverEnabled) setCharLimitTipOpen(false)
+        }}
+        onFocusCapture={() => {
+          if (charLimitTipHoverEnabled) setCharLimitTipOpen(true)
+        }}
+        onBlurCapture={(e) => {
+          if (
+            charLimitTipHoverEnabled &&
+            !e.currentTarget.contains(e.relatedTarget as Node | null)
+          ) {
+            setCharLimitTipOpen(false)
+          }
+        }}
+      >
+        <button
+          type="button"
+          className={`char-limit-counter${charCountOverLimit ? " char-limit-counter--over" : ""}`}
+          aria-expanded={charLimitTipOpen}
+          aria-describedby={charLimitTipOpen ? "char-limit-tip" : undefined}
+          aria-label={
+            charLimitTipHoverEnabled
+              ? "Submission character limit. Hover for details."
+              : "Submission character limit. Tap for details."
+          }
+          onClick={() => {
+            if (!charLimitTipHoverEnabled) setCharLimitTipOpen((o) => !o)
+          }}
+        >
+          <span className="char-limit-counter-value">
+            {submissionCharCount.toLocaleString()}
+          </span>
+          <span className="char-limit-counter-sep" aria-hidden>
+            /
+          </span>
+          <span className="char-limit-counter-max">
+            {charsPerSubmissionLimit.toLocaleString()}
+          </span>
+        </button>
+        {charLimitTipOpen && (
+          <div
+            id="char-limit-tip"
+            className="char-limit-tip"
+            role="tooltip"
+            aria-label="Upgrade for unlimited"
+          >
+            <p className="char-limit-tip-text">
+              Upgrade to Pro for a much higher per-paste limit and generous monthly fair-use allowances.
+            </p>
+            <Link
+              to="/upgrade"
+              className="char-limit-tip-link"
+              onClick={() => setCharLimitTipOpen(false)}
+            >
+              View plans
+            </Link>
+          </div>
+        )}
+      </div>
+    )
 
   return (
     <>
@@ -728,20 +842,33 @@ export function LandingScreen({
               <span className="corner corner-bl" aria-hidden />
               <span className="corner corner-br" aria-hidden />
               <div className="textarea-input-area">
-                <textarea
-                  ref={textareaRef}
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  onFocus={() => setFocused(true)}
-                  onBlur={() => {
-                    setFocused(false)
-                    window.setTimeout(nudgeScrollAfterKeyboard, 50)
-                  }}
-                  placeholder=""
-                  className="textarea-field"
-                  disabled={isLoading}
-                />
+                {usesSheet ? (
+                  <button
+                    type="button"
+                    className="textarea-field textarea-field--opener"
+                    aria-label={text ? undefined : "Paste or write your own text"}
+                    aria-haspopup="dialog"
+                    disabled={isLoading}
+                    onClick={openSheetToWrite}
+                  >
+                    {text.trim().slice(0, 120)}
+                  </button>
+                ) : (
+                  <textarea
+                    ref={textareaRef}
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    onFocus={() => setFocused(true)}
+                    onBlur={() => {
+                      setFocused(false)
+                      window.setTimeout(nudgeScrollAfterKeyboard, 50)
+                    }}
+                    placeholder=""
+                    className="textarea-field"
+                    disabled={isLoading}
+                  />
+                )}
                 {!text && !focused && (
                   <span className="animated-placeholder" style={{ opacity: placeholderVisible ? 1 : 0 }}>
                     {showDemo ? demoCopy.pasteOwn(demoLanguage) : PLACEHOLDERS[placeholderIndex]}
@@ -749,80 +876,8 @@ export function LandingScreen({
                 )}
               </div>
               <div className="textarea-toolbar" aria-label="Composer actions">
-                <LandingQuickFillControls
-                  onRandom={handleRandomPill}
-                  onLearn={handleLearnPill}
-                  randomPending={isRolling}
-                  learnPending={isLearning}
-                  disabled={isLoading}
-                />
-                {showCharLimitCounter && (
-                  <div
-                    className="textarea-toolbar-left"
-                    ref={charLimitTipWrapRef}
-                    onPointerEnter={() => {
-                      if (charLimitTipHoverEnabled) setCharLimitTipOpen(true)
-                    }}
-                    onPointerLeave={() => {
-                      if (charLimitTipHoverEnabled) setCharLimitTipOpen(false)
-                    }}
-                    onFocusCapture={() => {
-                      if (charLimitTipHoverEnabled) setCharLimitTipOpen(true)
-                    }}
-                    onBlurCapture={(e) => {
-                      if (
-                        charLimitTipHoverEnabled &&
-                        !e.currentTarget.contains(e.relatedTarget as Node | null)
-                      ) {
-                        setCharLimitTipOpen(false)
-                      }
-                    }}
-                  >
-                    <button
-                      type="button"
-                      className={`char-limit-counter${charCountOverLimit ? " char-limit-counter--over" : ""}`}
-                      aria-expanded={charLimitTipOpen}
-                      aria-describedby={charLimitTipOpen ? "char-limit-tip" : undefined}
-                      aria-label={
-                        charLimitTipHoverEnabled
-                          ? "Submission character limit. Hover for details."
-                          : "Submission character limit. Tap for details."
-                      }
-                      onClick={() => {
-                        if (!charLimitTipHoverEnabled) setCharLimitTipOpen((o) => !o)
-                      }}
-                    >
-                      <span className="char-limit-counter-value">
-                        {submissionCharCount.toLocaleString()}
-                      </span>
-                      <span className="char-limit-counter-sep" aria-hidden>
-                        /
-                      </span>
-                      <span className="char-limit-counter-max">
-                        {charsPerSubmissionLimit.toLocaleString()}
-                      </span>
-                    </button>
-                    {charLimitTipOpen && (
-                      <div
-                        id="char-limit-tip"
-                        className="char-limit-tip"
-                        role="tooltip"
-                        aria-label="Upgrade for unlimited"
-                      >
-                        <p className="char-limit-tip-text">
-                          Upgrade to Pro for a much higher per-paste limit and generous monthly fair-use allowances.
-                        </p>
-                        <Link
-                          to="/upgrade"
-                          className="char-limit-tip-link"
-                          onClick={() => setCharLimitTipOpen(false)}
-                        >
-                          View plans
-                        </Link>
-                      </div>
-                    )}
-                  </div>
-                )}
+                {quickFill}
+                {!usesSheet && charCounter}
                 <div className="textarea-toolbar-right">
                   <button
                     ref={composerSubmitBtnRef}
@@ -838,10 +893,7 @@ export function LandingScreen({
                       <path d="M12 19V5M5 12l7-7 7 7" />
                     </svg>
                   </button>
-                  <VoiceInputButton
-                    disabled={isLoading}
-                    onTranscript={(t) => setText((prev) => appendTranscriptToField(prev, t))}
-                  />
+                  {voiceButton}
                 </div>
               </div>
             </div>
@@ -855,6 +907,23 @@ export function LandingScreen({
         </div>
       </div>
       </div>
+      <ComposerSheet
+        open={usesSheet && sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        onSubmit={handleComposerSubmit}
+        text={text}
+        onTextChange={setText}
+        fieldRef={sheetFieldRef}
+        placeholder={showDemo ? demoCopy.pasteOwn(demoLanguage) : "Paste or write anything…"}
+        disabled={isLoading}
+        tools={
+          <>
+            {quickFill}
+            {voiceButton}
+            {charCounter}
+          </>
+        }
+      />
       {/* Not on a first visit, where the demo is the one thing to try. */}
       {!isFirstVisit && langPrefs.learning === "spanish" && (
         <DailyChallengeButton catalog={featuredCatalog} onRead={onContinueReading} />

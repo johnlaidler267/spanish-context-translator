@@ -33,6 +33,7 @@ test.describe("mobile", () => {
   }) => {
     await page.goto("/")
 
+    await page.locator(".textarea-field").click() // on phones this opens the writing sheet
     await page.locator("textarea").fill("Hola. Adiós.")
     await page.getByRole("button", { name: "Start reading" }).click()
 

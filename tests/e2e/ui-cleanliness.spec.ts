@@ -76,6 +76,8 @@ const SAVED_WORDS = [
 
 async function openReader(page: Page, text: string) {
   await page.goto("/")
+  // On phones the box in the page is a button that opens the writing sheet.
+  await page.locator(".textarea-field").click()
   await page.locator("textarea").fill(text)
   await page.getByRole("button", { name: "Start reading" }).click()
 }
