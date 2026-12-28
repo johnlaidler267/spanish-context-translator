@@ -70,6 +70,10 @@ interface ReadModeProps {
   hoverTtsEnabled?: boolean
   /** Finds the character card for a tapped name; omitted for texts without cards. */
   findCharacter?: FindCharacter
+  /** Open the page (0-based) of an earlier mention of a character; `step` is the one being left. */
+  onOpenMention?: (page: number, name: string, step: number) => void
+  /** Step to open on, when returning to a page left partway through. */
+  initialStep?: number
 }
 
 /** Brief delay before clearing hover over inter-chunk gaps (read + article pointer paths). */
@@ -99,6 +103,8 @@ export function ReadMode({
   prevPageLoading = false,
   hoverTtsEnabled = false,
   findCharacter,
+  onOpenMention,
+  initialStep = 0,
 }: ReadModeProps) {
   const [nextPageErrorDismissed, setNextPageErrorDismissed] = useState(false)
   // Reset during render (not in an effect) so a new error is never painted as already-dismissed.
@@ -108,7 +114,7 @@ export function ReadMode({
     setNextPageErrorDismissed(false)
   }
 
-  const [currentSentenceIndex, setCurrentSentenceIndex] = useState(0)
+  const [currentSentenceIndex, setCurrentSentenceIndex] = useState(initialStep)
   const [exploringChunkId, setExploringChunkId] = useState<number | null>(null)
   const [pinnedChunkId, setPinnedChunkId] = useState<number | null>(null)
   const [menuOnlyChunkId, setMenuOnlyChunkId] = useState<number | null>(null)
@@ -355,7 +361,7 @@ export function ReadMode({
 
   useEffect(() => {
     prevPageKeyRef.current = readPageKey
-    setCurrentSentenceIndex(0)
+    setCurrentSentenceIndex(initialStep)
     // Only new submit / session — not article page changes (those use the effect below).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readingSessionKey])
@@ -698,6 +704,13 @@ export function ReadMode({
         onClose={handleDetailsClose}
         sidebarInsetPx={sidebarInsetPx}
         saveDraft={chunkDetails.activeChunk ? detailsSaveDraft : null}
+        onOpenMention={
+          onOpenMention &&
+          ((page, name) => {
+            handleDetailsClose()
+            onOpenMention(page, name, currentSentenceIndex)
+          })
+        }
         onExplainWord={() => {
           if (chunkDetails.activeChunk && detailsSaveDraft) {
             chunkDetails.fetchDetails(chunkDetails.activeChunk, detailsSaveDraft.sentence ?? "")

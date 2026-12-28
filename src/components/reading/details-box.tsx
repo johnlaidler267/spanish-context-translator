@@ -21,7 +21,7 @@ import { type DetailState } from "@/hooks/use-chunk-details"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { useSavedWords } from "@/hooks/use-saved-words"
 import { useAuth } from "@/contexts/auth-context"
-import { markName, type AutoCharacterCard } from "@/lib/characters/auto-characters"
+import { markName, type AutoCharacterCard, type Mention } from "@/lib/characters/auto-characters"
 import type { CharacterCard } from "@/lib/characters/character-cards"
 import type { SavedWordDraft } from "@/lib/saved-words"
 
@@ -53,6 +53,8 @@ export interface DetailsBoxProps {
   saveDraft?: SavedWordDraft | null
   /** Swap an automatic character card, which can be wrong about a word, for the normal explanation. */
   onExplainWord?: () => void
+  /** Open the page (0-based) of an earlier mention of the character on the card. */
+  onOpenMention?: (page: number, name: string) => void
 }
 
 export function DetailsBox({
@@ -65,6 +67,7 @@ export function DetailsBox({
   sidebarInsetPx = 0,
   saveDraft = null,
   onExplainWord,
+  onOpenMention,
 }: DetailsBoxProps) {
   const open = Boolean(activeChunk?.trim())
   const card = detail?.type === "character" ? detail.card : null
@@ -115,6 +118,9 @@ export function DetailsBox({
 
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length !== 1) return
+      // A list scrolled partway down scrolls; the sheet only drags once it's back at the top.
+      const scroller = (e.target as Element).closest("[data-sheet-scroll]")
+      if (scroller && scroller.scrollTop > 0) return
       startY = e.touches[0]!.clientY
       dragging = false
       el.style.transition = "none"
@@ -124,6 +130,11 @@ export function DetailsBox({
       if (startY == null || e.touches.length !== 1) return
       const delta = e.touches[0]!.clientY - startY
       if (!dragging && Math.abs(delta) < DRAG_TAP_SLOP_PX) return
+      if (!dragging && delta < 0 && (e.target as Element).closest("[data-sheet-scroll]")) {
+        startY = null // scrolling the list, not dragging the sheet
+        el.style.transition = ""
+        return
+      }
       dragging = true
       if (delta <= 0) {
         setOffset(0)
@@ -248,7 +259,7 @@ export function DetailsBox({
               )}
 
               {detail && !loading && !error && (
-                <DetailContent detail={detail} onExplainWord={onExplainWord} />
+                <DetailContent detail={detail} onExplainWord={onExplainWord} onOpenMention={onOpenMention} />
               )}
             </div>
 
@@ -294,21 +305,54 @@ function CharacterCardContent({ card }: { card: CharacterCard }) {
   )
 }
 
-/** One stop on the timeline: a dot, a label and the line from the book. */
-function MentionStop({ label, quote, name }: { label: string; quote: string; name: string }) {
-  return (
-    <div className="relative">
+/** One stop on the timeline: a dot, a label and the line from the book. Tapping it opens the page. */
+function MentionStop({
+  label,
+  mention,
+  name,
+  minor = false,
+  onOpen,
+}: {
+  label?: string
+  mention: Mention
+  name: string
+  minor?: boolean
+  onOpen?: (page: number, name: string) => void
+}) {
+  const { page } = mention
+  const pageLabel = page != null ? `page ${page + 1}` : ""
+  const canOpen = onOpen != null && page != null
+  const content = (
+    <>
       <span
-        className="absolute -left-[27px] top-1 h-2.5 w-2.5 rounded-full bg-reading-warm ring-[3px] ring-reading-surface"
+        className={cn(
+          "absolute rounded-full ring-[3px] ring-reading-surface",
+          minor
+            ? "-left-[25px] top-1.5 h-1.5 w-1.5 bg-[#dfa78f] dark:bg-[#8a5a45]"
+            : "-left-[27px] top-1 h-2.5 w-2.5 bg-reading-warm",
+        )}
         aria-hidden
       />
-      <p className="text-xs font-sans font-semibold text-reading-warm leading-snug">{label}</p>
-      <p className="mt-0.5 font-reading text-lg leading-[1.45] text-foreground" translate="no">
-        {markName(quote, name).map(({ text, isName }, i) =>
+      <span className="flex items-center gap-0.5 text-xs font-sans font-semibold text-reading-warm leading-snug">
+        {label ? [label, pageLabel].filter(Boolean).join(", ") : pageLabel.replace("page", "Page")}
+        {canOpen && <ChevronRight className="h-3.5 w-3.5 opacity-70" aria-hidden />}
+      </span>
+      <span className="mt-0.5 block font-reading text-lg leading-[1.45] text-foreground" translate="no">
+        {markName(mention.quote, name).map(({ text, isName }, i) =>
           isName ? <strong key={i} className="font-bold">{text}</strong> : text,
         )}
-      </p>
-    </div>
+      </span>
+    </>
+  )
+  if (!canOpen) return <div className="relative">{content}</div>
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(page, name)}
+      className="relative block w-full rounded-sm text-left transition-opacity hover:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {content}
+    </button>
   )
 }
 
@@ -319,12 +363,24 @@ function MentionStop({ label, quote, name }: { label: string; quote: string; nam
 function AutoCharacterCardContent({
   card,
   onExplainWord,
+  onOpenMention,
 }: {
   card: AutoCharacterCard
   onExplainWord?: () => void
+  onOpenMention?: (page: number, name: string) => void
 }) {
+  const [showAll, setShowAll] = useState(false)
+  const first = card.timeline[card.first]
+  const latest = card.timeline[card.latest]
+  const between = latest ? card.latest - card.first - 1 : 0
+  const toggleClass =
+    "flex items-center gap-1 py-1 text-xs font-sans text-muted-foreground underline decoration-muted-foreground/40 underline-offset-[3px] hover:text-foreground"
   return (
-    <div className="max-h-[50dvh] space-y-4 overflow-y-auto" data-testid="character-card">
+    <div
+      className={cn("space-y-4 overflow-y-auto overscroll-contain", showAll ? "max-h-[62dvh]" : "max-h-[50dvh]")}
+      data-sheet-scroll
+      data-testid="character-card"
+    >
       {(card.calledAs.length > 0 || card.oftenWith.length > 0) && (
         <div className="space-y-0.5 text-sm font-sans text-muted-foreground leading-relaxed">
           {card.calledAs.length > 0 && (
@@ -351,18 +407,31 @@ function AutoCharacterCardContent({
           )}
         </div>
       )}
-      {card.firstMention ? (
+      {first ? (
         // The line runs under the person icon; the text lines up with the name.
         <div className="relative ml-[9.5px] space-y-3 pl-[22.5px]">
           <span className="absolute bottom-1 left-0 top-2 w-px bg-reading-warm/50" aria-hidden />
-          <MentionStop label="First mention" quote={card.firstMention} name={card.name} />
-          {card.mentionsBetween > 0 && (
-            <p className="text-xs font-sans text-muted-foreground">
-              {card.mentionsBetween} {card.mentionsBetween === 1 ? "mention" : "mentions"} in between
-            </p>
-          )}
-          {card.lastMention && (
-            <MentionStop label="Latest mention" quote={card.lastMention} name={card.name} />
+          {showAll ? (
+            <>
+              <button type="button" onClick={() => setShowAll(false)} className={toggleClass}>
+                Show less
+              </button>
+              {card.timeline.map((mention) => (
+                <MentionStop key={mention.at} mention={mention} name={card.name} minor onOpen={onOpenMention} />
+              ))}
+            </>
+          ) : (
+            <>
+              <MentionStop label="First mention" mention={first} name={card.name} onOpen={onOpenMention} />
+              {between > 0 && (
+                <button type="button" onClick={() => setShowAll(true)} className={toggleClass}>
+                  {between} {between === 1 ? "mention" : "mentions"} in between
+                </button>
+              )}
+              {latest && (
+                <MentionStop label="Latest mention" mention={latest} name={card.name} onOpen={onOpenMention} />
+              )}
+            </>
           )}
         </div>
       ) : (
@@ -383,10 +452,23 @@ function AutoCharacterCardContent({
   )
 }
 
-function DetailContent({ detail, onExplainWord }: { detail: DetailState; onExplainWord?: () => void }) {
+function DetailContent({
+  detail,
+  onExplainWord,
+  onOpenMention,
+}: {
+  detail: DetailState
+  onExplainWord?: () => void
+  onOpenMention?: (page: number, name: string) => void
+}) {
   if (detail.type === "character") {
     return "auto" in detail.card ? (
-      <AutoCharacterCardContent card={detail.card} onExplainWord={onExplainWord} />
+      <AutoCharacterCardContent
+        key={`${detail.card.name} ${detail.card.mentions}`}
+        card={detail.card}
+        onExplainWord={onExplainWord}
+        onOpenMention={onOpenMention}
+      />
     ) : (
       <CharacterCardContent card={detail.card} />
     )

@@ -8,6 +8,15 @@
  * than summarised: rules can find a sentence but can't be trusted to retell it.
  */
 
+/** One sentence so far that names the character. */
+export type Mention = {
+  quote: string
+  /** Where the name stands in the text that was read. */
+  at: number
+  /** Page index in the open book, once the caller has placed it. */
+  page?: number
+}
+
 export type AutoCharacterCard = {
   auto: true
   name: string
@@ -16,11 +25,12 @@ export type AutoCharacterCard = {
   /** Mentions so far, counting the tapped one. */
   mentions: number
   oftenWith: string[]
-  firstMention: string | null
-  /** The latest earlier mention, when it isn't also the first. */
-  lastMention: string | null
-  /** How many times they come up between those two. */
-  mentionsBetween: number
+  /** Every earlier sentence that names them, oldest first; the one just tapped isn't in it. */
+  timeline: Mention[]
+  /** Index in `timeline` of the line they're introduced with, or -1 before there is one. */
+  first: number
+  /** Index of the latest line worth quoting, or -1 when that's also the first. */
+  latest: number
 }
 
 const set = (words: string) => new Set(words.split(/\s+/))
@@ -259,11 +269,9 @@ function sentenceBounds(text: string, at: number): [number, number] {
   return [start, end]
 }
 
-/** The sentence around `at`, shortened around the name when it's a long one. */
-function quoteAt(text: string, at: number): string | null {
-  let [start, end] = sentenceBounds(text, at)
+/** The sentence from `start` to `end`, shortened around the name at `at` when it's a long one. */
+function quoteAround(text: string, at: number, [start, end]: [number, number]): string {
   while (start < at && /[\s»"”)]/.test(text[start]!)) start++
-  if (text.slice(start, end).trim().split(/\s+/).length < 3) return null // a heading or a bare call
   let head = ""
   let tail = ""
   if (end - start > MAX_QUOTE_CHARS) {
@@ -374,18 +382,19 @@ export function findAutoCharacterCard(
   }
 
   const [currentSentence] = sentenceBounds(joined, here.start)
-  const earlier = mentions.filter((at) => at < currentSentence)
-  const firstOf = (list: number[]) => {
-    for (const at of list.slice(0, 5)) {
-      const quote = quoteAt(read, at)
-      if (quote) return { quote, at }
-    }
-    return null
+  const timeline: Mention[] = []
+  let covered = -1 // a sentence that says the name twice is one mention
+  for (const at of mentions) {
+    if (at >= currentSentence) break
+    if (at < covered) continue
+    const bounds = sentenceBounds(read, at)
+    covered = bounds[1]
+    timeline.push({ quote: quoteAround(read, at, bounds), at })
   }
-  const first = firstOf(earlier)
-  const latest = firstOf([...earlier].reverse())
-  const last = latest && latest.quote !== first?.quote ? latest : null
-
+  // Not a heading or a bare call ("¡Marta!").
+  const saysSomething = (m: Mention) => m.quote.split(" ").length >= 3
+  const first = timeline.slice(0, 5).findIndex(saysSomething)
+  const latest = timeline.findLastIndex((m, i) => i > first && i >= timeline.length - 5 && saysSomething(m))
   // "Mi hija" and "mi hermana" for one person come from different speakers, so neither helps.
   const roles = [...calledAs.values()].sort((a, b) => b.count - a.count)
   const isMine = (r: { gloss: string }) => /^(?:my|our) /.test(r.gloss)
@@ -397,8 +406,8 @@ export function findAutoCharacterCard(
     calledAs: usableRoles.slice(0, 3).map(({ phrase, gloss }) => ({ phrase, gloss })),
     mentions: mentions.length,
     oftenWith,
-    firstMention: first?.quote ?? null,
-    lastMention: last?.quote ?? null,
-    mentionsBetween: first && last ? earlier.filter((at) => at > first.at && at < last.at).length : 0,
+    timeline,
+    first,
+    latest: first === -1 ? -1 : latest,
   }
 }

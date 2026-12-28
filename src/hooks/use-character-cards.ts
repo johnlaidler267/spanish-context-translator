@@ -3,6 +3,7 @@ import {
   findAutoCharacterCard,
   scanForPeople,
   type AutoCharacterCard,
+  type Mention,
 } from "@/lib/characters/auto-characters"
 import {
   findCharacterCard,
@@ -50,6 +51,19 @@ export function splitPageAt(pageText: string, before: string, chunk: string, aft
   if (end === -1) return { before, after }
   const chunkStart = start + /^[\s\u2063]*/.exec(pageText.slice(start))![0].length
   return { before: pageText.slice(0, chunkStart), after: pageText.slice(end) }
+}
+
+/** Adds the page each mention is on. `mentions` are in book order, placed in `joinPages(pages)`. */
+export function placeOnPages(mentions: Mention[], pages: string[][]): Mention[] {
+  let page = 0
+  let pageEnd = pageSourceText(pages[0] ?? []).length
+  return mentions.map((m) => {
+    while (m.at > pageEnd && page < pages.length - 1) {
+      page++
+      pageEnd += 1 + pageSourceText(pages[page]!).length
+    }
+    return { ...m, page }
+  })
 }
 
 /** Let the opened page settle before going through the book for names. */
@@ -121,7 +135,9 @@ export function useCharacterCards(
       if (!scan) return null
       while (!scan.people) stepScan(scan) // tapped before the background pass finished
       const page = splitPageAt(pageSourceText(pages[pageIndex] ?? []), before, chunk, after)
-      return findAutoCharacterCard(scan.people, chunk, `${earlierPages()} ${page.before}`, page.after)
+      const earlier = pageIndex > 0 ? `${earlierPages()} ` : ""
+      const card = findAutoCharacterCard(scan.people, chunk, earlier + page.before, page.after)
+      return card && { ...card, timeline: placeOnPages(card.timeline, pages) }
     },
     [loaded, contentId, pages, pageIndex, getScan],
   )

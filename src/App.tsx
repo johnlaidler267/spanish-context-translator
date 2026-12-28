@@ -28,6 +28,7 @@ import {
   ArticleContent,
   ReadMode,
   ReadingHeader,
+  LookBackNote,
   PreviouslyNote,
   FirstReadTip,
   preloadReadingSurface,
@@ -95,6 +96,7 @@ import { RateLimitModal } from "@/components/subscription/rate-limit-modal"
 import { friendlyTranslationError, isRateLimitApiMessage } from "@/lib/api-errors"
 import { useAuth } from "@/contexts/auth-context"
 import { useArticlePageSplitLimits } from "@/hooks/use-article-page-split-limits"
+import { useLookBack } from "@/hooks/use-look-back"
 import { useCharacterCards } from "@/hooks/use-character-cards"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { useAccountHomeReady } from "@/hooks/use-account-home-ready"
@@ -475,6 +477,21 @@ export default function App() {
   ) {
     setRecapNote(null)
   }
+  /** Visiting an earlier mention of a character: their real place stays saved meanwhile. */
+  const {
+    lookBack,
+    isRealPlace,
+    highlightName,
+    start: startLookBack,
+    stayHere,
+  } = useLookBack(activeReadingContentId, articlePageIndex)
+  /** Read-mode step to reopen on after looking back from partway through a page. */
+  const [readReturn, setReadReturn] = useState<{ pageIndex: number; step: number } | null>(null)
+  /** The page on screen now, for a page load that finishes after the reader has moved on. */
+  const currentPageRef = useRef({ contentId: activeReadingContentId, pageIndex: articlePageIndex })
+  useEffect(() => {
+    currentPageRef.current = { contentId: activeReadingContentId, pageIndex: articlePageIndex }
+  }, [activeReadingContentId, articlePageIndex])
   const [readingSessionId, setReadingSessionId] = useState(0)
   /** Increment when Read mode goes to previous article page from first step (land on last read step). */
   const [readEnterLastStepNonce, setReadEnterLastStepNonce] = useState(0)
@@ -1459,6 +1476,7 @@ export default function App() {
     setActiveReadingIsBook(false)
     setActiveReadingIsUpload(false)
     setRecapNote(null)
+    setReadReturn(null)
     pageStartSentenceIndicesRef.current = []
     clampedResumeRef.current = null
     setPageTopFillPaddingPx([])
@@ -1518,6 +1536,8 @@ export default function App() {
    */
   useEffect(() => {
     if (appState !== "reading" || !activeReadingContentId) return
+    // Looking back at an earlier mention isn't their place; keep the one they left.
+    if (!isRealPlace) return
     const clamped = clampedResumeRef.current
     if (clamped && clamped.contentId === activeReadingContentId && clamped.pageIndex === articlePageIndex) {
       // Still on the page the free-plan cap put them on -- not their real place; leave the
@@ -1551,7 +1571,7 @@ export default function App() {
       user,
       pageStartSentenceIndices: pageStartSentenceIndicesRef.current,
     }
-  }, [appState, activeReadingContentId, articlePageIndex, totalPages, user, sourcePages])
+  }, [appState, activeReadingContentId, articlePageIndex, totalPages, user, sourcePages, isRealPlace])
 
   /**
    * "Where you left off" recap: right when the reader leaves a book, summarize the page
@@ -1856,6 +1876,37 @@ export default function App() {
       goToArticlePage(page1Based - 1)
     }
 
+    // A mention opens in Article mode, where the whole page and the name on it are in view.
+    const openMention = (target: number, name: string, readStep: number | null = null) => {
+      startLookBack(target, name, readStep)
+      if (target === articlePageIndex) {
+        if (readStep != null) setReadReturn({ pageIndex: articlePageIndex, step: readStep })
+        setViewMode("article")
+        return
+      }
+      const open = () => {
+        const now = currentPageRef.current
+        if (now.contentId !== activeReadingContentId || now.pageIndex !== articlePageIndex) return
+        setViewMode("article")
+        setArticlePageIndex(target)
+        bump()
+      }
+      if (cache.getPage(target) != null || cache.getError(target) != null) return open()
+      // A failed page still opens: it shows the error with a retry, and the way back.
+      void cache
+        .loadPage(target, pageSourceText(sourcePages[target]!), translatePageWithUsage)
+        .then(open, open)
+    }
+
+    const returnToPlace = () => {
+      if (!lookBack) return
+      if (lookBack.readStep != null) {
+        setReadReturn({ pageIndex: lookBack.from, step: lookBack.readStep })
+        setViewMode("read")
+      }
+      goToArticlePage(lookBack.from)
+    }
+
     const goReadPrevArticlePage = () => {
       if (articlePageIndex <= 0) return
       if (cache.getPage(prevIdx) != null || cache.getError(prevIdx) != null) {
@@ -1931,6 +1982,8 @@ export default function App() {
                   pageKey={articlePageIndex}
                   hoverTtsEnabled={hoverTtsEnabled}
                   findCharacter={findCharacter}
+                  onOpenMention={openMention}
+                  highlightName={highlightName}
                   bookTitle={activeReadingTitle}
                   runningHeadHidden={toolbarVisible}
                   topFillPaddingPx={pageTopFillPaddingPx[articlePageIndex]}
@@ -1971,6 +2024,8 @@ export default function App() {
                   prevPageLoading={prevPageLoading}
                   hoverTtsEnabled={hoverTtsEnabled}
                   findCharacter={findCharacter}
+                  onOpenMention={openMention}
+                  initialStep={readReturn?.pageIndex === articlePageIndex ? readReturn.step : 0}
                 />
               </div>
             ) : totalPages > 0 ? (
@@ -1983,6 +2038,8 @@ export default function App() {
                   pageKey={articlePageIndex}
                   hoverTtsEnabled={hoverTtsEnabled}
                   findCharacter={findCharacter}
+                  onOpenMention={openMention}
+                  highlightName={highlightName}
                   bookTitle={activeReadingTitle}
                   runningHeadHidden={toolbarVisible}
                   topFillPaddingPx={pageTopFillPaddingPx[articlePageIndex]}
@@ -1991,7 +2048,13 @@ export default function App() {
               </div>
             ) : null}
           </div>
-          <FirstReadTip suppressed={!!recapNote} />
+          <FirstReadTip suppressed={!!recapNote || !!lookBack} />
+          {lookBack && (
+            // Its own boundary: loading the note must not blank out the page being read.
+            <Suspense fallback={null}>
+              <LookBackNote lookBack={lookBack} onReturn={returnToPlace} onStay={stayHere} />
+            </Suspense>
+          )}
         </main>
       </Suspense>
     )

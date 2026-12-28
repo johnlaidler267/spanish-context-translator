@@ -40,6 +40,7 @@ import { cn } from "@/lib/utils"
 import { READING_CONTENT_TOP_MOBILE_REM } from "@/lib/reading/reading-layout"
 import { resolvePageJumpTarget } from "@/lib/reading/page-jump"
 import { DetailsBoxLazy } from "@/components/reading/details-box-lazy"
+import { markName } from "@/lib/characters/auto-characters"
 import type { FindCharacter } from "@/hooks/use-character-cards"
 import { useChunkDetails } from "@/hooks/use-chunk-details"
 import { useLandingShellNewChat } from "@/components/landing/landing-shell-layout"
@@ -90,6 +91,10 @@ interface ArticleContentProps {
   topFillPaddingPx?: number
   /** Finds the character card for a tapped name; omitted for texts without cards. */
   findCharacter?: FindCharacter
+  /** Open the page (0-based) of an earlier mention of a character. */
+  onOpenMention?: (page: number, name: string) => void
+  /** A character's name to pick out on this page, after opening one of their mentions. */
+  highlightName?: string | null
 }
 
 const CHUNK_HOVER_GAP_CLEAR_MS = 90
@@ -119,6 +124,8 @@ export function ArticleContent({
   runningHeadHidden = false,
   topFillPaddingPx = 0,
   findCharacter,
+  onOpenMention,
+  highlightName = null,
 }: ArticleContentProps) {
   const [errorModalDismissed, setErrorModalDismissed] = useState(false)
   // Reset during render (not in an effect) when the page or error changes, so a new error is
@@ -619,6 +626,7 @@ export function ArticleContent({
                   }
                   isTouchHighlight={
                     exploringChunkId === id ||
+                    (highlightName != null && markName(item.chunk, highlightName).some((p) => p.isName)) ||
                     (chunkDetails.activeChunk != null && chunkDetails.activeChunk === item.chunk)
                   }
                   isPinned={pinnedChunkId === id}
@@ -849,6 +857,13 @@ export function ArticleContent({
         onClose={handleDetailsClose}
         sidebarInsetPx={sidebarInsetPx}
         saveDraft={chunkDetails.activeChunk ? detailsSaveDraft : null}
+        onOpenMention={
+          onOpenMention &&
+          ((page, name) => {
+            handleDetailsClose()
+            onOpenMention(page, name)
+          })
+        }
         onExplainWord={() => {
           if (chunkDetails.activeChunk && detailsSaveDraft) {
             chunkDetails.fetchDetails(chunkDetails.activeChunk, detailsSaveDraft.sentence ?? "")

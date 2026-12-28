@@ -49,14 +49,19 @@ describe("markName", () => {
 describe("findAutoCharacterCard", () => {
   it("uses only what has been read so far", () => {
     const first = cardAt("Marta")!
-    expect(first).toMatchObject({ mentions: 1, firstMention: null, lastMention: null, oftenWith: [] })
+    expect(first).toMatchObject({ mentions: 1, timeline: [], first: -1, latest: -1, oftenWith: [] })
     expect(first.calledAs).toEqual([{ phrase: "su hermana", gloss: "his/her sister" }])
 
     const later = cardAt("Marta", 3)!
     expect(later.mentions).toBe(4)
-    expect(later.firstMention).toBe("Su hermana Marta llegó tarde a Sevilla.")
-    expect(later.lastMention).toBe("Marta no contestó.")
-    expect(later.mentionsBetween).toBe(1)
+    expect(later.timeline[later.first]!.quote).toBe("Su hermana Marta llegó tarde a Sevilla.")
+    expect(later.timeline[later.latest]!.quote).toBe("Marta no contestó.")
+    // Every sentence that names her, in order, and none from later on.
+    expect(later.timeline.map((m) => m.quote)).toEqual([
+      "Su hermana Marta llegó tarde a Sevilla.",
+      "—¿Dónde estabas, Marta? —preguntó Octavio Nébel desde la puerta.",
+      "Marta no contestó.",
+    ])
     expect(JSON.stringify(later)).not.toContain("mató")
   })
 
