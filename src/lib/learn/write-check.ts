@@ -22,11 +22,6 @@ export type WriteCheck = {
   misspelled: string[]
   yours: MarkedWord[]
   book: MarkedWord[]
-  /**
-   * It differs only by words one letter off ("el la cocina" for "en"). That could be a typo or a
-   * mistake, and only the reader knows which, so they get to say.
-   */
-  maybeTypo: boolean
   /** Right wording that isn't the book's, in phrases that were found. */
   swaps: Swap[]
   /** Phrases that weren't found in the answer. */
@@ -63,28 +58,6 @@ export function isSlip(typed: string, want: string): boolean {
   const unstem = (w: string) => w.replace(/ie/g, "e").replace(/ue/g, "o")
   if (unstem(a) === unstem(b)) return false
   return [...long].some((_, k) => long.slice(0, k) + long.slice(k + 1) === short)
-}
-
-/** One letter dropped, added, replaced or swapped with its neighbor, anywhere: a typo, or a mistake. */
-function isOneOff(typed: string, want: string): boolean {
-  const [a, b] = [plain(typed), plain(want)]
-  if (a === b || b.length < 2 || Math.abs(a.length - b.length) > 1) return false
-  let i = 0
-  while (i < Math.min(a.length, b.length) && a[i] === b[i]) i++
-  const [restA, restB] = [a.slice(i), b.slice(i)]
-  if (a.length !== b.length) return a.length < b.length ? restA === restB.slice(1) : restA.slice(1) === restB
-  return restA.slice(1) === restB.slice(1) || (restA[0] === restB[1] && restA[1] === restB[0] && restA.slice(2) === restB.slice(2))
-}
-
-/** Whether the whole answer is a right one once words that are one letter off are forgiven. */
-function rightButForTypos(sentence: WriteSentence, words: string[]): boolean {
-  let from = 0
-  for (const phrase of sentence.phrases) {
-    const found = findPhrase(phrase, words, from, (want, got) => plain(want) === plain(got) || isOneOff(got, want))
-    if (found?.at !== from) return false
-    from += found.want.length
-  }
-  return from === words.length
 }
 
 /** Two wordings without the words they start and end with in common. */
@@ -175,7 +148,6 @@ export function checkWriting(sentence: WriteSentence, typed: string): WriteCheck
     // The same words in another order isn't a choice between words.
     swaps: swaps.filter((s) => s.yours && bag(wordsOf(s.yours)) !== bag(wordsOf(s.book))),
     missed: quiet ? [] : missed,
-    maybeTypo: !quiet && rightButForTypos(sentence, words),
   }
 }
 

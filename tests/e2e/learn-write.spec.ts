@@ -80,7 +80,7 @@ test("help in steps, then a round with every kind of answer", async ({ page }) =
   await box.fill("En casa Lucía empieza cocinar")
   await page.keyboard.press("Enter")
   await expect(status).toContainText("Here's what differs")
-  await page.getByRole("button", { name: "Mine means the same" }).click()
+  await page.getByRole("button", { name: "I was right" }).click()
   await expect(status).toContainText("Marked as right")
   await next.click()
 
@@ -137,22 +137,4 @@ test("the sentence on the Learn page is the one the round opens with", async ({ 
   await row.click()
   const english = await page.getByTestId("write-english").innerText()
   expect(teaser).toContain(english)
-})
-
-test("a one-letter typo can be claimed with I was right", async ({ page }) => {
-  await setupMocks(page, { subscription: PRO })
-  const at = WRITE_SENTENCES.findIndex((s) => s.id === "ninos-en-cocina")
-  await page.addInitScript((ids) => localStorage.setItem("lexalens-learn-written", JSON.stringify(ids)), WRITE_SENTENCES.slice(0, at).map((s) => s.id))
-  const note = JSON.stringify({ problems: [{ kind: "grammar", what: "el" }], note: "Use en instead of el." })
-  await page.route(CHAT_EDGE_FUNCTIONS_GLOB, (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content: note } }] }) }),
-  )
-  await page.goto("/learn/write")
-  const box = page.getByLabel("Your translation")
-  await box.fill("Los ninos estan aqui, el la cocina")
-  await page.keyboard.press("Enter")
-  await expect(page.getByText("One thing to fix")).toBeVisible()
-  await expect(page.getByRole("button", { name: "Mine means the same" })).toHaveCount(0)
-  await page.getByRole("button", { name: "I was right" }).click()
-  await expect(page.getByText("Marked as right")).toBeVisible()
 })

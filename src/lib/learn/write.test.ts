@@ -90,17 +90,6 @@ describe("checkWriting", () => {
     expect(text(r.yours)).toEqual(["Ella"])
   })
 
-  it.each([
-    ["ninos-en-cocina", "Los ninos estan aqui, el la cocina", true],
-    ["ninos-en-cocina", "Lso niños están aquí, en la cocian", true],
-    ["familia-ocho", "La familia llego a las ocho", true],
-    ["ninos-en-cocina", "Los niños están aquí, la cocina", false],
-    ["ninos-en-cocina", "Los niños son aquí, en la cocina", false],
-    ["ninos-en-cocina", "Los niños están aquí, en la cocina", false],
-  ])("%s: could %s be a typo? %s", (id, typed, typo) => {
-    expect(checkWriting(sentence(id), typed).maybeTypo).toBe(typo)
-  })
-
   it("recognizes the same words in another order", () => {
     expect(checkWriting(sentence("empieza-cocinar"), "Lucía empieza a cocinar en casa").kind).toBe("reordered")
   })
