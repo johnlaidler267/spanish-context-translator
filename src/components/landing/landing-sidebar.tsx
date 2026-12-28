@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { LexaLensWordmark } from "@/components/lexa-lens-wordmark"
 import { LandingSidebarProfile } from "@/components/landing/landing-sidebar-profile"
+import { BetaTag } from "@/components/beta-tag"
 import { SketchIcon } from "@/components/landing/sketch-icon"
 
 const SIDEBAR_EXPANDED_PX = 256
@@ -21,11 +22,11 @@ const HOVER_COLLAPSE_DELAY_MS = 250
 // Grouped by what the reader is doing (reading vs. studying) so the list stays scannable as
 // pages get added.
 const NAV_ITEMS = [
-  { to: "/", label: "Home", icon: "home", group: "Read" },
-  { to: "/discover", label: "Discover", icon: "discover", group: "Read" },
-  { to: "/library", label: "My Library", icon: "library", group: "Read" },
-  { to: "/words", label: "Words", icon: "words", group: "Study" },
-  { to: "/learn", label: "Learn", icon: "learn", group: "Study" },
+  { to: "/", label: "Home", icon: "home", group: "Read", beta: false },
+  { to: "/discover", label: "Discover", icon: "discover", group: "Read", beta: false },
+  { to: "/library", label: "My Library", icon: "library", group: "Read", beta: false },
+  { to: "/words", label: "Words", icon: "words", group: "Study", beta: true },
+  { to: "/learn", label: "Learn", icon: "learn", group: "Study", beta: true },
 ] as const
 
 export type LandingSidebarLayout = {
@@ -213,7 +214,7 @@ export function LandingSidebar({
         aria-label="Main"
       >
         <div className="flex min-h-0 flex-col gap-1">
-          {NAV_ITEMS.map(({ to, label, icon, group }, index) => {
+          {NAV_ITEMS.map(({ to, label, icon, group, beta }, index) => {
             const active = index === navActiveIndex
             const startsGroup = index === 0 || NAV_ITEMS[index - 1].group !== group
             return (
@@ -238,11 +239,12 @@ export function LandingSidebar({
                   to={to}
                   onClick={to === "/" ? handleGoHome : undefined}
                   aria-current={active ? "page" : undefined}
-                  title={compactRail ? label : undefined}
+                  title={compactRail ? (beta ? `${label} (beta)` : label) : undefined}
                   className={navItemClass(active)}
                 >
                   <SketchIcon name={icon} colored={active} />
                   <span className={compactRail ? "sr-only" : "sketch-nav__label"}>{label}</span>
+                  {beta && !compactRail && <BetaTag />}
                 </Link>
               </Fragment>
             )

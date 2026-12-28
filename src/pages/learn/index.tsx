@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
+import { BetaTag } from "@/components/beta-tag"
 import { LearnPageShell } from "@/components/learn/learn-page-shell"
 import { LearnChoiceCard, VerbWheel, WarmUpCard, WriteItRow } from "@/components/learn/learn-hub-parts"
 import { listTenses, TENSES, type TenseId } from "@/lib/learn/conjugation"
@@ -15,6 +16,15 @@ import { loadCompletedLessons, loadDrillSettings, loadTenseStats, loadWrittenSen
 function tensesUpNext(ids: readonly TenseId[]): string {
   if (ids.length <= 3) return listTenses(ids)
   return ids.length === TENSES.length ? `all ${ids.length} tenses` : `${ids.length} tenses`
+}
+
+function LearnEyebrow({ children }: { children: string }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <p className="discover-masthead__eyebrow">{children}</p>
+      <BetaTag />
+    </div>
+  )
 }
 
 /**
@@ -61,7 +71,7 @@ export default function LearnPage() {
   if (!hasConjugation) {
     return (
       <LearnPageShell className="max-w-2xl" languages={LESSON_LANGUAGES}>
-        <p className="discover-masthead__eyebrow">Apprendre</p>
+        <LearnEyebrow>Apprendre</LearnEyebrow>
         <h1 className="text-balance font-serif text-[2rem] font-medium leading-[1.05] tracking-tight text-foreground sm:text-[2.4rem]">
           The grammar behind what you read.
         </h1>
@@ -79,7 +89,7 @@ export default function LearnPage() {
     <LearnPageShell className="max-w-5xl">
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-14">
         <div>
-          <p className="discover-masthead__eyebrow">Aprende</p>
+          <LearnEyebrow>Aprende</LearnEyebrow>
           <VerbWheel />
           <h1 className="text-balance font-serif text-[2rem] font-medium leading-[1.05] tracking-tight text-foreground sm:text-[2.4rem]">
             One verb, every way you&apos;ll meet it.

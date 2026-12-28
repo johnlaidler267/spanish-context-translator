@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Bookmark, Brain, Loader2, Search, X } from "lucide-react"
+import { BetaTag } from "@/components/beta-tag"
 import { useLandingShellNewChat } from "@/components/landing/landing-shell-layout"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -460,7 +461,10 @@ export default function WordsPage() {
         <header className="discover-masthead !mb-6">
           <div className="min-w-0 flex-1">
             <p className="discover-masthead__eyebrow">{WORDS_EYEBROW[language]}</p>
-            <h1 className="discover-masthead__title">Words</h1>
+            <div className="flex items-center gap-3">
+              <h1 className="discover-masthead__title">Words</h1>
+              <BetaTag className="mt-2 px-2 py-1 text-xs" />
+            </div>
             <p className="discover-masthead__lede">
               {languageLabel} words and phrases you&apos;ve saved while reading, grouped by where you found them.
             </p>
