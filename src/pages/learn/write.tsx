@@ -398,8 +398,8 @@ function WriteResult({
         )}
         {judged?.note && !claimed && <p className="mt-1 text-[0.95rem] text-foreground"><InkText text={judged.note} startAt={2} /></p>}
         {verdict === "asking" && (
-          <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
-            <ThinkingMark className="-my-0.5 -ml-1" /> Checking if yours works too
+          <p className="mt-2 flex items-center gap-2.5 text-sm text-muted-foreground">
+            <ThinkingMark /> Checking if yours works too
           </p>
         )}
       </div>
@@ -486,7 +486,7 @@ function Differences({ sentence, swaps }: { sentence: WriteSentence; swaps: Swap
       {answer && (
         <p role="status" data-testid="write-difference" className="text-[0.95rem] text-foreground">
           {answer === "asking" ? (
-            <ThinkingMark label="Looking it up" className="-ml-1" />
+            <ThinkingMark label="Looking it up" className="mt-1.5" />
           ) : answer === "failed" ? (
             "Couldn't look that up. Tap again to retry."
           ) : (
