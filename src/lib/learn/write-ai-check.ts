@@ -29,6 +29,7 @@ Each problem has a "kind":
 - "spelling": a misspelled word whose intended word is clear and would be right. "felz" is "feliz" misspelled.
 - "wording": correct, but the book chose a different word or order.
 Ignore missing accents, capitals and punctuation completely.
+The learner sees only the English sentence, not the context. If the English allows another reading (tú, usted, vos or ustedes for "you", he or she, a masculine or feminine "it"), that reading is right too.
 
 "note": one plain English sentence of at most 20 words, to the learner. With a grammar or meaning problem, give the most important fix. Otherwise, with a spelling problem, give the right spelling. Otherwise say briefly how theirs differs from the book. Never tell them to use the book's word when theirs is also right.
 
@@ -62,7 +63,7 @@ export async function askIfItWorks(sentence: WriteSentence, typed: string): Prom
         {
           role: "user",
           content: JSON.stringify({
-            context: sentence.setup,
+            context: sentence.context,
             english: englishOf(sentence),
             book: quoteOf(sentence),
             learner: typed.slice(0, MAX_ANSWER_CHARS),
@@ -96,7 +97,7 @@ export async function askTheDifference(sentence: WriteSentence, swap: Swap): Pro
         {
           role: "user",
           content: JSON.stringify({
-            context: sentence.setup,
+            context: sentence.context,
             english: englishOf(sentence),
             book_sentence: quoteOf(sentence),
             learner_words: swap.yours,

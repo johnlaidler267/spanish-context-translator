@@ -192,8 +192,7 @@ export function WriteItRow({
         </span>
 
         <span className="learn-page">
-          <span className="block text-sm text-muted-foreground">{sentence.setup}</span>
-          <span className="mt-1.5 block text-balance font-serif text-[1.45rem] font-medium leading-snug tracking-tight text-foreground sm:text-[1.75rem]">
+          <span className="block text-balance font-serif text-[1.45rem] font-medium leading-snug tracking-tight text-foreground sm:text-[1.75rem]">
             {englishOf(sentence)}
           </span>
           <span className="mt-6 flex flex-wrap items-end gap-x-6 gap-y-5">

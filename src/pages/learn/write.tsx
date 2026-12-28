@@ -189,10 +189,9 @@ function WriteCard({
     >
       <DrillTopBar value={position / total} label={`${position + 1} of ${total}`} onClose={onQuit} closeLabel="End round" />
       <div className="pt-4 sm:pt-12">
-        <p className="text-sm text-muted-foreground">{sentence.setup}</p>
         <p
           data-testid="write-english"
-          className="mt-2 text-pretty font-serif text-[1.7rem] font-medium leading-[1.3] tracking-tight text-foreground sm:text-[2.2rem]"
+          className="text-pretty font-serif text-[1.7rem] font-medium leading-[1.3] tracking-tight text-foreground sm:text-[2.2rem]"
         >
           {sentence.phrases.map((p, i) => (
             <span key={i}>

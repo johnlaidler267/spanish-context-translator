@@ -4,6 +4,7 @@
  */
 import { test, expect } from "@playwright/test"
 import { CHAT_EDGE_FUNCTIONS_GLOB, setupMocks } from "../e2e-mocks/supabase-mock"
+import { WRITE_SENTENCES } from "../../src/lib/learn/write-sentences"
 
 const reply = (content: string) => ({
   status: 200,
@@ -87,7 +88,7 @@ test("help in steps, then a round with every kind of answer", async ({ page }) =
   await expect(page.getByText("/ 5")).toBeVisible()
   await expect(page.getByRole("heading", { name: "You asked for help with" })).toBeVisible()
   await page.getByRole("button", { name: "Done" }).click()
-  await expect(page.getByText("5 of 24")).toBeVisible()
+  await expect(page.getByText(`5 of ${WRITE_SENTENCES.length}`)).toBeVisible()
 })
 
 for (const [who, options] of [
