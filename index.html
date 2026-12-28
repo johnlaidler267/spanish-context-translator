@@ -29,13 +29,11 @@
          %VITE_SUPABASE_URL% at build time; a build without it left unsubstituted is already
          broken (src/lib/supabase.ts throws on startup), so the placeholder can't ship. -->
     <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Wordmark + headlines: Alegreya (Huerta Tipografica, drawn for long-form literature). Article/read body: EB Garamond (OFL). UI: Libre Franklin -->
-    <link
-      href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Alegreya:ital,wght@0,400..900;1,400..900&family=Libre+Franklin:ital,wght@0,100..900;1,100..900&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Wordmark + headlines: Alegreya (Huerta Tipografica, drawn for long-form literature). Article/read body: EB Garamond (OFL). UI: Libre Franklin.
+         Served from src/assets/fonts (see fonts.css there); preloaded so they start with the page instead of after the CSS. -->
+    <link rel="preload" href="/src/assets/fonts/alegreya-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/assets/fonts/eb-garamond-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/assets/fonts/libre-franklin-latin.woff2" as="font" type="font/woff2" crossorigin />
     <title>LexaLens</title>
     <!-- Apply saved theme before paint (key must match src/lib/theme-storage.ts) -->
     <script>

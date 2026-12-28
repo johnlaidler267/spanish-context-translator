@@ -1070,7 +1070,7 @@ export default function UpgradePage() {
                       >
                         <span
                           className={
-                            "inline-flex items-center rounded-full border border-[#d38f80] " +
+                            "inline-flex items-center rounded-full border border-plan-accent " +
                             "bg-plan-accent px-5 py-1.5 text-xs font-extrabold font-sans uppercase " +
                             "tracking-[0.16em] text-[#fff2ec] shadow-[0_4px_10px_rgba(201,122,90,0.28)] " +
                             "dark:border-[rgba(234,224,213,0.28)] dark:text-primary-foreground"
@@ -1101,7 +1101,7 @@ export default function UpgradePage() {
                           className={
                             "min-w-0 font-display leading-none tracking-[-0.03em] " +
                             (isPro
-                              ? "text-display-2xl font-medium text-[#cb7d6e] dark:text-foreground"
+                              ? "text-display-2xl font-medium text-plan-accent dark:text-foreground"
                               : "text-display-2xl font-medium text-foreground")
                           }
                         >

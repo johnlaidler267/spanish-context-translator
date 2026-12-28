@@ -283,7 +283,7 @@ function CharacterCardContent({ card }: { card: CharacterCard }) {
       {card.alsoCalled.length > 0 && (
         <p className="text-xs font-sans text-muted-foreground leading-snug">
           Also called{" "}
-          <span lang="es" className="font-serif text-reading-warm">
+          <span lang="es" className="font-serif text-editorial-ink dark:text-reading-warm">
             {card.alsoCalled.join(", ")}
           </span>
         </p>
@@ -333,7 +333,7 @@ function MentionStop({
         )}
         aria-hidden
       />
-      <span className="flex items-center gap-0.5 text-xs font-sans font-semibold text-reading-warm leading-snug">
+      <span className="flex items-center gap-0.5 text-xs font-sans font-semibold text-editorial-ink dark:text-reading-warm leading-snug">
         {label ? [label, pageLabel].filter(Boolean).join(", ") : pageLabel.replace("page", "Page")}
         {canOpen && <ChevronRight className="h-3.5 w-3.5 opacity-70" aria-hidden />}
       </span>
@@ -484,7 +484,7 @@ function DetailContent({
           <span className="text-ui-2xs text-[rgba(201,122,90,0.6)] font-sans leading-snug" aria-hidden>
             ·
           </span>
-          <span className="text-xs font-serif font-semibold text-reading-warm leading-snug -translate-y-[2px]">
+          <span className="text-xs font-serif font-semibold text-editorial-ink dark:text-reading-warm leading-snug -translate-y-[2px]">
             {detail.infinitive}
           </span>
         </div>

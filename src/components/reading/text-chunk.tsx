@@ -108,11 +108,11 @@ interface PopupCoords {
 }
 
 const POPUP_MIN_WIDTH = 112
-const POPUP_MAX_WIDTH = 220
+const POPUP_MAX_WIDTH = 240
 /**
  * Anchor lines within this many px of the viewport top are short on room above, so the card
  * there is capped by the viewport instead of POPUP_MAX_WIDTH: horizontal space is free (the
- * screen is far wider than 220px) while vertical space above the word is the scarce thing, so
+ * screen is far wider than 240px) while vertical space above the word is the scarce thing, so
  * trading width for fewer wrapped lines is pure gain. `width: max-content` still applies, so a
  * short meaning stays narrow — only a card that would otherwise wrap actually widens.
  *
@@ -769,15 +769,15 @@ export function TextChunk({
         {(showLiteral || chunk.grammar) && (
           <div style={{ marginTop: 5, paddingTop: 5, borderTop: "1px solid rgba(201,122,90,0.16)" }}>
             {showLiteral && (
-              <p style={{ margin: chunk.grammar ? "0 0 3px" : 0, fontSize: "0.8rem", lineHeight: 1.32, color: "#454039" }}>
-                <span style={{ fontFamily: "var(--font-sans)", fontSize: "0.62rem", textTransform: "uppercase", letterSpacing: "0.08em", color: "#8a8278" }}>Literal</span>
+              <p style={{ margin: chunk.grammar ? "0 0 3px" : 0, fontSize: "0.875rem", lineHeight: 1.32, color: "#3a332e" }}>
+                <span style={{ fontFamily: "var(--font-sans)", fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.08em", color: "#6a6258" }}>Literal</span>
                 <span style={{ margin: "0 5px", color: "#c97a5a", opacity: 0.55 }}>·</span>
                 {chunk.literal}
               </p>
             )}
             {chunk.grammar && (
-              <p style={{ margin: 0, fontSize: "0.8rem", lineHeight: 1.32, fontStyle: "italic", color: "#454039" }}>
-                <span style={{ fontFamily: "var(--font-sans)", fontStyle: "normal", fontSize: "0.62rem", textTransform: "uppercase", letterSpacing: "0.08em", color: "#8a8278" }}>Note</span>
+              <p style={{ margin: 0, fontSize: "0.875rem", lineHeight: 1.32, fontStyle: "italic", color: "#3a332e" }}>
+                <span style={{ fontFamily: "var(--font-sans)", fontStyle: "normal", fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.08em", color: "#6a6258" }}>Note</span>
                 <span style={{ margin: "0 5px", color: "#c97a5a", opacity: 0.55 }}>·</span>
                 {chunk.grammar}
               </p>

@@ -171,7 +171,7 @@ function WordRow({
                 <button type="button" onClick={startEdit} className="text-primary hover:underline">
                   Edit translation
                 </button>
-                <button type="button" onClick={onRemove} className="text-editorial hover:underline">
+                <button type="button" onClick={onRemove} className="text-editorial-ink hover:underline">
                   Remove
                 </button>
               </div>

@@ -227,7 +227,7 @@ export function LandingSidebar({
                     // with a hairline trailing off to the right.
                     <p
                       className={cn(
-                        "flex items-center gap-2.5 px-3 pb-1.5 font-reading text-[0.95rem] italic leading-none text-[color:var(--editorial)]",
+                        "flex items-center gap-2.5 px-3 pb-1.5 font-reading text-[0.95rem] italic leading-none text-[color:var(--editorial-ink)]",
                         index === 0 ? "pt-1" : "pt-5",
                       )}
                     >

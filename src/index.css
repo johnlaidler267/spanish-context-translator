@@ -1,3 +1,5 @@
+@import "./assets/fonts/fonts.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -508,13 +510,13 @@ html.lector-reading-session .global-corner-letter {
 @layer base {
   :root {
     /* Editorial / literary — quiet bookstore, not startup */
-    --font-sans: "Libre Franklin", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: "Libre Franklin", "Libre Franklin Fallback", "Libre Franklin Fallback Android", -apple-system, BlinkMacSystemFont, sans-serif;
     /* Headlines / UI serif — Alegreya: a literature face, so it stays open and legible
        at the ~19px the header lockup actually renders, where Fraunces closed up. */
-    --font-serif: "Alegreya", Georgia, "Times New Roman", serif;
-    --font-display: "Alegreya", Georgia, serif;
+    --font-serif: "Alegreya", "Alegreya Fallback", "Alegreya Fallback Android", Georgia, "Times New Roman", serif;
+    --font-display: "Alegreya", "Alegreya Fallback", "Alegreya Fallback Android", Georgia, serif;
     /* Article + read mode body — EB Garamond (free OFL); Adobe Garamond is licensed separately */
-    --font-reading: "EB Garamond", Georgia, "Times New Roman", serif;
+    --font-reading: "EB Garamond", "EB Garamond Fallback", "EB Garamond Fallback Android", Georgia, "Times New Roman", serif;
 
     /* ── Type scale ───────────────────────────────────────────────────
        Single source of truth; tailwind.config.js reads these same vars,
@@ -591,6 +593,10 @@ html.lector-reading-session .global-corner-letter {
     /* The warm that is NOT interactive: drop caps, eyebrows, kickers. Same
        terracotta as the mark, so the editorial voice reads as one thing. */
     --editorial: #c97a5a;
+    /* The same voice at text sizes. --editorial is too pale to read small on the light
+       background (contrast about 2.9; 4.5 is the accessibility minimum), so words use this
+       and shapes, strokes and drop caps keep --editorial. */
+    --editorial-ink: #a3543a;
     --brand-ink: #3a332e;        /* mark ring */
     --brand-ink-mid: #4a3f38;    /* wordmark separator + gradient mid-stop */
     --brand-warm: #c97a5a;       /* the tilde, and warm marks generally */
@@ -599,8 +605,8 @@ html.lector-reading-session .global-corner-letter {
 
     /* Pricing page. --plan-quiet/-border/-tint have no dark override because
        the hard-coded classes they replace had none either. */
-    --plan-accent: #cf8778;
-    --plan-accent-hover: #c27768;
+    --plan-accent: #a14f3e;
+    --plan-accent-hover: #8c4333;
     --plan-accent-fg: #ffffff;
     --plan-quiet: #c07f71;
     --plan-border: #d89b8d;
@@ -674,6 +680,7 @@ html.lector-reading-session .global-corner-letter {
     --accent: #c97a5a;
     --accent-foreground: #f4e6d6;
     --editorial: #c97a5a;
+    --editorial-ink: #964a32;
     --destructive: oklch(0.577 0.245 27.325);
     --destructive-foreground: oklch(0.985 0 0);
     --border: #d4b99a;
@@ -698,6 +705,7 @@ html.lector-reading-session .global-corner-letter {
     --accent: #b06b56;
     --accent-foreground: #1a1a1a;
     --editorial: #d4a896;
+    --editorial-ink: #d4a896;
 
     /* Reading surfaces — dark. --reading-warm intentionally absent: it
        inherits the light value, which is what the literals did. */
@@ -1653,7 +1661,7 @@ article span {
   font-size: var(--text-ui-sm);
   letter-spacing: var(--track-ui-sm);
   font-weight: 500;
-  color: #c97a5a;
+  color: var(--editorial-ink);
   text-decoration: none;
 }
 .char-limit-tip-link:hover {
@@ -2435,8 +2443,7 @@ article span {
   font-size: var(--text-ui-lg);
   line-height: 1;
   letter-spacing: var(--track-ui-lg);
-  color: var(--editorial);
-  opacity: 0.9;
+  color: var(--editorial-ink);
 }
 
 .discover-masthead__title {
@@ -4324,7 +4331,7 @@ article span {
   font-weight: 700;
   letter-spacing: var(--track-label-xs);
   text-transform: uppercase;
-  color: var(--editorial);
+  color: var(--editorial-ink);
 }
 
 .discover-modal__title {

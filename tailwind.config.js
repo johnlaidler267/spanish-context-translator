@@ -51,6 +51,7 @@ export default {
         "plan-ink-dim": "color-mix(in srgb, var(--plan-ink-dim) calc(<alpha-value> * 100%), transparent)",
         "plan-ink-dim-hover": "color-mix(in srgb, var(--plan-ink-dim-hover) calc(<alpha-value> * 100%), transparent)",
 
+        "editorial-ink": "color-mix(in srgb, var(--editorial-ink) calc(<alpha-value> * 100%), transparent)",
         "editorial": "color-mix(in srgb, var(--editorial) calc(<alpha-value> * 100%), transparent)",
         "reading-warm": "color-mix(in srgb, var(--reading-warm) calc(<alpha-value> * 100%), transparent)",
         "reading-surface": "color-mix(in srgb, var(--reading-surface) calc(<alpha-value> * 100%), transparent)",
