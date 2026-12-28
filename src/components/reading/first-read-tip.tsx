@@ -63,7 +63,7 @@ export function FirstReadTip({ suppressed = false }: FirstReadTipProps) {
       role="status"
       data-testid="first-read-tip"
       // Phones: lifted clear of the page counter/arrows that sit along the bottom edge there.
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1.25rem)] z-40 flex justify-center px-4 animate-fade-in-up max-md:bottom-[calc(env(safe-area-inset-bottom)+6.5rem)]"
+      className="pointer-events-none reading-note-dock fixed bottom-[calc(env(safe-area-inset-bottom)+1.25rem)] z-40 flex justify-center px-4 animate-fade-in-up max-md:bottom-[calc(env(safe-area-inset-bottom)+6.5rem)]"
     >
       <div className="pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl border border-border bg-card/95 py-2.5 pl-4 pr-2 text-sm text-foreground shadow-lg backdrop-blur">
         <p className="leading-snug">

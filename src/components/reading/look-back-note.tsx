@@ -20,7 +20,7 @@ export function LookBackNote({
       role="status"
       data-testid="look-back-note"
       // Same spot as PreviouslyNote and FirstReadTip, clear of the phone page arrows.
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1.25rem)] z-40 flex justify-center px-4 animate-fade-in-up max-md:bottom-[calc(env(safe-area-inset-bottom)+5.5rem)]"
+      className="pointer-events-none reading-note-dock fixed bottom-[calc(env(safe-area-inset-bottom)+1.25rem)] z-40 flex justify-center px-4 animate-fade-in-up max-md:bottom-[calc(env(safe-area-inset-bottom)+5.5rem)]"
     >
       <div
         className="pointer-events-auto flex items-center rounded-full border border-border bg-card/95 text-sm text-foreground shadow-lg backdrop-blur"

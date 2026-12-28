@@ -7,7 +7,7 @@
  * and either way it had to be closed before reading.
  */
 
-import { test, expect, type Page } from "@playwright/test"
+import { test, expect, type Locator, type Page } from "@playwright/test"
 import { CHAT_EDGE_FUNCTIONS_GLOB, setupMocks } from "../e2e-mocks/supabase-mock"
 
 const BOOK_TEXT = Array.from(
@@ -74,6 +74,18 @@ test("opens on the page with the phone's recap as a note, no popup", async ({ pa
   const note = page.getByTestId("previously-note")
   await expect(note).toContainText("The fox crossed the forest at dawn.")
   await expect(page.getByText(/Welcome back/)).toHaveCount(0)
+
+  // Centered on the page being read, not on the window (which includes the sidebar), so it sits
+  // between the page arrows instead of on top of the left one.
+  const centerX = async (l: Locator) => {
+    const box = (await l.boundingBox())!
+    return box.x + box.width / 2
+  }
+  const surface = page.getByTestId("reading-surface")
+  await expect
+    .poll(async () => Math.abs((await centerX(note)) - (await centerX(surface))))
+    .toBeLessThan(2)
+
   await note.getByRole("button", { name: "Dismiss recap" }).click()
   await expect(note).toHaveCount(0)
 })

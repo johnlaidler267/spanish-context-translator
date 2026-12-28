@@ -744,6 +744,19 @@ html.lector-reading-session .global-corner-letter {
   }
 }
 
+/* Notes at the bottom of the reader: centered on the page being read, not on the whole window,
+   which on desktop also includes the sidebar. */
+.reading-note-dock {
+  left: 0;
+  right: 0;
+}
+@media (min-width: 768px) {
+  .reading-note-dock {
+    left: var(--landing-sidebar-rail-px, 0px);
+    transition: left 0.2s ease-out;
+  }
+}
+
 @keyframes fade-in-up {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
