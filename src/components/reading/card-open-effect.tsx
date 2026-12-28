@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef } from "react"
 import { createPortal } from "react-dom"
+import { SIDEBAR_COLLAPSED_PX } from "@/components/landing/landing-sidebar"
 
 /** How long the tapped card takes to grow to the size of the reading page. */
 const GROW_MS = 340
@@ -19,8 +20,12 @@ export type CardOpening = {
 }
 
 export function cardOpeningFrom(card: HTMLElement): CardOpening {
-  const page = card.closest("main") ?? document.documentElement
-  return { card: card.getBoundingClientRect(), page: page.getBoundingClientRect(), done: false }
+  const main = (card.closest("main") ?? document.documentElement).getBoundingClientRect()
+  // The desktop sidebar is only wide while the mouse is over it. Coming straight from it to a
+  // card, it's still closing, so aim for where the page will be once it has.
+  const left = Math.min(main.left, SIDEBAR_COLLAPSED_PX)
+  const page = new DOMRect(left, main.top, main.right - left, main.height)
+  return { card: card.getBoundingClientRect(), page, done: false }
 }
 
 /**

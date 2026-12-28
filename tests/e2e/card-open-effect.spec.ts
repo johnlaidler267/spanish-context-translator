@@ -82,12 +82,15 @@ test("desktop: fills the page beside the sidebar, not over it", async ({ page })
   await page.goto("/")
   const card = page.locator(".continue-reading__row .discover-card").first()
   await expect(card).toBeVisible({ timeout: 20_000 })
+  // Coming straight from the sidebar, which is open under the mouse and still closing at the click.
+  await page.mouse.move(20, 300)
+  await expect.poll(async () => (await page.locator("main").boundingBox())!.x).toBe(256)
   await watchSheet(page)
   await card.click()
   await expect(page.getByTestId("reading-surface")).toBeVisible({ timeout: 15_000 })
   await expect(page.getByTestId("card-open-effect")).toHaveCount(0)
+  await expect.poll(async () => (await page.locator("main").boundingBox())!.x).toBe(72)
   const reader = (await page.locator("main").boundingBox())!
-  expect(reader.x).toBeGreaterThan(0)
   expect((await sheetBoxes(page)).at(-1)).toEqual([reader.x, reader.y, reader.width, reader.height].map(Math.round))
 })
 

@@ -10,7 +10,7 @@ import { LandingSidebarProfile } from "@/components/landing/landing-sidebar-prof
 import { SketchIcon } from "@/components/landing/sketch-icon"
 
 const SIDEBAR_EXPANDED_PX = 256
-const SIDEBAR_COLLAPSED_PX = 72
+export const SIDEBAR_COLLAPSED_PX = 72
 /** Small buffer so a quick mouse pass over the rail edge doesn't flicker collapsed/expanded. */
 const HOVER_COLLAPSE_DELAY_MS = 250
 
