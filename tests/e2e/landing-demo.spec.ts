@@ -114,7 +114,7 @@ test.describe("phone", () => {
     await expect(tooltip(page, "she hit the roof")).toBeVisible({ timeout: 6_000 })
     await expect(hand).toHaveCount(0, { timeout: 6_000 })
     await page.waitForTimeout(400)
-    for (const popup of await page.locator("[data-popup]").all()) await expect(popup).toHaveCSS("opacity", "0")
+    await expect(page.locator("[data-popup]")).toHaveCount(0)
     // The pulse keeps inviting a tap until the visitor's own first one.
     const nudge = page.locator(".landing-demo__nudge")
     await expect(nudge).toContainText("puso el grito en el cielo")
@@ -129,10 +129,7 @@ test.describe("phone", () => {
     await page.getByRole("button", { name: /menu/i }).first().click()
     await expect(page.getByRole("dialog", { name: "Navigation" })).toBeVisible()
     await expect(page.locator(".landing-demo__hand--on")).toHaveCount(1)
-    // Shut tooltips can stay in the page at opacity 0.
-    await expect
-      .poll(() => page.locator("[data-popup]").evaluateAll((els) => els.filter((el) => getComputedStyle(el).opacity !== "0").length), { timeout: 1_000 })
-      .toBe(0)
+    await expect(page.locator("[data-popup]")).toHaveCount(0, { timeout: 1_000 })
   })
 
   test("the visitor's own touch stops the hand at once", async ({ page }) => {
@@ -167,13 +164,12 @@ test.describe("phone", () => {
     await expect(tooltip(page, "to have dinner")).toBeVisible()
     // Finger lifted: the tooltip goes away (it used to stay stuck open).
     await touch("touchEnd", [])
-    // (A closed tooltip fades to opacity 0 before it unmounts.)
-    await expect(tooltip(page, "to have dinner")).toHaveCSS("opacity", "0")
+    await expect(tooltip(page, "to have dinner")).toHaveCount(0)
 
     // A plain tap (which also fires the browser's emulated mouse events) doesn't leave one up.
     await phrase(page, "cenar").tap()
     await page.waitForTimeout(300)
-    for (const popup of await page.locator("[data-popup]").all()) await expect(popup).toHaveCSS("opacity", "0")
+    await expect(page.locator("[data-popup]")).toHaveCount(0)
   })
 })
 

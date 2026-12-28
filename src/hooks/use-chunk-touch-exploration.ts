@@ -173,6 +173,12 @@ export function getChunkIdFromPointerClientXY(
   return getChunkIdFromPoint(clientX, clientY)
 }
 
+/**
+ * How long the last word stays active once the finger is over nothing (a comma, the space between
+ * two words). Long enough to cross to the next word without its popup closing and reopening.
+ */
+export const TOUCH_GAP_CLEAR_MS = 90
+
 export type TouchPointerClient = { x: number; y: number }
 
 /**
@@ -236,10 +242,26 @@ export function useChunkTouchExploration(
     const el = ref.current
     if (!el) return
 
+    let gapTimer: number | null = null
+    const cancelGapClear = () => {
+      if (gapTimer != null) window.clearTimeout(gapTimer)
+      gapTimer = null
+    }
+
     const runHitTest = () => {
       const p = pendingPointRef.current
       if (!p || !touchExploringRef.current) return
       const id = getChunkIdFromPointerClientXY(p.x, p.y, el)
+      if (id == null && lastEmittedIdRef.current != null) {
+        gapTimer ??= window.setTimeout(() => {
+          gapTimer = null
+          lastEmittedIdRef.current = null
+          setActiveChunkId(null)
+          onExploreChunkIdRef.current?.(null)
+        }, TOUCH_GAP_CLEAR_MS)
+        return
+      }
+      cancelGapClear()
       if (id === lastEmittedIdRef.current) return
       onBeforeTouchChunkIdChangeRef.current?.()
       lastEmittedIdRef.current = id
@@ -249,6 +271,7 @@ export function useChunkTouchExploration(
 
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length !== 1) return
+      cancelGapClear()
       const t = e.touches[0]
       onTouchExplorationStartRef.current?.()
       touchExploringRef.current = true
@@ -283,6 +306,7 @@ export function useChunkTouchExploration(
 
     const endTouchExploration = () => {
       if (!touchExploringRef.current) return
+      cancelGapClear()
       touchExploringRef.current = false
       setTouchExploring(false)
       onTouchPointerRef.current?.(null)
@@ -331,6 +355,7 @@ export function useChunkTouchExploration(
     document.addEventListener("visibilitychange", onVisibility)
 
     return () => {
+      cancelGapClear()
       el.removeEventListener("touchstart", onTouchStart)
       el.removeEventListener("touchmove", onTouchMove)
       el.removeEventListener("touchend", onTouchEndCapture, { capture: true })

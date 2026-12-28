@@ -9,10 +9,10 @@ import {
   type MouseEvent,
   type MutableRefObject,
   type RefObject,
-  type TransitionEvent,
 } from "react"
 import { createPortal } from "react-dom"
 import { splitChunkTextForUnderline } from "@/lib/translate/chunk-text"
+import { popupClosed, popupMoved, popupOpened, type PopupBox } from "@/lib/reading/popup-motion"
 import { cn } from "@/lib/utils"
 
 interface ChunkData {
@@ -102,6 +102,9 @@ interface PopupCoords {
    * (never from the card's own measured size), so widening can't feed back into re-placement.
    */
   maxWidth: number
+  /** Card size this placement was worked out for (an estimate until the card is measured). */
+  width: number
+  height: number
 }
 
 const POPUP_MIN_WIDTH = 112
@@ -124,10 +127,6 @@ const POPUP_MAX_WIDTH_TIGHT_TOP = 360
  *  top of the screen instead of needing to flip below and risk a resting thumb covering it. */
 const POPUP_MIN_HEIGHT = 96
 const POPUP_MAX_HEIGHT = 360
-/** Hover meaning card — quick fade out (ms) */
-const TOOLTIP_FADE_OUT_MS = 0
-/** Tooltip box + arrow ease horizontally toward the pointer (ms) */
-const TOOLTIP_FOLLOW_POSITION_MS = 45
 /** Keep arrow diamond inside tooltip; min distance from edge to arrow center (px) */
 const ARROW_EDGE_INSET = 12
 const VIEWPORT_EDGE_PADDING = 8
@@ -277,12 +276,14 @@ export function TextChunk({
   const isPopupOpen = popupChunkId === chunk.id
   const [coords, setCoords] = useState<PopupCoords | null>(null)
   const chunkRef = useRef<HTMLSpanElement>(null)
+  // Closed: forget the placement, so reopening never starts from where the popup used to be.
+  if (!isPopupOpen && coords !== null) setCoords(null)
   const tooltipRef = useRef<HTMLDivElement>(null)
-  /** transitionend must not clear coords if user re-hovered before fade finished */
-  const isPopupOpenRef = useRef(isPopupOpen)
-  useLayoutEffect(() => {
-    isPopupOpenRef.current = isPopupOpen
-  })
+  const cardRef = useRef<HTMLDivElement>(null)
+  const arrowRef = useRef<HTMLDivElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  /** This opening's entrance (or glide from the previous phrase) has been played. */
+  const motionPlayedRef = useRef(false)
   /** Consecutive tap count + time of last tap (mobile triple-tap → details). */
   const tapChainRef = useRef<{ n: number; t: number }>({ n: 0, t: 0 })
   const tapResetTimerRef = useRef<number | null>(null)
@@ -381,6 +382,8 @@ export function TextChunk({
           isCoarsePointer && anchorLine.top < TIGHT_TOP_ZONE_PX
             ? Math.max(POPUP_MAX_WIDTH, Math.min(POPUP_MAX_WIDTH_TIGHT_TOP, vw - padding * 2))
             : POPUP_MAX_WIDTH,
+        width: tooltipWidth,
+        height: tooltipHeightEst,
       }
       setCoords((prev) => {
         if (
@@ -391,6 +394,8 @@ export function TextChunk({
           prev.anchorTop === next.anchorTop &&
           prev.anchorBottom === next.anchorBottom &&
           prev.maxWidth === next.maxWidth &&
+          prev.width === next.width &&
+          prev.height === next.height &&
           prev.arrowCenterX === next.arrowCenterX
         ) {
           return prev
@@ -449,12 +454,9 @@ export function TextChunk({
 
   useLayoutEffect(() => {
     if (!isPopupOpen || !tooltipRef.current) return
-    const rect = tooltipRef.current.getBoundingClientRect()
-    const next = {
-      width: Math.ceil(rect.width),
-      height: Math.ceil(rect.height),
-    }
-    if (!Number.isFinite(next.width) || !Number.isFinite(next.height) || next.width <= 0 || next.height <= 0) return
+    // offsetWidth/Height, not getBoundingClientRect: the latter reads small mid-entrance (scaled).
+    const next = { width: tooltipRef.current.offsetWidth, height: tooltipRef.current.offsetHeight }
+    if (next.width <= 0 || next.height <= 0) return
     if (
       measuredTooltipSizeRef.current?.width === next.width &&
       measuredTooltipSizeRef.current?.height === next.height
@@ -486,6 +488,38 @@ export function TextChunk({
     followPointerRef,
     placeTooltip,
   ])
+
+  // Motion. Opening takes a couple of passes before the first paint (estimate, measure, place), so
+  // wait for the placement that matches the card's real size: that is where it has to end up.
+  // Declared after the measuring effect above, which is what asks for that placement.
+  useLayoutEffect(() => {
+    if (!isPopupOpen) return
+    motionPlayedRef.current = false
+    return () => popupClosed(chunkRef)
+  }, [isPopupOpen])
+  useLayoutEffect(() => {
+    const popup = tooltipRef.current
+    if (!isPopupOpen || !coords || !popup || !cardRef.current || !arrowRef.current || !bodyRef.current) return
+    if (popup.offsetWidth !== coords.width || popup.offsetHeight !== coords.height) return
+    const box: PopupBox = {
+      left: coords.tooltipLeft,
+      top: coords.tooltipTop,
+      width: coords.width,
+      height: coords.height,
+      arrowX: coords.arrowCenterX,
+      placement: coords.placement,
+    }
+    if (motionPlayedRef.current) {
+      popupMoved(chunkRef, box)
+      return
+    }
+    motionPlayedRef.current = true
+    popupOpened(
+      chunkRef,
+      { popup, card: cardRef.current, arrow: arrowRef.current, body: bodyRef.current },
+      box,
+    )
+  }, [isPopupOpen, coords])
 
   useLayoutEffect(() => {
     if (!followPointerPlaceRef) return
@@ -630,21 +664,6 @@ export function TextChunk({
   const pad = 7
   const padX = 11
 
-  const showTooltip = coords !== null
-  /** Same motion for mouse + touch: no CSS interpolation while a live pointer drives placement. */
-  const followingLiveDelegatedPointer =
-    isPopupOpen &&
-    delegatePointerHover &&
-    (followPointerClient != null || followPointerRef != null)
-  const followMotionMs = followingLiveDelegatedPointer ? 0 : TOOLTIP_FOLLOW_POSITION_MS
-
-  const handleTooltipTransitionEnd = useCallback((e: TransitionEvent<HTMLDivElement>) => {
-    if (e.propertyName !== "opacity" || e.target !== e.currentTarget) return
-    if (!isPopupOpenRef.current) {
-      setCoords(null)
-    }
-  }, [])
-
   // Every hook above has now run unconditionally; safe to exit early.
   if (isPunctuationOnlyChunk) {
     return <span>{chunk.text.trim()}</span>
@@ -653,11 +672,10 @@ export function TextChunk({
     return <span>{chunk.text}</span>
   }
 
-  const popup = showTooltip && coords && (
+  const popup = isPopupOpen && coords && (
     <div
       ref={tooltipRef}
       data-popup
-      onTransitionEnd={handleTooltipTransitionEnd}
       style={{
         position: "fixed",
         top: coords.tooltipTop,
@@ -670,14 +688,8 @@ export function TextChunk({
         zIndex: 9999,
         /* Portaled above text — pass pointer through so hit-testing stays on the article/read surface */
         pointerEvents: "none",
-        opacity: isPopupOpen ? 1 : 0,
-        transition: isPopupOpen
-          ? `left ${followMotionMs}ms linear, top ${followMotionMs}ms linear, opacity 0ms`
-          : `opacity ${TOOLTIP_FADE_OUT_MS}ms ease-out`,
-        backgroundColor: "#f4efe9",
-        border: "1px solid rgba(201, 122, 90, 0.28)",
-        borderRadius: "4px",
-        boxShadow: "0 4px 20px rgba(0,0,0,0.15), 0 1px 4px rgba(0,0,0,0.08)",
+        /* Holds the place of the card's border, which is drawn by the card layer below */
+        border: "1px solid transparent",
         padding:
           coords.placement === "below"
             ? `${pad + tailInset}px ${padX}px ${pad}px ${padX}px`
@@ -685,46 +697,63 @@ export function TextChunk({
         overflow: "visible",
       }}
     >
-      {/* Single diamond straddling the card edge — center on border so it meets the gap to the word cleanly */}
+      {/* The painted card is its own layer so a glide can resize it without stretching the text. */}
       <div
+        ref={cardRef}
         aria-hidden
         style={{
           position: "absolute",
-          width: arrowSize,
-          height: arrowSize,
-          left: coords.arrowCenterX,
-          transition: isPopupOpen ? `left ${followMotionMs}ms linear` : undefined,
-          zIndex: 2,
+          top: -1,
+          left: -1,
+          width: "calc(100% + 2px)",
+          height: "calc(100% + 2px)",
+          boxSizing: "border-box",
           backgroundColor: "#f4efe9",
-          // All four border sides are set unconditionally by the
-          // placement-conditional spread below (both branches cover all
-          // four), so no default is needed here.
-          transform:
-            coords.placement === "above"
-              ? "translateX(-50%) translateY(50%) rotate(45deg)"
-              : "translateX(-50%) translateY(-50%) rotate(45deg)",
-          ...(coords.placement === "above"
-            ? {
-                bottom: 0,
-                borderLeft: "none",
-                borderTop: "none",
-                borderRight: "1px solid rgba(201,122,90,0.28)",
-                borderBottom: "1px solid rgba(201,122,90,0.28)",
-              }
-            : {
-                top: 0,
-                borderRight: "none",
-                borderBottom: "none",
-                borderLeft: "1px solid rgba(201,122,90,0.28)",
-                borderTop: "1px solid rgba(201,122,90,0.28)",
-              }),
+          border: "1px solid rgba(201, 122, 90, 0.28)",
+          borderRadius: "4px",
+          boxShadow: "0 4px 20px rgba(0,0,0,0.15), 0 1px 4px rgba(0,0,0,0.08)",
         }}
-      />
+      >
+        {/* Single diamond straddling the card edge — center on border so it meets the gap to the word cleanly */}
+        <div
+          ref={arrowRef}
+          style={{
+            position: "absolute",
+            width: arrowSize,
+            height: arrowSize,
+            left: coords.arrowCenterX,
+            backgroundColor: "#f4efe9",
+            // All four border sides are set unconditionally by the
+            // placement-conditional spread below (both branches cover all
+            // four), so no default is needed here.
+            transform:
+              coords.placement === "above"
+                ? "translateX(-50%) translateY(50%) rotate(45deg)"
+                : "translateX(-50%) translateY(-50%) rotate(45deg)",
+            ...(coords.placement === "above"
+              ? {
+                  bottom: 0,
+                  borderLeft: "none",
+                  borderTop: "none",
+                  borderRight: "1px solid rgba(201,122,90,0.28)",
+                  borderBottom: "1px solid rgba(201,122,90,0.28)",
+                }
+              : {
+                  top: 0,
+                  borderRight: "none",
+                  borderBottom: "none",
+                  borderLeft: "1px solid rgba(201,122,90,0.28)",
+                  borderTop: "1px solid rgba(201,122,90,0.28)",
+                }),
+          }}
+        />
+      </div>
 
       <div
-        className="chunk-tooltip-body"
+        ref={bodyRef}
         key={chunk.id != null ? `c${chunk.id}-${chunk.meaning}` : `${chunk.text}-${chunk.meaning}`}
         style={{
+          position: "relative",
           maxWidth: coords.maxWidth - padX * 2,
           overflowWrap: "anywhere",
           wordBreak: "break-word",
@@ -797,7 +826,9 @@ export function TextChunk({
           className={cn(
             /* Keep underline in the tree so decoration-color can fade (snap-off feels harsh) */
             "rounded-sm px-0.5 -mx-0.5 underline underline-offset-2 decoration-[3px] text-foreground",
-            "transition-[text-decoration-color,background-color] duration-700 ease-out md:duration-500",
+            /* On at once -- the reader's own touch is what it answers -- and only the way off fades */
+            "transition-[text-decoration-color,background-color] ease-out",
+            isPinned || isTouchHighlight ? "duration-0" : "duration-300",
             /* Subtle tint whenever this chunk is active (tapped-open details, hover/explore, or
                pinned) — same condition that drives the underline color below, so the highlight
                tracks it exactly, in addition to (not instead of) the underline. */

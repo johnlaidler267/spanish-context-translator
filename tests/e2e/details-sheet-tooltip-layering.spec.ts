@@ -33,13 +33,11 @@ test("leaving the text for the details sheet drops the hovered word's tooltip", 
   const target = boxes.filter((b) => b.bottom < sheetTop - 4).at(-1)!
   const meaning = CHUNKS.find((x) => x.c === target.text?.trim())!.m
 
-  // Tooltips stay mounted and fade to opacity 0 when hidden.
   const popup = page.locator("[data-popup]", { hasText: meaning }).first()
-  const opacity = () => popup.evaluate((el) => Number(getComputedStyle(el).opacity))
 
   await page.mouse.move(target.x, target.y, { steps: 5 })
-  await expect.poll(opacity).toBe(1)
+  await expect(popup).toBeVisible()
 
   await page.mouse.move(target.x, sheetTop + 60, { steps: 10 })
-  await expect.poll(opacity).toBe(0)
+  await expect(popup).toHaveCount(0)
 })

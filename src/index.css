@@ -2,28 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/** Chunk meaning tooltip — soft enter when switching words */
-@keyframes chunk-tooltip-body-in {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.chunk-tooltip-body {
-  animation: chunk-tooltip-body-in 140ms ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chunk-tooltip-body {
-    animation: none;
-  }
-}
-
 @keyframes translating-page-gradient-shift {
   0% {
     background-position: 0% 50%;
