@@ -274,6 +274,15 @@ html.lector-reading-session .global-corner-letter {
   }
 }
 
+/* Landing: the tapped card growing into the reading page (card-open-effect.tsx) */
+.card-open-effect {
+  position: fixed;
+  z-index: 55;
+  transform-origin: 0 0;
+  background: var(--background);
+  box-shadow: 0 0 0 1px rgb(163 84 58 / 0.18), 0 18px 60px rgba(58, 51, 46, 0.22);
+}
+
 /* Article / read: page change enter (global so JIT/Tailwind cannot drop it) */
 @keyframes reading-page-enter {
   from {

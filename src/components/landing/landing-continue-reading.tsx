@@ -51,11 +51,11 @@ const SETTLE_TIMEOUT_MS = 2500
 
 interface UseLandingContinueReadingOptions {
   user: User | null
-  onContinue: (content: ContentItem) => void
+  onContinue: (content: ContentItem, card: HTMLElement) => void
   /** Resumes a personal upload -- same onStartReading/handleLibraryStartReading pipeline used by
    *  the Library page's own cards (see src/App.tsx), so a book opened from here behaves
    *  identically to one opened from /library. */
-  onOpenLibraryBook: (book: LibraryEpub) => Promise<void> | void
+  onOpenLibraryBook: (book: LibraryEpub, card: HTMLElement) => Promise<void> | void
   /**
    * Rendered instead when there's no reading history yet, or the Discover catalog hasn't
    * loaded (e.g. a brand-new session before the background prefetch lands) — the sample

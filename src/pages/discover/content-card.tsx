@@ -10,7 +10,8 @@ import { cn } from "@/lib/utils"
 
 interface ContentCardProps {
   content: ContentItem
-  onClick: () => void
+  /** Passed the card's own element, for the landing page's opening effect. */
+  onClick: (card: HTMLElement) => void
   /** Larger landscape treatment used by Discover's single featured spot. */
   featured?: boolean
   /** One-sentence pitch shown under the title of the featured card. */
@@ -50,14 +51,14 @@ export function ContentCard({
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "Enter" && event.key !== " ") return
     event.preventDefault()
-    onClick()
+    onClick(event.currentTarget)
   }
 
   return (
     <div
       role="button"
       tabIndex={0}
-      onClick={onClick}
+      onClick={(event) => onClick(event.currentTarget)}
       onKeyDown={handleKeyDown}
       aria-label={`${content.title} by ${content.author}${hook ? `. ${hook}` : ""}`}
       className={cn("discover-card", featured && "discover-card--featured")}

@@ -67,6 +67,7 @@ import { assertBatchAligned, BatchedPageTranslator } from "@/lib/translate/trans
 import { loadBatchWithPrivateCache } from "@/lib/translate/private-translation-cache"
 import { loadBatchWithSharedCache } from "@/lib/translate/shared-translation-cache"
 import { cacheKeyForPastedText } from "@/lib/storage/translation-cache-storage"
+import { CardOpenEffect, cardOpeningFrom, type CardOpening } from "@/components/reading/card-open-effect"
 import type { ViewMode } from "@/components/reading/mode-toggle"
 import type { ReadingTheme } from "@/components/reading/theme-toggle"
 import { getStoredLandingDraft, setStoredLandingDraft } from "@/lib/storage/landing-draft-storage"
@@ -140,6 +141,11 @@ function effectivePageLimitsFor(measured: PageSplitLimits, isMobile: boolean): P
     maxWords: Math.max(80, Math.floor(base.maxWords * DESKTOP_ARTICLE_PAGE_LIMIT_SCALE)),
     maxChars: Math.max(400, Math.floor(base.maxChars * DESKTOP_ARTICLE_PAGE_LIMIT_SCALE)),
   }
+}
+
+/** Books are for account holders, except those curated as open to guests. */
+function needsSignInToRead(content: ContentItem, isGuest: boolean): boolean {
+  return content.type === "book" && isGuest && !content.openToGuests
 }
 
 function isMobileReadingViewport(): boolean {
@@ -1277,7 +1283,7 @@ export default function App() {
       // curated as open to guests (short beginner stories) -- those are the showcase a
       // signed-out visitor should be able to read; the book page cap still applies.
       const isBook = content.type === "book"
-      if (isBook && isGuest && !content.openToGuests) {
+      if (needsSignInToRead(content, isGuest)) {
         recordLandingEvent("signin_wall")
         return { signInRequired: true as const }
       }
@@ -1355,14 +1361,32 @@ export default function App() {
     [handleTextSubmit, isEffectivelyFreeUser, isGuest, findSavedBookLayout],
   )
 
+  /** The landing page's opening effect (see CardOpenEffect), while one is running. */
+  const [cardOpening, setCardOpening] = useState<CardOpening | null>(null)
+  const clearCardOpening = useCallback(() => setCardOpening(null), [])
+  const openFromCard = useCallback(async <T,>(card: HTMLElement, open: () => Promise<T>) => {
+    setCardOpening(cardOpeningFrom(card))
+    try {
+      return await open()
+    } finally {
+      // Queued after the open's own switch to "reading", so the sheet never clears before the
+      // reading page is underneath it.
+      setCardOpening((o) => o && { ...o, done: true })
+    }
+  }, [])
+
   /** Landing's Discover picks: no preview dialog to host the sign-in prompt, so open the auth modal. */
   const handleLandingDiscoverOpen = useCallback(
-    async (content: ContentItem) => {
+    async (content: ContentItem, card?: HTMLElement) => {
       recordLandingEvent("read_opened")
-      const result = await handleDiscoverStartReading(content)
+      const open = () => handleDiscoverStartReading(content)
+      const result = await (card && !needsSignInToRead(content, isGuest) ? openFromCard(card, open) : open())
       if (result && "signInRequired" in result) openAuthModal()
+      if (result && "blockedMessage" in result && result.blockedMessage) {
+        setPlanLimitModal({ title: "Reading exceeds free plan allowance", message: result.blockedMessage })
+      }
     },
-    [handleDiscoverStartReading, openAuthModal],
+    [handleDiscoverStartReading, isGuest, openAuthModal, openFromCard],
   )
 
   const handleLibraryStartReading = useCallback(
@@ -1441,14 +1465,15 @@ export default function App() {
     (LibraryEpub & { language: LearningLanguage }) | null
   >(null)
   const handleOpenLibraryBook = useCallback(
-    async (book: LibraryEpub) => {
+    async (book: LibraryEpub, card?: HTMLElement) => {
       if (isOtherLanguageBook(book, getStoredLanguageLearningPreferences().learning)) {
         setOtherLanguageBook(book as LibraryEpub & { language: LearningLanguage })
         return
       }
-      await handleLibraryStartReading(book)
+      const open = () => handleLibraryStartReading(book)
+      await (card ? openFromCard(card, open) : open())
     },
-    [handleLibraryStartReading],
+    [handleLibraryStartReading, openFromCard],
   )
   const switchLanguageAndOpenBook = useCallback(() => {
     const book = otherLanguageBook
@@ -1771,6 +1796,7 @@ export default function App() {
           onDraftChange={setLandingDraft}
           onSubmit={handleTextSubmit}
           isLoading={appState === "loading"}
+          isOpening={cardOpening != null}
           theme={appTheme}
           displayName={displayName}
           onContinueReading={handleLandingDiscoverOpen}
@@ -2063,6 +2089,7 @@ export default function App() {
   return (
     <>
       {appState === "loading" && <LoadingOverlay kind={loadingOverlayKind} />}
+      {cardOpening && <CardOpenEffect opening={cardOpening} onGone={clearCardOpening} />}
       {error && (
         // Global (not scoped to the landing route): a translation can now fail while
         // initiated from a non-landing screen (e.g. Discover) without having navigated away,

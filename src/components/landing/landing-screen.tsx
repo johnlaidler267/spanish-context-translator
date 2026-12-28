@@ -66,13 +66,15 @@ interface LandingScreenProps {
   onDraftChange: Dispatch<SetStateAction<string>>
   onSubmit: (text: string) => void
   isLoading: boolean
+  /** A tapped read is opening: the demo puts its popup away, which would float over the effect. */
+  isOpening: boolean
   theme: ReadingTheme
   displayName: string
   /** Opens a Discover item straight into reading (desktop Continue Reading row). */
-  onContinueReading: (content: ContentItem) => void
+  onContinueReading: (content: ContentItem, card?: HTMLElement) => void
   /** Resumes a personal upload from the same row -- same pipeline as the Library page's own
    *  "start reading" (see handleLibraryStartReading in App.tsx). */
-  onContinueLibraryBook: (book: LibraryEpub) => Promise<void> | void
+  onContinueLibraryBook: (book: LibraryEpub, card: HTMLElement) => Promise<void> | void
 }
 
 const LANDING_SUB_ROW_CACHE = "lexa.landingSubRow.v1"
@@ -134,6 +136,7 @@ export function LandingScreen({
   onDraftChange: setText,
   onSubmit,
   isLoading,
+  isOpening,
   theme,
   displayName,
   onContinueReading,
@@ -480,7 +483,7 @@ export function LandingScreen({
             <ContentCard
               key={`landing-featured-${item.id}`}
               content={item}
-              onClick={() => onContinueReading(item)}
+              onClick={(card) => onContinueReading(item, card)}
               eagerCover
             />
           ))}
@@ -497,7 +500,7 @@ export function LandingScreen({
       <button
         type="button"
         className="landing-guest-pick-line order-1"
-        onClick={() => onContinueReading(guestPicks[0])}
+        onClick={(event) => onContinueReading(guestPicks[0], event.currentTarget)}
       >
         <span className="landing-guest-pick-line__icon" aria-hidden="true">
           {guestPicks[0].type === "song" ? <Music size={18} strokeWidth={1.75} /> : <BookOpen size={18} strokeWidth={1.75} />}
@@ -802,7 +805,7 @@ export function LandingScreen({
                 level={demoLevel}
                 onChangeLevel={setDemoLevel}
                 copy={demoCopy}
-                menuOpen={menuOpen}
+                menuOpen={menuOpen || isOpening}
               />
             </>
           ) : (

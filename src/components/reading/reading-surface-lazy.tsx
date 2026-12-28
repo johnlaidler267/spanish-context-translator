@@ -44,5 +44,8 @@ export const FirstReadTip = lazyRoute(() =>
  * dynamic import is memoized by the bundler.
  */
 export function preloadReadingSurface(): Promise<unknown> {
-  return ReadingHeader.preload()
+  // Each one keeps its own record of being loaded, so ask all of them (still one download).
+  return Promise.all(
+    [ReadingHeader, ArticleContent, ReadMode, LookBackNote, PreviouslyNote, FirstReadTip].map((c) => c.preload()),
+  )
 }

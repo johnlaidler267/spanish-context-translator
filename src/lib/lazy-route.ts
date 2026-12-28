@@ -71,9 +71,11 @@ function clearReloadMark() {
 export function lazyRoute<T extends ComponentType<any>>(
   importer: () => Promise<{ default: T }>,
 ): PreloadableRoute<T> {
+  let loaded: { default: T } | null = null
   const load = async () => {
     try {
       const mod = await importer()
+      loaded = mod
       clearReloadMark()
       return mod
     } catch (err) {
@@ -87,7 +89,16 @@ export function lazyRoute<T extends ComponentType<any>>(
       throw err
     }
   }
-  const Route = lazy(load) as PreloadableRoute<T>
+  // A chunk that's already here is handed to React synchronously. Through a real promise, even a
+  // resolved one, the first render still suspends, and React then holds the Suspense fallback for
+  // up to 300ms before swapping the content in: a preloaded reader opened as a blank page first.
+  const loadForRender = (): Promise<{ default: T }> => {
+    const mod = loaded
+    if (!mod) return load()
+    const ready = { then: (onLoaded: (m: { default: T }) => void) => onLoaded(mod) }
+    return ready as unknown as Promise<{ default: T }>
+  }
+  const Route = lazy(loadForRender) as PreloadableRoute<T>
   // Swallowed here rather than surfaced: a preload is an optimization, and a chunk that fails
   // to arrive early still gets a real attempt (and real error handling) when the user actually
   // navigates and React renders the lazy component.

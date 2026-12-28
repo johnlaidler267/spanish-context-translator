@@ -15,16 +15,16 @@ interface ResumeCardsProps {
   items: ContinueReadingItem[]
   /** The sentence the reader stopped on in the first item, when it's known. */
   resumeLine: string | null
-  onContinue: (content: ContentItem) => void
-  onOpenLibraryBook: (book: LibraryEpub) => Promise<void> | void
+  onContinue: (content: ContentItem, card: HTMLElement) => void
+  onOpenLibraryBook: (book: LibraryEpub, card: HTMLElement) => Promise<void> | void
 }
 
 /** Landing page Continue Reading: the last book read as one wide card, the rest small beside it. */
 export function ResumeCards({ items, resumeLine, onContinue, onOpenLibraryBook }: ResumeCardsProps) {
   const [lead, ...others] = items
   if (!lead) return null
-  const open = (item: ContinueReadingItem) => () =>
-    item.kind === "discover" ? onContinue(item.content) : void onOpenLibraryBook(item.book)
+  const open = (item: ContinueReadingItem) => (card: HTMLElement) =>
+    item.kind === "discover" ? onContinue(item.content, card) : void onOpenLibraryBook(item.book, card)
 
   return (
     <div className="resume-cards">
@@ -53,7 +53,7 @@ function ResumeCard({
   resumeLine,
 }: {
   item: ContinueReadingItem
-  onOpen: () => void
+  onOpen: (card: HTMLElement) => void
   lead?: boolean
   resumeLine?: string | null
 }) {

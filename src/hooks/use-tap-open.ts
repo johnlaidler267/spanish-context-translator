@@ -1,5 +1,5 @@
 import { useRef } from "react"
-import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from "react"
+import type { KeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react"
 
 const TAP_SLOP_PX = 10
 const TAP_MAX_MS = 700
@@ -24,12 +24,12 @@ const CLICK_SUPPRESS_MS = 900
  * just shows the preview modal (idempotent), but the landing page's Continue Reading row wires
  * the same card straight into opening a book.
  */
-export function useTapOpen(onOpen: () => void, disabled = false) {
+export function useTapOpen(onOpen: (card: HTMLElement) => void, disabled = false) {
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return
     if (event.key !== "Enter" && event.key !== " ") return
     event.preventDefault()
-    onOpen()
+    onOpen(event.currentTarget)
   }
 
   const touchStart = useRef<{ x: number; y: number; time: number } | null>(null)
@@ -55,16 +55,16 @@ export function useTapOpen(onOpen: () => void, disabled = false) {
     // pointer events reach us first, so check the real target before treating it as a card tap.
     if (event.target instanceof Element && event.target.closest(".discover-card__tools")) return
     suppressClickUntil.current = Date.now() + CLICK_SUPPRESS_MS
-    onOpen()
+    onOpen(event.currentTarget)
   }
 
-  const handleClick = () => {
+  const handleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
     if (disabled) return
     if (Date.now() < suppressClickUntil.current) {
       suppressClickUntil.current = 0
       return
     }
-    onOpen()
+    onOpen(event.currentTarget)
   }
 
   return {
