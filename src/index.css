@@ -1176,6 +1176,9 @@ article span {
   text-align: left;
 }
 .landing-demo__controls {
+  position: relative;
+  z-index: 1;
+  container: demo-switches / inline-size;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -1236,6 +1239,7 @@ article span {
   position: relative;
   flex: 1 1 0;
   min-width: 0;
+  z-index: 1;
   container-type: inline-size;
   pointer-events: none;
 }
@@ -1266,6 +1270,11 @@ article span {
 }
 @container (max-width: 100px) {
   .demo-gil { display: none; }
+}
+/* The switches may wrap onto two rows when the row is this narrow (a tablet-width window with the
+   side menu open). His gap is then on the first row, right on top of the second. */
+@container demo-switches (max-width: 560px) {
+  .landing-demo__gil-spot { display: none; }
 }
 /* Phone walkthrough hand (landing-demo.tsx): its fingertip sits on the point the script moves,
    so the tooltip opens just above it the way it does for a real finger. */

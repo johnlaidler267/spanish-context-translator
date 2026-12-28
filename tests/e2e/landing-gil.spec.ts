@@ -57,6 +57,8 @@ for (const prefs of [
     await openLanding(page, prefs)
     for (const [width, height] of SIZES) {
       await page.setViewportSize({ width, height })
+      // Off the side menu: the pointer starts at the top left corner, where it can open the menu.
+      await page.mouse.move(width / 2, 4)
       await expect.poll(() => problems(page), { message: `${width}x${height}`, timeout: 3_000 }).toEqual([])
     }
     // No room beside the headline on the narrowest phones: he sits it out.
@@ -64,6 +66,19 @@ for (const prefs of [
     await expect(page.locator(".demo-gil")).toBeHidden()
   })
 }
+
+test("Gil steps aside, rather than covering a button, when the open side menu squeezes the card", async ({ page }) => {
+  await openLanding(page)
+  for (const width of [1280, 1024, 900, 820, 768]) {
+    await page.setViewportSize({ width, height: 1024 })
+    await page.mouse.move(30, 400)
+    await expect.poll(() => page.locator(".landing-sidebar").first().evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(200)
+    await page.waitForTimeout(400) // the page slides over to make room
+    const found = await problems(page)
+    expect(found.filter((p) => p !== "not shown"), `${width} wide`).toEqual([])
+    if (width >= 1024) expect(found).toEqual([])
+  }
+})
 
 const pupilX = (page: Page) =>
   page.locator(".demo-gil__pupil").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).e)
