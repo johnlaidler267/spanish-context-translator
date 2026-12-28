@@ -56,16 +56,11 @@ async function buildSampleEpub(): Promise<Buffer> {
 // `user_epubs` isn't part of the fixture's automatic default mock set (unlike discover_items /
 // user_subscriptions) -- without this, the save has nothing to talk to. Two things this row
 // has to satisfy:
-//  1. handleFileSelected's save (`.insert(...).select("id").single()`) -- the mock always
-//     replies with this whole array regardless of method/body, and `.single()` (unlike
-//     `.maybeSingle()`) doesn't unwrap a 1-element array, so the saved book ends up with
-//     `id: undefined`. Harmless here: the card handleFileSelected renders is built from the
-//     upload's own parsed fields, not from this response.
-//  2. handleLibraryStartReading's immediate re-fetch-by-id (`getUserEpubText`, which does use
-//     `.maybeSingle()` and so *does* unwrap this array) -- it needs a real `body_text` back, or
-//     the app treats the book as missing and shows a "Couldn't load this book" error instead of
-//     ever reaching translate. The mock replies with this same row regardless of the `id`/
-//     `user_id` filters in the request, so its own id doesn't need to match `undefined`.
+//  1. handleFileSelected's save (`.insert(...).select("id").single()`), which takes its id from
+//     this row.
+//  2. handleLibraryStartReading's immediate re-fetch by that id (`getUserEpubText`) -- it needs a
+//     real `body_text` back, or the app treats the book as missing and shows a "Couldn't load
+//     this book" error instead of ever reaching translate.
 test.use({
   mockOptions: {
     groqChatContent: JSON.stringify([

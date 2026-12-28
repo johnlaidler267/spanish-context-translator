@@ -50,6 +50,9 @@ export default defineConfig({
       // tests/e2e-mocks/supabase-mock.ts's MOCK_SUPABASE_URL / MOCK_SUPABASE_ANON_KEY.
       VITE_SUPABASE_URL: "https://example.supabase.co",
       VITE_SUPABASE_ANON_KEY: "test-anon-key",
+      // Plan limits are off in dev by default, which would leave every test running as if on an
+      // unlimited plan. Keep them on, so tests see what a real guest or free reader sees.
+      VITE_ENFORCE_USAGE_IN_DEV: "true",
       VITE_STRIPE_PRICE_PRO_MONTHLY: "price_test_monthly",
       VITE_STRIPE_PRICE_PRO_ANNUAL: "price_test_annual",
     },

@@ -10,7 +10,10 @@ on:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # On main, let a started run finish: pushes landing minutes apart used to cancel each other, so
+  # nothing got a full test run on busy days. Pushes that arrive meanwhile wait, and only the
+  # newest of them runs next (it contains the others).
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   checks:

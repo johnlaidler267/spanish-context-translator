@@ -11,6 +11,14 @@
  */
 
 import type { Page } from "@playwright/test"
+// The deployed server's own limit tables, so the fake below can't drift from the real plan limits.
+import { getTierLimits, type TierId } from "../../supabase/functions/_shared/tiers"
+import {
+  METRIC_CONFIG,
+  PER_SUBMISSION_LIMIT_METRICS,
+  incrementsDeltaForMetric,
+  type UsageMetric,
+} from "../../supabase/functions/_shared/usage-metrics"
 
 // ─── Fixed test env ─────────────────────────────────────────────────────────────
 //
@@ -49,7 +57,7 @@ export function supabaseAuthStorageKey(supabaseUrl: string = MOCK_SUPABASE_URL):
   return `sb-${hostname.split(".")[0]}-auth-token`
 }
 
-function buildFakeSession(user: MockUser) {
+function buildFakeSession(user: MockUser, isAnonymous = false) {
   const nowSec = Math.floor(Date.now() / 1000)
   const nowIso = new Date().toISOString()
   const authUser = {
@@ -66,7 +74,7 @@ function buildFakeSession(user: MockUser) {
     confirmed_at: nowIso,
     email_confirmed_at: nowIso,
     last_sign_in_at: nowIso,
-    is_anonymous: false,
+    is_anonymous: isAnonymous,
   }
   return {
     access_token: "mock-access-token",
@@ -147,9 +155,7 @@ export async function mockAuthRoutes(
 
 /**
  * Mocks a `supabase.from(table)...` call (list `select()`, `.single()`, and
- * `.maybeSingle()` alike — the client always requests/parses a plain JSON array
- * over the wire and unwraps to one row itself for single/maybeSingle, so a plain
- * rows array is all any of these need). Route stays registered until the page/context
+ * `.maybeSingle()` alike). The only filter it honors is `.eq("id", ...)`. Route stays registered until the page/context
  * is closed; call again with new rows to change what a table returns mid-test.
  */
 export async function mockRestTable(
@@ -163,11 +169,17 @@ export async function mockRestTable(
     if (route.request().method() === "OPTIONS") {
       return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*" } })
     }
+    // Honor an `id=eq.…` filter: `.eq("id", x).maybeSingle()` is an error when several rows come
+    // back, which made every Discover read silently fall back to its short preview text.
+    const wantsObject = route.request().headers()["accept"]?.includes("vnd.pgrst.object") ?? false
+    const id = new URL(route.request().url()).searchParams.get("id")
+    const result = id?.startsWith("eq.") ? rows.filter((row) => String((row as { id?: unknown }).id) === id.slice(3)) : rows
     return route.fulfill({
       status: 200,
       contentType: "application/json",
-      headers: { "content-range": `0-${Math.max(rows.length - 1, 0)}/${rows.length}` },
-      body: JSON.stringify(rows),
+      headers: { "content-range": `0-${Math.max(result.length - 1, 0)}/${result.length}` },
+      // `.single()` asks for a bare object rather than an array of one.
+      body: JSON.stringify(wantsObject && result.length === 1 ? result[0] : result),
     })
   })
 }
@@ -248,47 +260,67 @@ const DEFAULT_GROQ_CHAT_CONTENT = JSON.stringify([
   { c: "mundo", m: "world" },
 ])
 
+/**
+ * Answers every translate call with the words it was sent, one row each, so any text of any length
+ * "translates" (call after `setupMocks`). Meanings read "m-<word>".
+ */
+export async function mockWordByWordTranslator(page: Page): Promise<void> {
+  await page.route(CHAT_EDGE_FUNCTIONS_GLOB, (route) => {
+    const { messages } = route.request().postDataJSON() as { messages: { role: string; content: string }[] }
+    const text = messages.find((m) => m.role === "user")!.content.split("TEXT:\n").pop()!
+    const rows = (text.match(/[\p{L}\d]+|[^\p{L}\d\s]+/gu) ?? []).map((c) => ({ c, m: `m-${c}` }))
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(buildGroqChatResponse(JSON.stringify(rows))),
+    })
+  })
+}
+
 /** Default chunk-details response — see supabase/functions/chunk-details/index.ts for the full contract (kind "verb" | "other"). */
 const DEFAULT_CHUNK_DETAILS = {
   kind: "other",
   explanation: "Mocked grammar explanation from the e2e test harness.",
 }
 
+type Usage = Record<UsageMetric, number>
+const ALL_METRICS = Object.keys(METRIC_CONFIG) as UsageMetric[]
+
 /**
- * Default track-usage response: every metric at 0/unlimited, nothing exceeded. Real
- * metric keys live in supabase/functions/_shared/usage-metrics.ts (UsageMetric) —
- * extend via `setupMocks({ trackUsage })` if a test needs specific counters/limits.
+ * Default track-usage mock: keeps count across requests and applies the plan's real limits, the
+ * way supabase/functions/track-usage does. `startingUsage` sets what's already been used.
  */
-const DEFAULT_TRACK_USAGE = {
-  allowed: true,
-  counters: {
-    texts_submitted: 0,
-    texts_submitted_today: 0,
-    chunks_returned: 0,
-    pages_processed: 0,
-    chars_processed: 0,
-    chars_processed_period: 0,
-    chars_processed_today: 0,
-    api_calls: 0,
-    voice_requests: 0,
-  },
-  limits: {
-    texts_submitted: null,
-    texts_submitted_today: null,
-    chunks_returned: null,
-    pages_processed: null,
-    chars_processed: null,
-    chars_processed_period: null,
-    chars_processed_today: null,
-    api_calls: null,
-    voice_requests: null,
-  },
-  exceeded: [],
-  tierId: "free",
-  period: {
-    start: new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString(),
-    end: new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1)).toISOString(),
-  },
+function createUsageMeter(tierId: TierId, startingUsage: Partial<Usage> = {}) {
+  const limits = getTierLimits(tierId)
+  const counters = Object.fromEntries(ALL_METRICS.map((m) => [m, startingUsage[m] ?? 0])) as Usage
+  const now = new Date()
+  return (requestBody: unknown) => {
+    const { increments = {}, checkOnly = false } = (requestBody ?? {}) as {
+      increments?: Partial<Usage>
+      checkOnly?: boolean
+    }
+    if (!checkOnly) for (const m of ALL_METRICS) counters[m] += incrementsDeltaForMetric(m, increments)
+    const capOf = (m: UsageMetric) => {
+      const key = METRIC_CONFIG[m].limitKey
+      return key ? limits[key] : null
+    }
+    const exceeded = ALL_METRICS.filter((m) => {
+      const cap = capOf(m)
+      if (cap === null) return false
+      return (PER_SUBMISSION_LIMIT_METRICS.has(m) ? incrementsDeltaForMetric(m, increments) : counters[m]) > cap
+    })
+    return {
+      allowed: exceeded.length === 0,
+      counters,
+      limits: Object.fromEntries(ALL_METRICS.map((m) => [m, capOf(m)])),
+      exceeded,
+      tierId,
+      period: {
+        start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString(),
+        end: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString(),
+      },
+    }
+  }
 }
 
 // ─── Sample Discover catalog ────────────────────────────────────────────────────
@@ -345,7 +377,9 @@ export interface SetupMocksOptions {
   groqChatContent?: string
   /** Overrides the chunk-details mock response body. */
   chunkDetails?: Record<string, unknown>
-  /** Overrides the track-usage mock response body. */
+  /** What the reader has already used, e.g. `{ texts_submitted_today: 5 }`. Default: nothing. */
+  startingUsage?: Partial<Record<UsageMetric, number>>
+  /** Replaces the track-usage mock (which applies the plan's real limits) with a fixed response body. */
   trackUsage?: Record<string, unknown>
   supabaseUrl?: string
   /**
@@ -402,6 +436,14 @@ export async function setupMocks(
     }
     const session = await mockSignedInSession(page, { user, supabaseUrl })
     await mockAuthRoutes(page, session, { supabaseUrl })
+  } else {
+    // The app gives every signed-out visitor an anonymous session on load (auth-context.tsx), and
+    // their plan limits only apply once they have it.
+    const session = buildFakeSession({ id: "00000000-0000-4000-8000-0000000000ff", email: "" }, true)
+    await mockAuthRoutes(page, session, { supabaseUrl })
+    await page.route(`${supabaseUrl ?? MOCK_SUPABASE_URL}/auth/v1/signup**`, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(session) }),
+    )
   }
 
   const subscriptionRows =
@@ -432,7 +474,14 @@ export async function setupMocks(
     })
   }
   await mockEdgeFunction(page, "chunk-details", options.chunkDetails ?? DEFAULT_CHUNK_DETAILS, { supabaseUrl })
-  await mockEdgeFunction(page, "track-usage", options.trackUsage ?? DEFAULT_TRACK_USAGE, { supabaseUrl })
+  const plan = subscriptionRows[0]
+  const hasPaidPlan = plan?.plan_id === "pro" && (plan.status === "active" || plan.status === "trialing")
+  await mockEdgeFunction(
+    page,
+    "track-usage",
+    options.trackUsage ?? createUsageMeter(hasPaidPlan ? "pro" : "free", options.startingUsage),
+    { supabaseUrl },
+  )
 
   return { user }
 }

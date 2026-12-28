@@ -41,8 +41,11 @@ npm run test:e2e
 That's it for the common case — `test`/`expect` imported from `../e2e-mocks/fixtures`
 (not `@playwright/test` directly) apply the default mock set automatically before
 each test: a signed-in user, an empty/free `user_subscriptions` row, two sample
-`discover_items` rows, empty `translation_cache` / `user_epubs` / `reading_progress` tables, and stub responses for `groq-chat` / `gemini-chat` /
-`chunk-details` / `track-usage`. Translation goes to whichever of the two chat proxies
+`discover_items` rows, a `track-usage` that counts and applies the plan's real limits, empty `translation_cache` / `user_epubs` / `reading_progress` tables, and stub responses for `groq-chat` / `gemini-chat` /
+`chunk-details`. With `signedIn: false` the visitor gets the anonymous guest session the real site
+gives them. Plan limits are on (`VITE_ENFORCE_USAGE_IN_DEV` in `playwright.config.ts`), so a free
+reader hits them here as they would live; `startingUsage` sets what they've already used.
+`mockWordByWordTranslator(page)` translates whatever text the page sends. Translation goes to whichever of the two chat proxies
 `VITE_TRANSLATION_LLM_PROVIDER` picks (Gemini by default), so both get the same stub; to
 override the translate call in a spec, route `CHAT_EDGE_FUNCTIONS_GLOB` (exported from
 `supabase-mock.ts`) rather than one endpoint name. `playwright.config.ts` boots the Vite dev server itself with dummy
@@ -83,7 +86,7 @@ test("signed-out / guest experience", async ({ page }) => {
 
 See `SetupMocksOptions` in `supabase-mock.ts` for the full list: `signedIn`, `user`,
 `discoverItems`, `subscription`, `restTables` (any other `supabase.from(table)` your
-flow needs), `groqChatContent`, `chunkDetails`, `trackUsage`.
+flow needs), `groqChatContent`, `chunkDetails`, `startingUsage`, `trackUsage`.
 
 For a translate/read flow, `groqChatContent` needs to be made of the words on the page (a reply that
 matches none of them is rejected and retried), and a JSON array string
@@ -113,6 +116,9 @@ project.
   building something more custom.
 - `fixtures.ts` — the `test`/`expect` you import in a spec file; wraps `setupMocks`
   as an auto-applied Playwright fixture.
+- `../e2e/main-journeys.spec.ts` — open a story, paste a text, hit each plan limit, as guest / free /
+  Pro on phone, laptop and large desktop. A new thing readers come to do belongs here; a one-off
+  layout detail doesn't.
 - `../e2e/discover-smoke.spec.ts` — the one proof-of-life test. Keep this suite
   small; it exists to prove the harness works, not to be a growing E2E suite. Add
   a spec here only for the specific bug/flow you're actually reproducing, and
