@@ -4534,6 +4534,21 @@ article span {
   animation: learn-wheel-in 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
+/* Notebook paper behind the Learn landing. The lines sit on the scrolling content, so they move
+ * with the page like real paper. They replace the shell's own barely-there lines, which would
+ * otherwise double up, and the cards go solid so no line runs through their text. */
+.learn-ruled {
+  --learn-card-base: #f7f2eb;
+  --learn-rule: rgba(93, 72, 56, 0.07);
+  background-image: repeating-linear-gradient(180deg, transparent 0 31px, var(--learn-rule) 31px 32px);
+  background-attachment: local;
+}
+.dark .learn-ruled {
+  --learn-card-base: #191918;
+  --learn-rule: rgba(234, 224, 213, 0.05);
+}
+.discover-shell-bg:has(.learn-ruled)::before { content: none; }
+
 .learn-choice {
   position: relative;
   display: flex;
@@ -4549,10 +4564,10 @@ article span {
 
 /* Conjugation: cool tint, fanned verb-ending cards that spread on hover. */
 .learn-choice--conj {
-  background: color-mix(in srgb, var(--primary) 5%, transparent);
+  background: color-mix(in srgb, var(--primary) 5%, var(--learn-card-base, transparent));
   border-color: color-mix(in srgb, var(--primary) 22%, var(--border));
 }
-.learn-choice--conj:hover { background: color-mix(in srgb, var(--primary) 9%, transparent); }
+.learn-choice--conj:hover { background: color-mix(in srgb, var(--primary) 9%, var(--learn-card-base, transparent)); }
 .learn-choice--conj .learn-choice__action { color: var(--primary); }
 
 .learn-fan { position: absolute; top: 1.6rem; right: 1.3rem; width: 64px; height: 54px; }
@@ -4587,10 +4602,10 @@ article span {
 /* Write it: a full row, terracotta tint, with a page whose empty line is waiting to be written on.
    The caret blinks at rest; on hover the ink runs along the line. */
 .learn-choice--write {
-  background: color-mix(in srgb, var(--editorial) 9%, transparent);
+  background: color-mix(in srgb, var(--editorial) 9%, var(--learn-card-base, transparent));
   border-color: color-mix(in srgb, var(--editorial) 30%, var(--border));
 }
-.learn-choice--write:hover { background: color-mix(in srgb, var(--editorial) 13%, transparent); }
+.learn-choice--write:hover { background: color-mix(in srgb, var(--editorial) 13%, var(--learn-card-base, transparent)); }
 
 .learn-page {
   display: block;
@@ -4678,11 +4693,11 @@ article span {
 
 /* Lessons: warm tint, a bookmark ribbon that dips on hover. */
 .learn-choice--lesson {
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--learn-card-base, transparent));
   border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
 }
 .learn-choice--lesson:hover {
-  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  background: color-mix(in srgb, var(--accent) 13%, var(--learn-card-base, transparent));
   border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
 }
 .learn-choice--lesson .learn-choice__action { color: color-mix(in srgb, var(--accent) 75%, var(--foreground)); }

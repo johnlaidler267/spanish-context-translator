@@ -14,12 +14,15 @@ export function LearnPageShell({
   back,
   className,
   languages = ["spanish"],
+  ruled = false,
   children,
 }: {
   back?: { to: string; label: string }
   className?: string
   /** "I'm learning" languages this page has content for; others see a pointer to Settings. */
   languages?: LearningLanguage[]
+  /** Faint notebook lines behind the page. */
+  ruled?: boolean
   children: React.ReactNode
 }) {
   const navigate = useNavigate()
@@ -36,7 +39,12 @@ export function LearnPageShell({
   }, [navigate, registerNewChat])
 
   return (
-    <div className="discover-scroll-surface flex min-h-0 flex-1 touch-pan-y flex-col overflow-y-auto overflow-x-hidden [-webkit-overflow-scrolling:touch] font-sans">
+    <div
+      className={cn(
+        "discover-scroll-surface flex min-h-0 flex-1 touch-pan-y flex-col overflow-y-auto overflow-x-hidden [-webkit-overflow-scrolling:touch] font-sans",
+        ruled && "learn-ruled",
+      )}
+    >
       <main
         className={cn(
           "animate-fade-in-up mx-auto w-full max-w-2xl px-4 pb-16 pt-3 sm:px-6 sm:pt-6 md:pt-10 lg:pt-12",

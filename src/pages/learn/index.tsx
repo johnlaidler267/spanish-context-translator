@@ -70,7 +70,7 @@ export default function LearnPage() {
 
   if (!hasConjugation) {
     return (
-      <LearnPageShell className="max-w-2xl" languages={LESSON_LANGUAGES}>
+      <LearnPageShell ruled className="max-w-2xl" languages={LESSON_LANGUAGES}>
         <LearnEyebrow>Apprendre</LearnEyebrow>
         <h1 className="text-balance font-serif text-[2rem] font-medium leading-[1.05] tracking-tight text-foreground sm:text-[2.4rem]">
           The grammar behind what you read.
@@ -86,7 +86,7 @@ export default function LearnPage() {
   return (
     // Wider than the other Learn pages: on desktop the intro and warm-up sit side by side, and
     // the two smaller cards share a row, instead of one narrow column down the middle of the window.
-    <LearnPageShell className="max-w-5xl">
+    <LearnPageShell ruled className="max-w-5xl">
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-14">
         <div>
           <LearnEyebrow>Aprende</LearnEyebrow>
