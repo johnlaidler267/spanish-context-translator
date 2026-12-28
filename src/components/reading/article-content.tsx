@@ -10,6 +10,7 @@ import {
   type SetStateAction,
 } from "react"
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react"
+import { ARTICLE_COLUMN_CLASS, ARTICLE_TEXT_CLASS, READING_CONTENT_TOP_MOBILE_REM } from "@/lib/reading/reading-layout"
 import { ChapterMark } from "@/components/reading/chapter-mark"
 import { TextChunk } from "@/components/reading/text-chunk"
 import { canShowDropCap } from "@/lib/reading/drop-cap"
@@ -37,7 +38,6 @@ import { useSavedWords } from "@/hooks/use-saved-words"
 import { chunkTextForWordDisplay } from "@/lib/translate/chunk-text"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { READING_CONTENT_TOP_MOBILE_REM } from "@/lib/reading/reading-layout"
 import { resolvePageJumpTarget } from "@/lib/reading/page-jump"
 import { DetailsBoxLazy } from "@/components/reading/details-box-lazy"
 import { markName } from "@/lib/characters/auto-characters"
@@ -492,14 +492,13 @@ export function ArticleContent({
     <>
     <div
       className={cn(
-        "w-full mx-auto px-6 md:px-8 md:pt-24 pb-10 md:pb-16",
+        ARTICLE_COLUMN_CLASS,
+        "pb-10 md:pb-16",
         pagination && pagination.pageCount > 1
           ? "max-md:pb-[max(5.5rem,env(safe-area-inset-bottom,0px)+4.5rem)]"
           : "max-md:pb-[max(2.5rem,env(safe-area-inset-bottom,0px)+1.5rem)]",
-        "max-md:pt-[calc(env(safe-area-inset-top,0px)+var(--reading-content-top))]",
-        // `relative` is the positioning context for the mobile running head below, which sits
-        // inside that padding rather than in flow above the text.
-        "relative flex w-full flex-1 flex-col min-h-0 max-md:overflow-hidden",
+        // Its `relative` is the positioning context for the mobile running head below, which sits
+        // inside the top padding rather than in flow above the text.
         "md:min-h-[calc(100dvh-7.25rem)]",
       )}
       style={{
@@ -557,7 +556,8 @@ export function ArticleContent({
           ...(topFillPaddingPx > 0 ? { paddingTop: `${topFillPaddingPx}px` } : null),
         }}
         className={cn(
-          "font-reading text-[1.6875rem] md:text-[1.725rem] leading-[1.75] md:leading-[1.85] text-foreground selection:bg-primary/20",
+          ARTICLE_TEXT_CLASS,
+          "selection:bg-primary/20",
           // Verse (lyrics/poems): respect the line breaks the pipeline already preserves in the
           // text instead of letting the browser collapse them into spaces, and skip the
           // novel-style first-line indent — it reads as a paragraph mistake on a poem. Prose's

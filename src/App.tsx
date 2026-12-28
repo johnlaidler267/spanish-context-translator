@@ -74,6 +74,7 @@ import { getStoredLandingDraft, setStoredLandingDraft } from "@/lib/storage/land
 import { getStoredReadingTheme, setStoredReadingTheme } from "@/lib/storage/theme-storage"
 import { isLandingArtReady, whenLandingArtReady } from "@/lib/landing-art-warmup"
 import { resumeLineFromSentences } from "@/lib/reading/resume-line"
+import { getResumePage, saveResumePage } from "@/lib/storage/resume-page-storage"
 import { getReadingProgressEntry, setReadingProgress } from "@/lib/storage/reading-progress-storage"
 import {
   chooseLanguageLearningPreferences,
@@ -161,6 +162,9 @@ function isMobileReadingViewport(): boolean {
  * never looks ignored either.
  */
 const CACHED_OPEN_OVERLAY_DELAY_MS = 400
+/** Opened from a landing card: the opening effect already answers the tap, usually with the first
+ *  lines to read, so the overlay only steps in when the wait is long enough to need explaining. */
+const CARD_OPEN_OVERLAY_DELAY_MS = 1500
 /**
  * Discover catalog prefetch: how long a user must be sitting on the landing page before
  * warming the Discover cache in the background. Short enough that most people have it
@@ -248,6 +252,9 @@ export default function App() {
     user != null && subscriptionVerified && (subscriptionStatus === "free" || isLapsed)
 
   const [appState, setAppState] = useState<AppState>("landing")
+  /** This read opened with the landing page's opening effect, which brings the words in itself, so
+   *  the reader skips its own entrance: the two would show the text twice, slightly apart. */
+  const [openedFromCard, setOpenedFromCard] = useState(false)
   const accountHomeReady = useAccountHomeReady(user, appState === "landing" && location.pathname === "/")
   /** What the loading overlay says: "open" for a Discover open that ran long (nothing is being
    *  translated from scratch there), "translate" otherwise. Set wherever the overlay goes up. */
@@ -1280,7 +1287,7 @@ export default function App() {
   }, [])
 
   const handleDiscoverStartReading = useCallback(
-    async (content: ContentItem) => {
+    async (content: ContentItem, overlayDelayMs = CACHED_OPEN_OVERLAY_DELAY_MS) => {
       // Flip the loading overlay on immediately, before the body_text fetch below -- on a slow
       // mobile connection that fetch alone can take several seconds, and until this call nothing
       // set any loading state until handleTextSubmit did, well after it resolved. That left a
@@ -1309,7 +1316,7 @@ export default function App() {
       const overlayTimer = window.setTimeout(() => {
         setLoadingOverlayKind("open")
         setAppState((s) => (s === "landing" ? "loading" : s))
-      }, CACHED_OPEN_OVERLAY_DELAY_MS)
+      }, overlayDelayMs)
       const surfaceReady = preloadReadingSurface().catch(() => {})
       try {
         let sourceText = ""
@@ -1372,8 +1379,9 @@ export default function App() {
   /** The landing page's opening effect (see CardOpenEffect), while one is running. */
   const [cardOpening, setCardOpening] = useState<CardOpening | null>(null)
   const clearCardOpening = useCallback(() => setCardOpening(null), [])
-  const openFromCard = useCallback(async <T,>(card: HTMLElement, open: () => Promise<T>) => {
-    setCardOpening(cardOpeningFrom(card))
+  const openFromCard = useCallback(async <T,>(opening: CardOpening, open: () => Promise<T>) => {
+    setCardOpening(opening)
+    setOpenedFromCard(true)
     try {
       return await open()
     } finally {
@@ -1383,18 +1391,35 @@ export default function App() {
     }
   }, [])
 
+  /** The page a piece will open on, as far as this browser can tell at the tap: the one it was left
+   *  on, or its opening lines from the catalog. Null when it was last read on another device. */
+  const openingWords = useCallback(
+    (content: ContentItem) => {
+      if (getReadingProgressEntry(user, content.id)) return getResumePage(user, content.id)
+      const source = prepareSourceText(content.preview)
+      if (!source) return null
+      const limits = effectivePageLimitsFor(articlePageSplitLimits, isMobileReadingViewport())
+      const [first] = buildSentencePages(splitSourceIntoSentences(source), limits)
+      return { text: first ? pageSourceText(first) : source, pageIndex: 0 }
+    },
+    [user, articlePageSplitLimits],
+  )
+
   /** Landing's Discover picks: no preview dialog to host the sign-in prompt, so open the auth modal. */
   const handleLandingDiscoverOpen = useCallback(
     async (content: ContentItem, card?: HTMLElement) => {
       recordLandingEvent("read_opened")
-      const open = () => handleDiscoverStartReading(content)
-      const result = await (card && !needsSignInToRead(content, isGuest) ? openFromCard(card, open) : open())
+      const result = await (card && !needsSignInToRead(content, isGuest)
+        ? openFromCard(cardOpeningFrom(card, content.title, openingWords(content)), () =>
+            handleDiscoverStartReading(content, CARD_OPEN_OVERLAY_DELAY_MS),
+          )
+        : handleDiscoverStartReading(content))
       if (result && "signInRequired" in result) openAuthModal()
       if (result && "blockedMessage" in result && result.blockedMessage) {
         setPlanLimitModal({ title: "Reading exceeds free plan allowance", message: result.blockedMessage })
       }
     },
-    [handleDiscoverStartReading, isGuest, openAuthModal, openFromCard],
+    [handleDiscoverStartReading, isGuest, openAuthModal, openFromCard, openingWords],
   )
 
   const handleLibraryStartReading = useCallback(
@@ -1479,9 +1504,9 @@ export default function App() {
         return
       }
       const open = () => handleLibraryStartReading(book)
-      await (card ? openFromCard(card, open) : open())
+      await (card ? openFromCard(cardOpeningFrom(card, book.title, getResumePage(user, book.id)), open) : open())
     },
-    [handleLibraryStartReading, openFromCard],
+    [handleLibraryStartReading, openFromCard, user],
   )
   const switchLanguageAndOpenBook = useCallback(() => {
     const book = otherLanguageBook
@@ -1500,6 +1525,7 @@ export default function App() {
    */
   const exitReading = useCallback((destination: "previous" | "home") => {
     setAppState("landing")
+    setOpenedFromCard(false)
     setSourcePages([])
     cacheRef.current = new TranslationCache()
     pageTranslatorRef.current = null
@@ -1591,6 +1617,11 @@ export default function App() {
       sentenceIndex,
       resumeLineFromSentences(sourcePages[articlePageIndex] ?? []),
     )
+    saveResumePage(user, activeReadingContentId, sentenceIndex, {
+      text: pageSourceText(sourcePages[articlePageIndex] ?? []),
+      pageIndex: articlePageIndex,
+      topFillPaddingPx: pageTopFillPaddingPx[articlePageIndex],
+    })
     // Cross-device sync (debounced) on top of the localStorage write above -- see
     // reading-progress-sync.ts. No-ops for a null user.
     pushReadingProgress(user, activeReadingContentId, articlePageIndex, totalPages, sentenceIndex)
@@ -1604,7 +1635,7 @@ export default function App() {
       user,
       pageStartSentenceIndices: pageStartSentenceIndicesRef.current,
     }
-  }, [appState, activeReadingContentId, articlePageIndex, totalPages, user, sourcePages, isRealPlace])
+  }, [appState, activeReadingContentId, articlePageIndex, totalPages, user, sourcePages, pageTopFillPaddingPx, isRealPlace])
 
   /**
    * "Where you left off" recap: right when the reader leaves a book, summarize the page
@@ -1815,6 +1846,7 @@ export default function App() {
   )
 
   let readingHome: React.ReactNode = null
+  let readingPageLoading = false
   if (appState === "reading") {
     const cache = cacheRef.current
     const articleItems = cache.getPage(articlePageIndex)
@@ -1841,6 +1873,7 @@ export default function App() {
       articleErrRaw && !isRateLimitApiMessage(articleErrRaw) ? friendlyTranslationError(articleErrRaw) : null
     const articleLoading =
       cache.isLoading(articlePageIndex) && articleItems == null && articleErrRaw == null
+    readingPageLoading = articleLoading
 
     const nextIdx = articlePageIndex + 1
     const nextPageOpen = articlePageIndex < totalPages - 1 && !articleLoading
@@ -2003,7 +2036,7 @@ export default function App() {
           </div>
           <div
             data-testid="reading-surface"
-            className="flex min-h-0 flex-1 flex-col overflow-x-hidden animate-fade-in-up max-md:overflow-hidden md:overflow-y-auto"
+            className={`flex min-h-0 flex-1 flex-col overflow-x-hidden max-md:overflow-hidden md:overflow-y-auto${openedFromCard ? "" : " animate-fade-in-up"}`}
             onClick={handleReadingSurfaceTap}
           >
             {viewMode === "article" && totalPages > 0 ? (
@@ -2096,10 +2129,26 @@ export default function App() {
     )
   }
 
+  const openingPageWords =
+    cardOpening && appState === "reading" && sourcePages[articlePageIndex]
+      ? {
+          text: pageSourceText(sourcePages[articlePageIndex]),
+          pageIndex: articlePageIndex,
+          topFillPaddingPx: pageTopFillPaddingPx[articlePageIndex],
+        }
+      : null
+
   return (
     <>
       {appState === "loading" && <LoadingOverlay kind={loadingOverlayKind} />}
-      {cardOpening && <CardOpenEffect opening={cardOpening} onGone={clearCardOpening} />}
+      {cardOpening && (
+        <CardOpenEffect
+          opening={cardOpening}
+          pageWords={openingPageWords}
+          holding={readingPageLoading}
+          onGone={clearCardOpening}
+        />
+      )}
       {error && (
         // Global (not scoped to the landing route): a translation can now fail while
         // initiated from a non-landing screen (e.g. Discover) without having navigated away,

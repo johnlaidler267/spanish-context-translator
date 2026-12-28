@@ -45,3 +45,10 @@ export const READING_CONTENT_TOP_MOBILE_REM = 4.75
 
 /** Slide texture bitmap up inside the band (px) — shows a lower slice of the asset, can extend past top (clipped). */
 export const READING_HEADER_TEXTURE_SHIFT_UP_PX = 25
+
+/** The article column and its type, shared by ArticleContent and the opening effect's PageWords. */
+export const ARTICLE_COLUMN_CLASS =
+  "relative mx-auto flex w-full min-h-0 flex-1 flex-col px-6 md:px-8 md:pt-24 " +
+  "max-md:pt-[calc(env(safe-area-inset-top,0px)+var(--reading-content-top))] max-md:overflow-hidden"
+export const ARTICLE_TEXT_CLASS =
+  "font-reading text-[1.6875rem] md:text-[1.725rem] leading-[1.75] md:leading-[1.85] text-foreground"
