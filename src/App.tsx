@@ -110,7 +110,8 @@ import {
   broadcastUsageUpdated,
   fetchCurrentUsage,
   trackUsage,
-  withCharsFairUseMirrors,
+  pageFairUseIncrements,
+  PER_SUBMISSION_LIMIT_METRICS,
   type UsageCounters,
   type UsageLimits,
   UsageError,
@@ -609,7 +610,7 @@ export default function App() {
       const guard = checkLimits(
         preflight.counters,
         preflight.limits,
-        withCharsFairUseMirrors({ chars_processed: pageText.length }),
+        pageFairUseIncrements(pageText.length),
       )
       if (!guard.allowed) {
         setPlanLimitModal(formatPlanLimitModal(guard.blocked.map((s) => s.metric)))
@@ -627,8 +628,11 @@ export default function App() {
             limits: usage.limits,
             fetchedAt: Date.now(),
           }
-          if (!usage.allowed && ENFORCE_USAGE_LIMITS) {
-            setPlanLimitModal(formatPlanLimitModal(usage.exceeded))
+          // The server also flags a single page over the per-submission cap, which isn't a limit on
+          // pages (see pageFairUseIncrements).
+          const exceeded = usage.exceeded.filter((m) => !PER_SUBMISSION_LIMIT_METRICS.has(m))
+          if (exceeded.length > 0 && ENFORCE_USAGE_LIMITS) {
+            setPlanLimitModal(formatPlanLimitModal(exceeded))
             return
           }
           broadcastUsageUpdated()

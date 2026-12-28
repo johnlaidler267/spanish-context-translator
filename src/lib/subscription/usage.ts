@@ -191,6 +191,17 @@ export function withCharsFairUseMirrors(
   }
 }
 
+/**
+ * What opening one page of a text counts against: the fair-use character meters only. The
+ * per-submission cap (`chars_processed`, 600 on free) is for what someone pastes in, and is checked
+ * once against the whole text before it opens; books and curated reads are exempt from it. A page
+ * on a large screen can hold more than 600 characters, so checking it per page refused those reads.
+ */
+export function pageFairUseIncrements(chars: number): Partial<UsageCounters> {
+  const { chars_processed: _perSubmission, ...meters } = withCharsFairUseMirrors({ chars_processed: chars })
+  return meters
+}
+
 /** Remove virtual keys before POSTing to `track-usage` (RPC only accepts real counters). */
 export function stripVirtualUsageIncrements(
   increments: Partial<UsageCounters>,

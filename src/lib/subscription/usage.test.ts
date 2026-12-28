@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest"
+import { checkLimits } from "@/lib/subscription/enforce"
 import {
   formatPlanLimitModal,
   buildUsageLimitsFromTier,
   withCharsFairUseMirrors,
+  pageFairUseIncrements,
   stripVirtualUsageIncrements,
   computeExceededFromCounters,
   getLimitStatus,
@@ -115,6 +117,19 @@ describe("withCharsFairUseMirrors", () => {
   it("leaves increments untouched when chars_processed is absent or zero", () => {
     expect(withCharsFairUseMirrors({ texts_submitted: 1 })).toEqual({ texts_submitted: 1 })
     expect(withCharsFairUseMirrors({ chars_processed: 0 })).toEqual({ chars_processed: 0 })
+  })
+})
+
+describe("pageFairUseIncrements", () => {
+  it("lets a free reader open a page longer than the per-submission cap", () => {
+    const free = buildUsageLimitsFromTier("free")
+    expect(checkLimits(zeroCounters(), free, pageFairUseIncrements(1200)).allowed).toBe(true)
+  })
+
+  it("still counts the page against Pro's fair-use characters", () => {
+    const pro = buildUsageLimitsFromTier("pro")
+    const used = { ...zeroCounters(), chars_processed_today: pro.chars_processed_today! }
+    expect(checkLimits(used, pro, pageFairUseIncrements(1200)).allowed).toBe(false)
   })
 })
 
