@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { DrillTopBar } from "@/components/learn/conjugation-answer"
 import { LearnHeading, LearnPageShell } from "@/components/learn/learn-page-shell"
 import { useHasFeature } from "@/hooks/use-has-feature"
+import { useEnterForNextRound } from "@/hooks/use-enter-for-next-round"
 import { loadWrittenSentences } from "@/lib/learn/progress-storage"
 import { recordWrittenSentence, useWrittenSentences } from "@/lib/learn/written-sync"
 import { useAuth } from "@/contexts/auth-context"
@@ -719,6 +720,7 @@ function WriteResults({
   onAgain: () => void
   onDone: () => void
 }) {
+  useEnterForNextRound(onAgain, hasPro)
   const right = done.filter((d) => d.right).length
   const helped = done.flatMap((d) => d.helped)
   return (
@@ -767,9 +769,12 @@ function WriteResults({
       )}
       <div className={cn("flex flex-wrap items-center gap-3", hasPro ? "mt-8" : "mt-4")}>
         {hasPro ? (
-          <Button className="rounded-full px-7" onClick={onAgain}>
-            Another round
-          </Button>
+          <>
+            <Button className="rounded-full px-7" onClick={onAgain}>
+              Another round
+            </Button>
+            <span className="text-xs text-muted-foreground max-sm:hidden">Enter ↵</span>
+          </>
         ) : (
           <SeePro />
         )}

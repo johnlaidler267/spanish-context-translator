@@ -80,6 +80,23 @@ test("warm-up leads into a round; feedback names the slip; misses come back", as
   await expect(page.getByText("Preterite", { exact: true })).toBeVisible()
 })
 
+test("Enter starts another conjugation round, but an extra press doesn't skip the results", async ({ page }) => {
+  await setupMocks(page)
+  await seedSettings(page, { tenses: ["preterite"], verbs: "common", mode: "bare" })
+  await page.goto("/learn/conjugation")
+  await page.getByRole("button", { name: "Start a round" }).click()
+  for (let i = 0; i < 10; i++) {
+    await page.getByRole("button", { name: "Show answer" }).click()
+    await page.getByRole("button", { name: i === 9 ? "See results" : "Next" }).click()
+  }
+  await expect(page.getByText("Round complete")).toBeVisible()
+  await page.keyboard.press("Enter")
+  await expect(page.getByText("Round complete")).toBeVisible()
+  await page.waitForTimeout(500)
+  await page.keyboard.press("Enter")
+  await expect(page.getByText("1 of 10", { exact: true })).toBeVisible()
+})
+
 test("the drill header gives the verb's meaning in the tense being asked for", async ({ page }) => {
   await setupMocks(page)
   await seedSettings(page, { tenses: ["perfect"], verbs: "common", mode: "bare" })

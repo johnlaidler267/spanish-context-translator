@@ -27,6 +27,7 @@ import {
   type QuestionMode,
   type VerbSet,
 } from "@/lib/learn/drill-round"
+import { useEnterForNextRound } from "@/hooks/use-enter-for-next-round"
 import { buildForm } from "@/lib/learn/tense-lessons"
 import { drillEnglish } from "@/lib/learn/english-forms"
 import { loadDrillSettings, loadTenseStats, recordTenseAnswer, saveDrillSettings } from "@/lib/learn/progress-storage"
@@ -433,6 +434,7 @@ function RoundResults({
   onMisses?: () => void
   onDone: () => void
 }) {
+  useEnterForNextRound(onAgain)
   const right = answered.filter((a) => isRight(a.grade)).length
   const missed = answered.filter((a) => !isRight(a.grade))
   const message =
@@ -470,6 +472,7 @@ function RoundResults({
         <Button className="rounded-full px-7" onClick={onAgain}>
           Another round
         </Button>
+        <span className="text-xs text-muted-foreground max-sm:hidden">Enter ↵</span>
         {onMisses && (
           <Button variant="outline" className="rounded-full px-7" onClick={onMisses}>
             Practice my misses

@@ -325,7 +325,7 @@ test("common words are mixed in with saved ones, and the switch picks which to p
   await page.screenshot({ path: "test-results/practice-common.png" })
   await input.fill("no me importa")
   await input.press("Enter")
-  await expect(page.getByRole("status")).toContainText("“no me importa” works here too. This card is for me da igual.")
+  await expect(page.getByRole("status")).toContainText("“no me importa” works here too. This card is for me da igual, so you'll be asked for it again at the end.")
   await page.screenshot({ path: "test-results/practice-common-other.png" })
   await page.keyboard.press("Enter")
 
@@ -337,22 +337,33 @@ test("common words are mixed in with saved ones, and the switch picks which to p
     await page.getByRole("button", { name: "Show answer" }).click()
     await page.keyboard.press("Enter")
   }
+  // The one answered with another phrase comes back first, asking for this phrase in particular.
+  await expect(page.getByTestId("practice-pointed")).toHaveText("This time, the phrase that starts m… d… i…")
+  await page.screenshot({ path: "test-results/practice-common-pointed.png" })
+  await input.fill("me da igual")
+  await input.press("Enter")
+  await expect(page.getByRole("status")).toContainText("Correct!")
+  await page.keyboard.press("Enter")
   for (let n = 0; n < 9; n++) {
     await expect(page.getByText("Once more")).toBeVisible()
     await page.getByRole("button", { name: "Show answer" }).click()
     await page.keyboard.press("Enter")
   }
   await expect(page.getByText("1 of 10 right on the first try.")).toBeVisible()
-  await expect(page.getByTestId("common-gaps")).toContainText("6 common words to work on")
+  await expect(page.getByTestId("common-gaps")).toContainText("7 common words to work on")
   await page.screenshot({ path: "test-results/practice-common-summary.png", fullPage: true })
 
   expect(saved).toHaveLength(7)
   expect(new Set(saved.map((r) => r.word_id)).size).toBe(7)
-  expect(saved[0]).toMatchObject({ user_id: USER_ID, language: "spanish", word_id: "me da igual", was_known: true, review_stage: 1 })
+  expect(saved[0]).toMatchObject({ user_id: USER_ID, language: "spanish", word_id: "me da igual", was_known: true, gave_other: true, review_stage: 1 })
   expect(saved[1]).toMatchObject({ was_known: false, review_stage: 0 })
 
+  // Enter starts the next round, once the results have had a moment on screen.
+  await page.waitForTimeout(500)
+  await page.keyboard.press("Enter")
+  await expect(page.getByText("1 of 10", { exact: true })).toBeVisible()
+
   // Only their own words, and the choice is remembered.
-  await page.getByRole("button", { name: "Start a new round" }).click()
   await modes.getByRole("button", { name: "Your books" }).click()
   await expect(page.getByText("1 of 3")).toBeVisible()
   await page.reload()

@@ -8,10 +8,12 @@ import { useLandingShellNewChat } from "@/components/landing/landing-shell-layou
 import { Button } from "@/components/ui/button"
 import { Confetti } from "@/components/words/confetti"
 import { useAuth } from "@/contexts/auth-context"
+import { useEnterForNextRound } from "@/hooks/use-enter-for-next-round"
 import { useSavedWords } from "@/hooks/use-saved-words"
 import {
   checkCommonAnswer,
   commonLabel,
+  firstLetters,
   COMMON_WORDS,
   hasCommonWords,
   loadCommonReviews,
@@ -64,7 +66,8 @@ const ACCENT_KEYS: Record<LearningLanguage, string[]> = {
 
 // `fresh`: a common word they haven't been asked before. Swapped as the round goes, see `record`.
 type Card = { word: PracticeWord; retry: boolean; fresh?: boolean }
-type Result = { word: PracticeWord; outcome: Outcome }
+// `gaveOther`: right, but with a different word from the card's, so it still has to be asked for.
+type Result = { word: PracticeWord; outcome: Outcome; gaveOther?: boolean }
 // `overridden`: marked wrong, but the reader said they knew it (a slip of the keyboard).
 type Feedback = { match: AnswerMatch; outcome: Outcome; answer: string; overridden?: boolean }
 
@@ -196,7 +199,8 @@ export default function WordsPracticePage() {
   const record = (card: Card, outcome: Outcome, match: AnswerMatch, replace = false) => {
     if (card.retry) return
     setResults((r) =>
-      replace ? r.map((x) => (x.word.id === card.word.id ? { ...x, outcome } : x)) : [...r, { word: card.word, outcome }],
+      replace ? r.map((x) => (x.word.id === card.word.id ? { ...x, outcome } : x))
+        : [...r, { word: card.word, outcome, gaveOther: match === "other" }],
     )
     if (card.word.common) {
       const { id } = card.word.common
@@ -225,13 +229,15 @@ export default function WordsPracticePage() {
     if (reviews?.saves) void saveReviewState(card.word.id, next)
   }
 
-  const advance = (card: Card, missed: boolean) => {
+  const advance = (card: Card, missed: boolean, gaveOther: boolean) => {
     setQueue((q) => {
       if (!q) return q
       const rest = q.slice(1)
       // A missed word comes back once at the end of the round -- recalling it again a few
       // minutes later is what starts to fix it in memory.
-      return missed && !card.retry ? [...rest, { word: card.word, retry: true }] : rest
+      // So does one answered with another word that fits, asking for this one in particular.
+      if (card.retry || !(missed || gaveOther)) return rest
+      return [...rest, { word: { ...card.word, pointed: card.word.pointed || gaveOther }, retry: true }]
     })
   }
 
@@ -276,7 +282,7 @@ export default function WordsPracticePage() {
         progressValue={card.retry ? 1 : (position - 1) / Math.max(roundSize, 1)}
         onAnswered={(outcome, match) => record(card, outcome, match)}
         onOverride={(outcome) => record(card, outcome, "wrong", true)}
-        onContinue={(outcome) => advance(card, outcome === "missed")}
+        onContinue={(outcome, match) => advance(card, outcome === "missed", match === "other")}
       />
     )
   } else if (queue) {
@@ -366,7 +372,7 @@ function PracticeCard({
   progressValue: number
   onAnswered: (outcome: Outcome, match: AnswerMatch) => void
   onOverride: (outcome: Outcome) => void
-  onContinue: (outcome: Outcome) => void
+  onContinue: (outcome: Outcome, match: AnswerMatch) => void
 }) {
   const { word } = card
   const { common } = word
@@ -391,7 +397,7 @@ function PracticeCard({
       if (e.key !== "Enter" || e.repeat || e.isComposing || e.defaultPrevented) return
       if (e.target instanceof Element && e.target.closest("button, a, input, textarea, select")) return
       e.preventDefault()
-      onContinue(feedback.outcome)
+      onContinue(feedback.outcome, feedback.match)
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
@@ -485,7 +491,7 @@ function PracticeCard({
     <form onSubmit={submit}>
       <div className="mb-2 flex items-center justify-between text-xs sm:mb-3 text-muted-foreground">
         <span>{progress}</span>
-        {card.retry && <span>You missed this one earlier</span>}
+        {card.retry && <span>{word.pointed ? "You know another way to say this" : "You missed this one earlier"}</span>}
       </div>
       <div className="mb-4 h-1 w-full sm:mb-6 overflow-hidden rounded-full bg-secondary">
         <div className="h-full bg-primary transition-[width] duration-300" style={{ width: `${progressValue * 100}%` }} />
@@ -512,6 +518,12 @@ function PracticeCard({
         ) : (
           <p className="font-serif text-lg text-foreground sm:text-2xl">
             {feedback ? revealed : answerInput("block w-full font-serif", { fontSize: "inherit" })}
+          </p>
+        )}
+        {common && word.pointed && !feedback && (
+          <p className="mt-3 text-sm text-foreground/90" data-testid="practice-pointed">
+            This time, the {answer.includes(" ") ? "phrase" : "word"} that starts{" "}
+            <span translate="no" className="font-serif text-base font-semibold">{firstLetters(answer)}</span>
           </p>
         )}
         {common && <p className="mt-3 text-xs text-muted-foreground">{commonLabel(common)}</p>}
@@ -557,7 +569,8 @@ function PracticeCard({
               {feedback.match === "form" && <>Right word — here it&apos;s <strong>{feedback.answer}</strong></>}
               {feedback.match === "other" && (
                 <>
-                  &ldquo;{typed.trim()}&rdquo; works here too. This card is for <strong>{feedback.answer}</strong>.
+                  &ldquo;{typed.trim()}&rdquo; works here too. This card is for <strong>{feedback.answer}</strong>
+                  {card.retry ? "." : ", so you'll be asked for it again at the end."}
                 </>
               )}
               {feedback.overridden && <>Marked as right. The answer is <strong>{feedback.answer}</strong>.</>}
@@ -582,7 +595,7 @@ function PracticeCard({
           )}
           {/* Same shape as the row before answering: primary action, a helper, and a quiet override on the right. */}
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Button type="button" onClick={() => onContinue(feedback.outcome)}>
+            <Button type="button" onClick={() => onContinue(feedback.outcome, feedback.match)}>
               Continue
             </Button>
             {feedback.match === "wrong" && explanation.status !== "done" && (
@@ -607,7 +620,7 @@ function PracticeCard({
           <Button type="submit" disabled={!typed.trim()}>
             Check
           </Button>
-          {!hinted && answer.length > 1 && (
+          {!hinted && !word.pointed && answer.length > 1 && (
             <Button
               type="button"
               variant="ghost"
@@ -720,8 +733,9 @@ function RoundSummary({
   onNewRound: () => void
   onDone: () => void
 }) {
+  useEnterForNextRound(onNewRound)
   const commonResults = results.filter((r) => r.word.common)
-  const gaps = commonResults.filter((r) => r.outcome !== "correct").length
+  const gaps = commonResults.filter((r) => r.outcome !== "correct" || r.gaveOther).length
   const firstTry = results.filter((r) => r.outcome === "correct").length
   return (
     <div>
@@ -765,10 +779,11 @@ function RoundSummary({
           <p className="mt-4 text-xs text-muted-foreground">Your practice progress couldn&apos;t be saved this time.</p>
         )}
       </div>
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="mt-5 flex flex-wrap items-center gap-2">
         <Button type="button" onClick={onNewRound}>
           Start a new round
         </Button>
+        <span className="text-xs text-muted-foreground max-sm:hidden">Enter ↵</span>
         <Button type="button" variant="ghost" onClick={onDone}>
           Done
         </Button>

@@ -37,8 +37,11 @@ export type CommonWord = {
   band: number | null
 }
 
-/** `wasKnown`: answered right the first time it came up. */
-export type CommonReview = ReviewState & { was_known: boolean }
+/**
+ * `was_known`: answered right the first time it came up. `gave_other`: last answered with a
+ * different word that fits, which is right but doesn't show they can come up with this one.
+ */
+export type CommonReview = ReviewState & { was_known: boolean; gave_other: boolean }
 export type CommonReviews = ReadonlyMap<string, CommonReview>
 
 function parse(lines: string, band: number | null): CommonWord[] {
@@ -77,6 +80,7 @@ export function toPracticeWord(common: CommonWord, reviews: CommonReviews): Prac
     created_at: "",
     review: reviews.get(common.id) ?? NEW_REVIEW_STATE,
     common,
+    pointed: reviews.get(common.id)?.gave_other ?? false,
   }
 }
 
@@ -128,7 +132,20 @@ export function pickNewCommon(reviews: CommonReviews, skip: ReadonlySet<string>,
   return picked
 }
 
+/** "h… c…" for "hacer caso". */
+export const firstLetters = (answer: string) =>
+  answer
+    .split(" ")
+    .map((w) => `${w[0].toLowerCase()}…`)
+    .join(" ")
+
 // ─── Answers ────────────────────────────────────────────────────────────────
+
+/** The same word in another gender or spelling ("harta" for "harto", "quizá" for "quizás"). */
+function isSameWord(typed: string, answer: string, match: AnswerMatch): boolean {
+  const stem = (s: string) => s.trim().toLowerCase().replace(/[oa]$/, "")
+  return match === "typo" || stem(typed) === stem(answer)
+}
 
 /** Like `checkAnswer`, but knows the word's other forms of right: "form" and "other". */
 export function checkCommonAnswer(typed: string, word: CommonWord): AnswerMatch {
@@ -136,12 +153,13 @@ export function checkCommonAnswer(typed: string, word: CommonWord): AnswerMatch 
   if (match === "exact" || match === "accent") return match
   // These come before the typo allowance, which would call "enojada" a misspelling of "enojado".
   const other = checkAnswer(typed, word.others)
-  if (other === "exact" || other === "accent") return "other"
+  if (other === "exact" || other === "accent") return isSameWord(typed, word.answer, match) ? "exact" : "other"
   const base = checkAnswer(typed, [word.id])
   return base === "exact" || base === "accent" ? "form" : match
 }
 
 /** A word they had without practicing needn't be back for this many stages' worth of days. */
+const DAY_MS = 24 * 60 * 60 * 1000
 const KNOWN_STAGE = STAGE_INTERVAL_DAYS.indexOf(35)
 
 export function scheduleCommon(
@@ -150,18 +168,31 @@ export function scheduleCommon(
   match: AnswerMatch,
   now: Date,
 ): CommonReview {
-  const next = scheduleReview(previous ?? NEW_REVIEW_STATE, outcome, now)
-  if (previous) return { ...next, was_known: previous.was_known }
-  const known = outcome === "correct"
-  // Another word that also fits is right, but says nothing about whether they know this one.
-  if (!known || match === "other") return { ...next, was_known: known }
-  const due = now.getTime() + STAGE_INTERVAL_DAYS[KNOWN_STAGE] * 24 * 60 * 60 * 1000
-  return { ...next, review_stage: KNOWN_STAGE, due_at: new Date(due).toISOString(), was_known: true }
+  const known = previous ? previous.was_known : outcome === "correct"
+  if (match === "other") {
+    // Right, but it says nothing about this word: back tomorrow, however far along it was, rather
+    // than climbing the ladder on the strength of a word they already had.
+    return {
+      ...(previous ?? NEW_REVIEW_STATE),
+      review_stage: 1,
+      due_at: new Date(now.getTime() + STAGE_INTERVAL_DAYS[1] * DAY_MS).toISOString(),
+      last_reviewed_at: now.toISOString(),
+      review_count: (previous?.review_count ?? 0) + 1,
+      was_known: known,
+      gave_other: true,
+    }
+  }
+  const next = { ...scheduleReview(previous ?? NEW_REVIEW_STATE, outcome, now), was_known: known, gave_other: false }
+  // Asked for in particular and missed again: keep asking for it that way.
+  if (previous?.gave_other && outcome === "missed") next.gave_other = true
+  if (previous || !known) return next
+  const due = now.getTime() + STAGE_INTERVAL_DAYS[KNOWN_STAGE] * DAY_MS
+  return { ...next, review_stage: KNOWN_STAGE, due_at: new Date(due).toISOString() }
 }
 
 // ─── Persistence ────────────────────────────────────────────────────────────
 
-const COLUMNS = "word_id, was_known, review_stage, due_at, last_reviewed_at, review_count, lapse_count"
+const COLUMNS = "word_id, was_known, gave_other, review_stage, due_at, last_reviewed_at, review_count, lapse_count"
 
 /** `saves: false` when progress can't be read: practice still runs, but isn't kept. */
 export async function loadCommonReviews(

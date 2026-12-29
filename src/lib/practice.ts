@@ -63,8 +63,11 @@ export function scheduleReview(state: ReviewState, outcome: Outcome, now: Date):
   }
 }
 
-/** `common`: from the common-words list instead of the reader's saved words (src/lib/common-words.ts). */
-export type PracticeWord = SavedWord & { review: ReviewState; common?: CommonWord }
+/**
+ * `common`: from the common-words list instead of the reader's saved words (src/lib/common-words.ts).
+ * `pointed`: they've answered it with a different word that fits, so ask for this one in particular.
+ */
+export type PracticeWord = SavedWord & { review: ReviewState; common?: CommonWord; pointed?: boolean }
 
 export function isDue(word: PracticeWord, now: Date): boolean {
   return word.review.due_at == null || Date.parse(word.review.due_at) <= now.getTime()

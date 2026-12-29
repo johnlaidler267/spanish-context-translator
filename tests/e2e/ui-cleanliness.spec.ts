@@ -174,7 +174,7 @@ const SCREENS: Screen[] = [
     open: async (page) => {
       await mockRestTable(page, "saved_words", SAVED_WORDS)
       await page.goto("/words/practice")
-      await expect(page.getByText("1 of 3")).toBeVisible({ timeout: 20_000 })
+      await expect(page.getByText("1 of 10")).toBeVisible({ timeout: 20_000 })
     },
   },
   {

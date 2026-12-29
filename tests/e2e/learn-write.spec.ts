@@ -104,7 +104,11 @@ test("help in steps, then a round with every kind of answer", async ({ page }) =
   await expect(page.getByText("Round complete")).toBeVisible()
   await expect(page.getByText("/ 5")).toBeVisible()
   await expect(page.getByRole("heading", { name: "You asked for help with" })).toBeVisible()
-  await page.getByRole("button", { name: "Done" }).click()
+  // Enter starts another round, once the results have had a moment on screen.
+  await page.waitForTimeout(500)
+  await page.keyboard.press("Enter")
+  await expect(page.getByText("1 of 5", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "End round" }).click()
   await expect(page.getByText(`5 of ${WRITE_SENTENCES.length}`)).toBeVisible()
 })
 

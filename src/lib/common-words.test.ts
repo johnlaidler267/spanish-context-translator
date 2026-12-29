@@ -13,7 +13,7 @@ const NOW = new Date("2026-06-01T12:00:00.000Z")
 const DAY = 24 * 60 * 60 * 1000
 const NONE = new Set<string>()
 const byId = (id: string) => COMMON_WORDS.find((w) => w.id === id)!
-const review = (was_known: boolean): CommonReview => ({ ...NEW_REVIEW_STATE, was_known })
+const review = (was_known: boolean): CommonReview => ({ ...NEW_REVIEW_STATE, was_known, gave_other: false })
 
 /** Answers `rounds` new words one at a time, the way a round re-picks after each. */
 function simulate(rounds: number, knows: (w: CommonWord) => boolean) {
@@ -76,10 +76,17 @@ describe("pickNewCommon", () => {
 describe("checkCommonAnswer", () => {
   it("accepts another answer that fits, before calling it a typo", () => {
     expect(checkCommonAnswer("No me importa", byId("me da igual"))).toBe("other")
-    expect(checkCommonAnswer("enojada", byId("enojado"))).toBe("other")
+    expect(checkCommonAnswer("enfadado", byId("enojado"))).toBe("other")
     expect(checkCommonAnswer("enojao", byId("enojado"))).toBe("typo")
     expect(checkCommonAnswer("todavia", byId("todavía"))).toBe("accent")
     expect(checkCommonAnswer("feliz", byId("enojado"))).toBe("wrong")
+  })
+
+  it("treats another gender or spelling as the same word", () => {
+    expect(checkCommonAnswer("enojada", byId("enojado"))).toBe("exact")
+    expect(checkCommonAnswer("harta", byId("harto"))).toBe("exact")
+    expect(checkCommonAnswer("quizá", byId("quizás"))).toBe("exact")
+    expect(checkCommonAnswer("cansada", byId("harto"))).toBe("other")
   })
 
   it("accepts the dictionary form where the sentence needs another", () => {
@@ -101,6 +108,18 @@ describe("scheduleCommon", () => {
   it("brings the word back tomorrow after a different answer or a hint", () => {
     expect(days(scheduleCommon(undefined, "correct", "other", NOW))).toBe(1)
     expect(scheduleCommon(undefined, "hinted", "exact", NOW).was_known).toBe(false)
+  })
+
+  it("never lets a different answer push the word further away", () => {
+    let r = scheduleCommon(undefined, "correct", "other", NOW)
+    for (let i = 0; i < 4; i++) {
+      r = scheduleCommon(r, "correct", "other", new Date(r.due_at!))
+      expect(Date.parse(r.due_at!) - Date.parse(r.last_reviewed_at!)).toBe(DAY)
+      expect(r).toMatchObject({ review_stage: 1, gave_other: true })
+    }
+    // Only coming up with this one does.
+    expect(scheduleCommon(r, "missed", "wrong", new Date(r.due_at!)).gave_other).toBe(true)
+    expect(scheduleCommon(r, "correct", "exact", new Date(r.due_at!))).toMatchObject({ review_stage: 2, gave_other: false })
   })
 
   it("climbs the usual ladder once it's been missed, and stays marked as a gap", () => {
