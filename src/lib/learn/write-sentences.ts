@@ -8,7 +8,7 @@
 export type WritePhrase = {
   en: string
   es: string
-  /** First step of help. Left out for names and other phrases that don't need any. */
+  /** First step of help. Without one, help starts at the first letters. */
   nudge?: string
   /** Other wordings that are just as right. */
   also?: string[]

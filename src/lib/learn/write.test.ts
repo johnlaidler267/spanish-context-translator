@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it, vi } from "vitest"
-import { checkWriting, firstLetters, isSlip } from "@/lib/learn/write-check"
+import { checkWriting, firstLetters, isOneLetterOff, isSlip, swapFromMarks, bookWordFor } from "@/lib/learn/write-check"
 import { parseVerdict } from "@/lib/learn/write-ai-check"
 import { pickWriteRound, quoteOf, wordingsOf, WRITE_ROUND_SIZE, WRITE_SENTENCES } from "@/lib/learn/write-sentences"
 
@@ -107,7 +107,7 @@ describe("the AI verdict", () => {
   const verdict = (kinds: string[]) => JSON.stringify({ problems: kinds.map((kind) => ({ kind, what: "x" })), note: "Note. " })
 
   it("only fails an answer for grammar or meaning", () => {
-    expect(parseVerdict("```json\n" + verdict([]) + "\n```")).toEqual({ works: true, note: "Note.", fixes: [] })
+    expect(parseVerdict("```json\n" + verdict([]) + "\n```")).toEqual({ works: true, note: "Note.", fixes: [], slips: [] })
     expect(parseVerdict(verdict(["wording", "spelling"]))?.works).toBe(true)
     expect(parseVerdict(verdict(["wording", "grammar"]))?.works).toBe(false)
     expect(parseVerdict(verdict(["meaning"]))?.works).toBe(false)
@@ -116,7 +116,7 @@ describe("the AI verdict", () => {
   it("keeps a hint only if it doesn't give the answer away", () => {
     const hint = (hint: string, fix = "el barco", learner = "No habia nadie en la bota") =>
       parseVerdict(JSON.stringify({ problems: [{ kind: "meaning", words: "la bota", fix, hint }], note: "" }), learner, ["buque"])?.fixes[0]
-    expect(hint("Bota is a boot, not a ship.")).toEqual({ words: "la bota", hint: "Bota is a boot, not a ship." })
+    expect(hint("Bota is a boot, not a ship.")).toEqual({ words: "la bota", hint: "Bota is a boot, not a ship.", fix: "el barco" })
     expect(hint("Make sure to spell barco correctly.")?.hint).toBe("")
     expect(hint("The book says buque here.")?.hint).toBe("")
     expect(hint('Use "a" before the verb.', "a")?.hint).toBe("")
@@ -127,7 +127,7 @@ describe("the AI verdict", () => {
     const one = (kind: string, words: string, fix: string) =>
       parseVerdict(JSON.stringify({ problems: [{ kind, words, fix, hint: "Move the comma." }], note: "Watch your comma." }), words)
     // What the AI really sent for "La tortilla no es muy linda pero, está entera".
-    expect(one("punctuation", "linda pero,", "linda, pero")).toEqual({ works: true, note: "", fixes: [] })
+    expect(one("punctuation", "linda pero,", "linda, pero")).toEqual({ works: true, note: "", fixes: [], slips: [] })
     expect(one("grammar", "esta", "está")?.works).toBe(true)
     expect(one("Punctuation", "", ",")?.works).toBe(true)
   })
@@ -140,9 +140,33 @@ describe("the AI verdict", () => {
         [],
         "No es muy bonita, pero está entera.",
       )
-    expect(es("La tortilla no es muy hermosa pero esta entera")).toEqual({ works: true, note: "", fixes: [] })
+    expect(es("La tortilla no es muy hermosa pero esta entera")).toEqual({ works: true, note: "", fixes: [], slips: [] })
     // The same word anywhere else can still be a mistake.
-    expect(es("No es muy bonita pero es entera")?.fixes).toEqual([{ words: "es", hint: "Temporary." }])
+    expect(es("No es muy bonita pero es entera")?.fixes).toEqual([{ words: "es", hint: "Temporary.", fix: "está" }])
+  })
+
+  it("passes a typo but not a made-up word, and compares only real words", () => {
+    const typed = "Lo buscaron por todos lados, pero el parafo no apereció"
+    const spelling = (words: string, fix: string) => ({ kind: "spelling", words, fix, hint: "Not a Spanish word." })
+    const raw = (...problems: object[]) => JSON.stringify({ problems, note: "Two spelling mistakes." })
+    const s = sentence("loro-no-aparecio")
+    const word = (w: string) => bookWordFor(checkWriting(s, typed), w)
+    const v = parseVerdict(raw(spelling("parafo", "pájaro"), spelling("apereció", "apareció")), typed, [], "", word)!
+    expect(v.works).toBe(false)
+    expect(v.fixes).toEqual([{ words: "parafo", hint: "“parafo” isn't a Spanish word.", fix: "loro" }])
+    expect(v.note).toBe("")
+    expect(v.slips).toEqual([{ words: "apereció", fix: "apareció" }])
+
+    const fixed = checkWriting(s, "Lo buscaron por todos lados, pero el loro no apereció")
+    expect(swapFromMarks(fixed, v.slips)).toBeNull()
+    const papagayo = checkWriting(s, "Lo buscaron por todos lados, pero el papagallo no apereció")
+    expect(swapFromMarks(papagayo, [...v.slips, { words: "papagallo", fix: "papagayo" }])).toEqual({ yours: "papagayo", book: "loro" })
+  })
+
+  it("knows one letter off from another word", () => {
+    for (const [a, b] of [["apereció", "apareció"], ["felz", "feliz"], ["pierde", "perde"], ["famlia", "familia"], ["baroc", "barco"], ["por que", "porque"]])
+      expect(isOneLetterOff(a, b), a).toBe(true)
+    for (const [a, b] of [["parafo", "loro"], ["parafo", "pájaro"], ["sol", "luna"]]) expect(isOneLetterOff(a, b), a).toBe(false)
   })
 
   it("keeps the hint of a problem with a label it doesn't know", () => {
@@ -150,7 +174,8 @@ describe("the AI verdict", () => {
     expect(parseVerdict(raw, "está entero")).toEqual({
       works: false,
       note: "",
-      fixes: [{ words: "entero", hint: "An omelet is feminine." }],
+      fixes: [{ words: "entero", hint: "An omelet is feminine.", fix: "entera" }],
+      slips: [],
     })
   })
 

@@ -206,3 +206,35 @@ test("a second device picks up where the first left off", async ({ page }) => {
   await page.getByRole("button", { name: "End round" }).click()
   await expect(page.getByText(`4 of ${WRITE_SENTENCES.length}`)).toBeVisible()
 })
+
+test("a word the reader doesn't know can be shown on its own", async ({ page }) => {
+  await setupMocks(page, { subscription: PRO })
+  await page.route(CHAT_EDGE_FUNCTIONS_GLOB, (route) =>
+    route.request().method() === "OPTIONS"
+      ? route.fallback()
+      : route.fulfill(
+          reply('{"problems": [{"kind": "spelling", "words": "arriva", "fix": "llega", "hint": "Arriva isn\'t a Spanish word."}], "note": "Use llega."}'),
+        ),
+  )
+  await page.goto("/learn/write")
+  const box = page.getByLabel("Your translation")
+  const status = page.getByRole("status")
+
+  // A phrase with no written nudge goes straight to its first letters.
+  await page.getByRole("button", { name: "The family" }).click()
+  await expect(status).toContainText("f______")
+  await page.getByRole("button", { name: "The family" }).click()
+
+  await box.fill("La familia arriva a las ocho")
+  await page.keyboard.press("Enter")
+  await expect(status).toContainText("“arriva” isn't a Spanish word.")
+  await expect(status).not.toContainText("llega")
+  await expect(page.getByText("Tap a phrase for help")).toBeVisible()
+  await page.getByRole("button", { name: "Show me" }).click()
+  await expect(status).toContainText("llega")
+  await expect(page.getByTestId("write-book")).toHaveCount(0)
+  await expect(box).toBeFocused()
+  await box.fill("La familia llega a las ocho")
+  await page.keyboard.press("Enter")
+  await expect(status).toContainText("You fixed it")
+})

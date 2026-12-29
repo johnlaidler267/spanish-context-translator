@@ -13,6 +13,9 @@ export type MarkedWord = { text: string; mark: boolean }
 /** Where the reader's right wording isn't the book's: "linda" for "bonita". `book` is "" for a word it leaves out. */
 export type Swap = { yours: string; book: string }
 
+/** A typo: what was typed and the word it was meant to be. */
+export type Slip = { words: string; fix: string }
+
 export type WriteCheck = {
   /** same: the book's words. variant: a listed alternative. reordered: same words, other order. */
   kind: "same" | "variant" | "reordered" | "differs"
@@ -71,10 +74,35 @@ function swapOf(yours: string[], book: string[]): Swap {
   return { yours: middle(yours), book: middle(book) }
 }
 
-/** For an answer the AI accepted: the words that were being pointed at, as one swap. */
-export function swapFromMarks(check: WriteCheck): Swap | null {
-  const marked = (ws: MarkedWord[]) => ws.filter((w) => w.mark).flatMap((w) => wordsOf(w.text)).join(" ")
-  const swap = { yours: marked(check.yours), book: marked(check.book) }
+/** Whether two spellings are at most one letter apart: one changed, dropped, added, or swapped with its neighbor. */
+export function isOneLetterOff(typed: string, want: string): boolean {
+  const [a, b] = [typed, want].map((s) => plain(wordsOf(s).join("")))
+  if (Math.abs(a.length - b.length) > 1) return false
+  let start = 0
+  while (start < Math.min(a.length, b.length) && a[start] === b[start]) start++
+  let end = 0
+  while (end < Math.min(a.length, b.length) - start && a.at(-1 - end) === b.at(-1 - end)) end++
+  const [x, y] = [a, b].map((s) => s.slice(start, s.length - end))
+  return (x.length <= 1 && y.length <= 1) || (x.length === 2 && y.length === 2 && x[0] === y[1] && x[1] === y[0])
+}
+
+/** The book's word where the reader wrote this one, if the pointed-at words pair up one to one. */
+export function bookWordFor(check: WriteCheck, word: string): string | null {
+  const marked = (ws: MarkedWord[]) => ws.filter((w) => w.mark).map((w) => wordsOf(w.text).join(""))
+  const [yours, book] = [marked(check.yours), marked(check.book)]
+  return yours.length === book.length ? (book[yours.indexOf(wordsOf(word).join(""))] ?? null) : null
+}
+
+/**
+ * For an answer the AI accepted: the words that were being pointed at, as one swap. Misspelled ones
+ * are compared as the word they were meant to be, so what's left is only a choice between real words.
+ */
+export function swapFromMarks(check: WriteCheck, slips: Slip[] = []): Swap | null {
+  const marked = (ws: MarkedWord[]) => ws.filter((w) => w.mark).flatMap((w) => wordsOf(w.text))
+  const meant = (w: string) => wordsOf(slips.find((s) => plain(wordsOf(s.words).join("")) === plain(w))?.fix ?? w)
+  const [yours, book] = [marked(check.yours).flatMap(meant), marked(check.book)]
+  const without = (ws: string[], others: string[]) => ws.filter((w) => !others.some((o) => plain(o) === plain(w))).join(" ")
+  const swap = { yours: without(yours, book), book: without(book, yours) }
   return swap.yours && swap.book ? swap : null
 }
 

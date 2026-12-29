@@ -22,6 +22,10 @@ const ACCENT_KEYS = ["á", "é", "í", "ó", "ú", "ñ"]
 
 /** How far help went on a phrase: 1 the nudge, 2 its first letters, 3 the phrase itself. */
 type HelpLevel = 1 | 2 | 3
+/** Without a nudge, help starts at the first letters. */
+const firstHelp = (p: WritePhrase): HelpLevel => (p.nudge ? 1 : 2)
+/** Names are the same in both languages, so there's nothing to help with. */
+const hasHelp = (p: WritePhrase) => wordsOf(p.en).join(" ") !== wordsOf(p.es).join(" ")
 /** An answer that was checked. A null verdict: the AI couldn't be reached, or wasn't needed. */
 type Attempt = { text: string; check: WriteCheck; tries: number; verdict: WriteVerdict | "asking" | null }
 type Done = { sentence: WriteSentence; right: boolean; helped: WritePhrase[] }
@@ -223,7 +227,15 @@ function WriteCard({
 
   const openHelp = (i: number) => {
     setOpen(open === i ? null : i)
-    setHelp((h) => ({ ...h, [i]: h[i] ?? 1 }))
+    setHelp((h) => ({ ...h, [i]: h[i] ?? firstHelp(sentence.phrases[i]) }))
+    inputRef.current?.focus({ preventScroll: true })
+  }
+
+  /** A word they asked to see goes in the round's "asked for help with" list, as its phrase. */
+  const countAsHelp = (es: string) => {
+    const shown = wordsOf(es)
+    const i = sentence.phrases.findIndex((p) => hasHelp(p) && wordsOf(p.es).some((w) => shown.includes(w)))
+    if (i >= 0) setHelp((h) => ({ ...h, [i]: h[i] ?? firstHelp(sentence.phrases[i]) }))
     inputRef.current?.focus({ preventScroll: true })
   }
 
@@ -256,7 +268,7 @@ function WriteCard({
           {sentence.phrases.map((p, i) => (
             <span key={i}>
               {i > 0 && " "}
-              {p.nudge && !result ? (
+              {hasHelp(p) && !result ? (
                 <button
                   type="button"
                   aria-expanded={open === i}
@@ -285,13 +297,13 @@ function WriteCard({
           />
         ) : (
           <>
-            {attempt && <FixCard attempt={attempt} />}
+            {attempt && <FixCard key={attempt.tries} attempt={attempt} onShow={countAsHelp} />}
             {open == null ? (
-              !attempt && <p className="mt-3 text-sm text-muted-foreground">Stuck? Tap a phrase for help.</p>
+              !asking && <p className="mt-3 text-sm text-muted-foreground">Stuck? Tap a phrase for help.</p>
             ) : (
               <PhraseHelp
                 phrase={sentence.phrases[open]}
-                level={help[open] ?? 1}
+                level={help[open] ?? firstHelp(sentence.phrases[open])}
                 onMore={() => {
                   setHelp((h) => ({ ...h, [open]: Math.min((h[open] ?? 1) + 1, 3) as HelpLevel }))
                   inputRef.current?.focus({ preventScroll: true })
@@ -428,7 +440,8 @@ function marksIn(typed: string, toFix: string[]): Set<number> {
 const COUNT = ["No", "One", "Two", "Three", "Four"]
 
 /** What to fix, without the answer: the reader's sentence is still in the box below to be edited. */
-function FixCard({ attempt: { check, verdict } }: { attempt: Attempt }) {
+function FixCard({ attempt: { check, verdict }, onShow }: { attempt: Attempt; onShow: (es: string) => void }) {
+  const [shown, setShown] = useState<number[]>([])
   if (verdict === "asking") {
     return (
       <p role="status" className="mt-4 flex items-center gap-2.5 text-sm text-muted-foreground">
@@ -451,11 +464,36 @@ function FixCard({ attempt: { check, verdict } }: { attempt: Attempt }) {
         <p className="mt-1 text-sm text-muted-foreground">We couldn&apos;t check this one fully. Try again, or decide yourself.</p>
       )}
       <ul className="mt-1 flex flex-col gap-1 text-[0.95rem] text-foreground">
-        {hints.map((h) => (
-          <li key={h}>
-            <InkText text={h} startAt={2} />
-          </li>
-        ))}
+        {hints.map((h, i) => {
+          const fix = verdict?.fixes[i]?.fix
+          return (
+            <li key={i}>
+              <InkText text={h} startAt={2} />{" "}
+              {fix &&
+                (shown.includes(i) ? (
+                  <span className="whitespace-nowrap">
+                    It&apos;s{" "}
+                    <span lang="es" translate="no" className="font-reading text-xl font-semibold leading-none text-primary">
+                      {fix}
+                    </span>
+                  </span>
+                ) : (
+                  // Not knowing a word is different from getting one wrong: no hint can teach it.
+                  <button
+                    type="button"
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setShown((s) => [...s, i])
+                      onShow(fix)
+                    }}
+                    className="whitespace-nowrap py-1 text-sm text-primary underline underline-offset-4"
+                  >
+                    Show me
+                  </button>
+                ))}
+            </li>
+          )
+        })}
       </ul>
     </div>
   )
@@ -465,7 +503,7 @@ function PhraseHelp({ phrase, level, onMore }: { phrase: WritePhrase; level: Hel
   return (
     <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-1 rounded-xl bg-card px-4 py-3 sm:px-5">
       <div className="min-w-0 flex-1 basis-56 text-[0.95rem] text-foreground">
-        {phrase.nudge}
+        {phrase.nudge ?? <span className="text-sm text-muted-foreground">{phrase.en.replace(/[.,;!?]$/, "")}</span>}
         {level === 2 && (
           <span className="mt-1 flex flex-wrap gap-x-3 font-reading text-xl tracking-[0.12em]" aria-label="First letters">
             {firstLetters(phrase.es).map((w, i) => (
@@ -522,7 +560,8 @@ function WriteResult({
   const marks = !right
   // The AI's one fix replaces the phrase notes; two sets of advice would compete.
   const notes = result !== "shown" && !right && !verdict ? result.missed.filter((p) => p.nudge) : []
-  const accepted = result !== "shown" && verdict?.works ? swapFromMarks(result) : null
+  const accepted = result !== "shown" && verdict?.works ? swapFromMarks(result, verdict.slips) : null
+  const misspelled = result === "shown" ? [] : [...result.misspelled, ...(right && !claimed ? (verdict?.slips ?? []).map((s) => s.fix) : [])]
   const swaps = result === "shown" ? [] : accepted ? [...result.swaps, accepted] : result.swaps
   return (
     <div className="mt-6 rounded-xl bg-card px-5 py-4 sm:mt-8">
@@ -537,15 +576,15 @@ function WriteResult({
           <InkText text={headline(result, verdict, claimed, fixed)} />
         </p>
         {result !== "shown" && result.accents && <p className="mt-1 text-sm text-muted-foreground">Just mind the accents.</p>}
-        {result !== "shown" && result.misspelled.length > 0 && (
+        {misspelled.length > 0 && (
           <p className="mt-1 text-sm text-muted-foreground">
             Check the spelling:{" "}
             <span lang="es" translate="no" className="font-reading text-lg text-foreground">
-              {result.misspelled.join(", ")}
+              {misspelled.join(", ")}
             </span>
           </p>
         )}
-        {verdict?.note && !claimed && <p className="mt-1 text-[0.95rem] text-foreground"><InkText text={verdict.note} startAt={2} /></p>}
+        {verdict?.note && !claimed && !(right && misspelled.length > 0) && <p className="mt-1 text-[0.95rem] text-foreground"><InkText text={verdict.note} startAt={2} /></p>}
       </div>
       {result !== "shown" && (
         <>
