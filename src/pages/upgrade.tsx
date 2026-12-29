@@ -58,6 +58,7 @@ import { supabase } from "@/lib/supabase"
 import { invokeSubscriptionRecheck } from "@/contexts/subscription-context"
 import { useAuth } from "@/contexts/auth-context"
 import { cn } from "@/lib/utils"
+import { recordClientError } from "@/lib/client-errors"
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -701,6 +702,7 @@ export default function UpgradePage() {
                   ? e.message
                   : "Could not confirm your subscription yet."
             setCheckoutError(msg)
+            recordClientError({ kind: "shown", title: "Checkout", message: msg, detail: String(e) })
           }
         }
 
@@ -742,6 +744,7 @@ export default function UpgradePage() {
       } else {
         const msg = e instanceof SubscriptionError ? e.message : "Could not reactivate. Please try again."
         setCheckoutError(msg)
+        recordClientError({ kind: "shown", title: "Checkout", message: msg, detail: String(e) })
       }
     } finally {
       setProcessingTier(null)
@@ -782,6 +785,7 @@ export default function UpgradePage() {
       } else {
         const msg = e instanceof SubscriptionError ? e.message : "Something went wrong. Please try again."
         setCheckoutError(msg)
+        recordClientError({ kind: "shown", title: "Checkout", message: msg, detail: String(e) })
       }
       setPendingAction(null)
     } finally {
@@ -903,6 +907,7 @@ export default function UpgradePage() {
             const msg =
               e instanceof SubscriptionError ? e.message : "Could not change plan. Please try again."
             setCheckoutError(msg)
+            recordClientError({ kind: "shown", title: "Checkout", message: msg, detail: String(e) })
           }
         } finally {
           setProcessingTier(null)
@@ -925,6 +930,7 @@ export default function UpgradePage() {
         } else {
           const msg = e instanceof CheckoutError ? e.message : "Something went wrong. Please try again."
           setCheckoutError(msg)
+          recordClientError({ kind: "shown", title: "Checkout", message: msg, detail: String(e) })
         }
         setProcessingTier(null)
       }

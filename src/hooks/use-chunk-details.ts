@@ -17,6 +17,7 @@ import {
   getStoredLanguageLearningPreferences,
   type LanguageLearningPreferences,
 } from "@/lib/storage/language-learning-preferences"
+import { recordClientError } from "@/lib/client-errors"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -291,7 +292,9 @@ export function useChunkDetails(): ChunkDetailsState {
       .catch(err => {
         if (requestIdRef.current !== reqId) return
         console.error("[useChunkDetails]", err)
-        setError(detailsErrorMessage(err))
+        const message = detailsErrorMessage(err)
+        setError(message)
+        recordClientError({ kind: "shown", title: "Word details", message, detail: String(err) })
         setLoading(false)
       })
   }, [])

@@ -72,6 +72,8 @@ interface ArticleContentProps {
   items: ReconciledItem[] | null
   loading?: boolean
   errorMessage?: string | null
+  /** The raw error behind `errorMessage`, recorded for us but not shown. */
+  errorDetail?: string | null
   onRetry?: () => void
   pagination?: ArticlePaginationState | null
   pageKey?: number
@@ -126,6 +128,7 @@ export function ArticleContent({
   findCharacter,
   onOpenMention,
   highlightName = null,
+  errorDetail = null,
 }: ArticleContentProps) {
   const [errorModalDismissed, setErrorModalDismissed] = useState(false)
   // Reset during render (not in an effect) when the page or error changes, so a new error is
@@ -875,6 +878,7 @@ export function ArticleContent({
       <AppErrorModal
         title="Translation failed"
         message={errorMessage!}
+        detail={errorDetail}
         onDismiss={() => setErrorModalDismissed(true)}
         onRetry={() => {
           setErrorModalDismissed(true)

@@ -277,6 +277,17 @@ export async function mockWordByWordTranslator(page: Page): Promise<void> {
   })
 }
 
+/** Everything the app writes to `client_errors` from now on (see src/lib/client-errors.ts). */
+export function recordedClientErrors(page: Page): Record<string, unknown>[] {
+  const errors: Record<string, unknown>[] = []
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().includes("/rest/v1/client_errors")) {
+      errors.push(request.postDataJSON() as Record<string, unknown>)
+    }
+  })
+  return errors
+}
+
 /** Default chunk-details response — see supabase/functions/chunk-details/index.ts for the full contract (kind "verb" | "other"). */
 const DEFAULT_CHUNK_DETAILS = {
   kind: "other",
@@ -461,6 +472,7 @@ export async function setupMocks(
   await mockRestTable(page, "user_epubs", [], { supabaseUrl })
   // The home page waits on this to tell a new reader from a returning one, so it has to answer.
   await mockRestTable(page, "reading_progress", [], { supabaseUrl })
+  await mockRestTable(page, "client_errors", [], { supabaseUrl })
   for (const [table, rows] of Object.entries(options.restTables ?? {})) {
     await mockRestTable(page, table, rows, { supabaseUrl })
   }

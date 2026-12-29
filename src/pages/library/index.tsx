@@ -54,6 +54,7 @@ import {
 import { deleteBookLayout } from "@/lib/storage/book-layout-cache"
 import { useLanguageLearningPreferences } from "@/hooks/use-language-learning-preferences"
 import { LIBRARY_EYEBROW } from "@/lib/storage/language-learning-preferences"
+import { recordClientError } from "@/lib/client-errors"
 
 // Local dev always sees the "Publish to Discover" control; production shows it only for a real
 // curator (see discover_curators / supabase/migrations/0023_restore_discover_curators.sql) --
@@ -339,15 +340,16 @@ export default function LibraryPage({ onStartReading, onStartDiscoverReading }: 
       })
       onStartReading(newBook)
     } catch (err) {
-      setUploadError(
+      const message =
         err instanceof EpubLibraryError
           ? err.message
           : err instanceof Error && err.name === "EpubParseError"
             ? err.message
             : err instanceof Error
               ? err.message
-              : "Couldn't read this EPUB file. Make sure it's a valid .epub and try again.",
-      )
+              : "Couldn't read this EPUB file. Make sure it's a valid .epub and try again."
+      setUploadError(message)
+      recordClientError({ kind: "shown", title: "Book upload", message, detail: String(err) })
     } finally {
       setUploading(false)
     }

@@ -13,6 +13,9 @@ import { warmReadingProgressFirstPaint } from '@/lib/storage/reading-progress-sy
 import { warmContinueReadingLibraryFirstPaint } from '@/lib/storage/continue-reading-library'
 import { warmLandingArtFirstPaint } from '@/lib/landing-art-warmup'
 import { captureSignupSource } from '@/lib/signup-source'
+import { recordUncaughtErrors } from '@/lib/client-errors'
+
+recordUncaughtErrors()
 
 // Read the ?ref= / ?utm_source= tag off the landing URL before anything (e.g. the auth
 // callback cleanup) rewrites it. See src/lib/signup-source.ts.

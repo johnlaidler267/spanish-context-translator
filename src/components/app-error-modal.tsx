@@ -4,9 +4,12 @@ import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import { X } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useRecordShownError } from "@/lib/client-errors"
 
 export interface AppErrorModalProps {
   message: string
+  /** What went wrong underneath, recorded for us but not shown (see client-errors.ts). */
+  detail?: string | null
   onDismiss: () => void
   title?: string
   /** When set, shows a primary retry action before the dismiss button. */
@@ -24,6 +27,7 @@ export interface AppErrorModalProps {
 
 export function AppErrorModal({
   message,
+  detail,
   onDismiss,
   title = "Something went wrong",
   onRetry,
@@ -33,6 +37,7 @@ export function AppErrorModal({
   devOnlyTechnicalDetail,
 }: AppErrorModalProps) {
   const [mounted, setMounted] = useState(false)
+  useRecordShownError({ kind: "shown", title, message, detail })
 
   useEffect(() => {
     setMounted(true)

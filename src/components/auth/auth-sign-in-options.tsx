@@ -5,6 +5,7 @@ import { Mail, Loader2, CheckCircle2, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { LegalDocLinks } from "@/components/legal/legal-doc-links"
 import { useAuth } from "@/contexts/auth-context"
+import { recordClientError } from "@/lib/client-errors"
 
 function GoogleIcon() {
   return (
@@ -40,6 +41,7 @@ export function AuthSignInOptions({ extraActions }: AuthSignInOptionsProps) {
     const { error } = await signInWithMagicLink(email.trim())
     if (error) {
       setErrMsg(error)
+      recordClientError({ kind: "shown", title: "Sign-in", message: error })
       setStage("error")
     } else {
       setStage("sent")

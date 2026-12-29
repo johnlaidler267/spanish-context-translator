@@ -10,6 +10,7 @@
 
 import { Component, type ErrorInfo, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
+import { recordClientError } from "@/lib/client-errors"
 
 interface ErrorBoundaryProps {
   children: ReactNode
@@ -27,8 +28,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    // No error-tracking service wired up yet — at least keep it in the console.
     console.error("Uncaught error in app tree:", error, info.componentStack)
+    recordClientError({ kind: "crash", title: "Page crashed", message: error.message, detail: info.componentStack })
   }
 
   handleTryAgain = () => {

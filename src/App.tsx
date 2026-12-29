@@ -510,6 +510,8 @@ export default function App() {
     setReadLastConsumedEnterNonce(n)
   }, [])
   const [error, setError] = useState("")
+  /** The raw error behind `error`, recorded for us but not shown. */
+  const [errorDetail, setErrorDetail] = useState<string | null>(null)
   const [rateLimitMessage, setRateLimitMessage] = useState<string | null>(null)
   const [planLimitModal, setPlanLimitModal] = useState<{
     title: string
@@ -868,6 +870,7 @@ export default function App() {
       }
 
       setError("")
+      setErrorDetail(null)
       rateLimitModalSuppressedRef.current = false
       setRateLimitMessage(null)
       setPlanLimitModal(null)
@@ -1217,6 +1220,7 @@ export default function App() {
         } else {
           console.error("[open reading]", e)
           setError(friendlyTranslationError(msg))
+          setErrorDetail(msg)
         }
         setAppState("landing")
       }
@@ -2008,6 +2012,7 @@ export default function App() {
                   items={articleItems}
                   loading={articleLoading}
                   errorMessage={articleErr ?? null}
+                  errorDetail={articleErrRaw ?? null}
                   onRetry={articleErr ? retryArticlePage : undefined}
                   pageKey={articlePageIndex}
                   hoverTtsEnabled={hoverTtsEnabled}
@@ -2064,6 +2069,7 @@ export default function App() {
                   items={articleItems}
                   loading={articleLoading}
                   errorMessage={articleErr ?? null}
+                  errorDetail={articleErrRaw ?? null}
                   onRetry={articleErr ? retryArticlePage : undefined}
                   pageKey={articlePageIndex}
                   hoverTtsEnabled={hoverTtsEnabled}
@@ -2098,7 +2104,7 @@ export default function App() {
         // Global (not scoped to the landing route): a translation can now fail while
         // initiated from a non-landing screen (e.g. Discover) without having navigated away,
         // so this needs to surface no matter which screen is current.
-        <AppErrorModal message={error} onDismiss={() => setError("")} />
+        <AppErrorModal message={error} detail={errorDetail} onDismiss={() => setError("")} />
       )}
       {appState === "reading" && recapNote && (
         <Suspense fallback={null}>

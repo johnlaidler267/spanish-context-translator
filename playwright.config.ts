@@ -53,6 +53,7 @@ export default defineConfig({
       // Plan limits are off in dev by default, which would leave every test running as if on an
       // unlimited plan. Keep them on, so tests see what a real guest or free reader sees.
       VITE_ENFORCE_USAGE_IN_DEV: "true",
+      VITE_RECORD_CLIENT_ERRORS: "true",
       VITE_STRIPE_PRICE_PRO_MONTHLY: "price_test_monthly",
       VITE_STRIPE_PRICE_PRO_ANNUAL: "price_test_annual",
     },

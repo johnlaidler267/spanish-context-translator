@@ -5,7 +5,12 @@
  */
 
 import { test, expect, type Page } from "@playwright/test"
-import { mockWordByWordTranslator, setupMocks, type SetupMocksOptions } from "../e2e-mocks/supabase-mock"
+import {
+  mockWordByWordTranslator,
+  recordedClientErrors,
+  setupMocks,
+  type SetupMocksOptions,
+} from "../e2e-mocks/supabase-mock"
 
 test.setTimeout(60_000)
 
@@ -56,6 +61,15 @@ const UPLOAD = {
   created_at: "2024-01-01T00:00:00.000Z",
   updated_at: "2024-01-01T00:00:00.000Z",
 }
+
+/** Anything the app itself would report to us as broken; plan-limit messages are expected here. */
+let errors: Record<string, unknown>[] = []
+test.beforeEach(({ page }) => {
+  errors = recordedClientErrors(page)
+})
+test.afterEach(() => {
+  expect(errors.filter((e) => e.kind !== "limit")).toEqual([])
+})
 
 async function arrive(page: Page, reader: SetupMocksOptions, path = "/") {
   await setupMocks(page, { discoverItems: [STORY], restTables: { user_epubs: [UPLOAD] }, ...reader })

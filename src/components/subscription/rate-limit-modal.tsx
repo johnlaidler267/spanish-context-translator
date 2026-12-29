@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { X } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useRecordShownError } from "@/lib/client-errors"
 
 interface RateLimitModalProps {
   message: string
@@ -29,6 +30,7 @@ export function RateLimitModal({
   showProviderHint = true,
   extraFooter,
 }: RateLimitModalProps) {
+  useRecordShownError({ kind: "limit", title, message })
   if (typeof document === "undefined") return null
 
   return createPortal(
