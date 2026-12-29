@@ -197,6 +197,7 @@ test("a second device picks up where the first left off", async ({ page }) => {
     if (!localStorage.getItem("lexalens-learn-written")) localStorage.setItem("lexalens-learn-written", JSON.stringify([id]))
   }, third)
   await page.goto("/learn/write")
+  await expect(page.getByRole("status", { name: "Loading" })).toBeVisible()
   await expect(page.getByTestId("write-english")).toHaveText(englishOf(WRITE_SENTENCES[3]))
   await expect.poll(() => saved.map((r) => r.sentence_id)).toEqual([third])
   await page.getByRole("button", { name: "Show answer" }).click()

@@ -35,6 +35,7 @@ const FRAMES = Array.from({ length: 17 }, (_, i) => tildeAt((2 * Math.PI * i) / 
 
 /**
  * Our "thinking" sign: the logo come alive, its wave rippling like water and bubbles rising off it.
+ * Only for waiting on an AI answer. A page that is loading shows blanks in its own layout instead.
  * Decorative by default; pass `label` where no text beside it says what's happening.
  */
 export function ThinkingMark({ className, label }: { className?: string; label?: string }) {

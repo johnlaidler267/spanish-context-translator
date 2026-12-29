@@ -33,19 +33,32 @@ export default function LearnWritePage() {
   const { isReady } = useWrittenSentences()
   // Once a round is open it stays: a token refresh or a late plan check mustn't throw it away.
   const [opened, setOpened] = useState(false)
-  if (!opened && isReady && !(isLoading && !has)) setOpened(true)
-  if (opened) return <WriteDoor hasPro={has} />
+  const ready = isReady && !(isLoading && !has)
+  const [waited] = useState(!ready)
+  if (!opened && ready) setOpened(true)
+  if (opened) return <WriteDoor hasPro={has} waited={waited} />
+  return <WriteOpening />
+}
+
+/** The round's own layout with blanks for the words, so nothing moves when they arrive. */
+function WriteOpening() {
+  const navigate = useNavigate()
   return (
-    <LearnPageShell back={{ to: "/learn", label: "Learn" }}>
-      <ThinkingMark label="Loading" />
+    <LearnPageShell>
+      <DrillTopBar value={0} label="" onClose={() => navigate("/learn")} closeLabel="Back to Learn" />
+      <div role="status" aria-label="Loading" className="pt-4 sm:pt-12">
+        <span className="discover-loading-shimmer my-2 block h-7 w-4/5 rounded-full sm:h-8" />
+        <span className="discover-loading-shimmer mt-4 block h-3.5 w-48 rounded-full sm:mt-6" />
+        <div className="mt-5 h-[3.2rem] border-b-2 border-border sm:mt-7" />
+      </div>
     </LearnPageShell>
   )
 }
 
-function WriteDoor({ hasPro }: { hasPro: boolean }) {
+function WriteDoor({ hasPro, waited }: { hasPro: boolean; waited: boolean }) {
   // Counted once, on opening: the free round must not lock itself while it's being written.
   const [freeLeft] = useState(() => FREE_WRITE_IT_SENTENCES - loadWrittenSentences().length)
-  if (hasPro || freeLeft > 0) return <WriteRound size={hasPro ? undefined : freeLeft} hasPro={hasPro} />
+  if (hasPro || freeLeft > 0) return <WriteRound size={hasPro ? undefined : freeLeft} hasPro={hasPro} waited={waited} />
   return (
     <LearnPageShell back={{ to: "/learn", label: "Learn" }}>
       <WriteLocked />
@@ -98,7 +111,7 @@ function SeePro() {
 }
 
 /** Read an English sentence, write the Spanish, then see how the book put it. */
-function WriteRound({ size, hasPro }: { size?: number; hasPro: boolean }) {
+function WriteRound({ size, hasPro, waited }: { size?: number; hasPro: boolean; waited: boolean }) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const [round, setRound] = useState(() => pickWriteRound(loadWrittenSentences(), size))
@@ -124,7 +137,8 @@ function WriteRound({ size, hasPro }: { size?: number; hasPro: boolean }) {
 
   const sentence = round[index]
   return (
-    <LearnPageShell>
+    // After the blanks, the words just fill in: fading the whole page in a second time would flash.
+    <LearnPageShell className={cn(waited && "animate-none")}>
       <WriteCard
         key={sentence.id}
         sentence={sentence}
