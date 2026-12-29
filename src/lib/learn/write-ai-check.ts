@@ -31,13 +31,14 @@ Each problem has a "kind":
 - "spelling": a misspelled word whose intended word is clear and would be right. "felz" is "feliz" misspelled. A real Spanish word that means something else is never "spelling", it's "meaning": "bota" is a boot, not a misspelled "barco".
 - "wording": correct, but the book chose a different word or order.
 Ignore missing accents, capitals and punctuation completely, and never mention them.
+Before answering, go through the learner's sentence word by word: every verb form, every agreement, and every small word (a, de, en, que) that has to be there. Report every mistake, not just the first. A verb without its stem change ("volvo" for "vuelvo") is "grammar", and so is a missing small word between two verbs ("aprende nadar" for "aprende a nadar").
 One problem per mistake: if a wrong noun also changes its article, that's one problem, not two.
 The learner sees only the English sentence, not the context. If the English allows another reading (tú, usted, vos or ustedes for "you", he or she, a masculine or feminine "it"), that reading is right too.
 
 For each problem also give:
 - "words": the learner's exact words that are wrong, as few as possible. Use "" when the mistake is a missing word.
 - "fix": the right Spanish for them.
-- "hint": one plain English sentence of at most 15 words that helps them find the fix on their own. The learner tries again after reading it, so NEVER write the fix or any other correct Spanish in it. Say what's wrong instead: "Bota is a boot, not a ship." or "This verb needs to match a plural subject." or "A small word is missing before the verb."
+- "hint": one plain English sentence of at most 15 words that helps them find the fix on their own. The learner tries again after reading it, so NEVER write the fix or any other correct Spanish in it. Talk like a friend, not a grammar book: no "conjugate", "collective subject" or "modifies". Say what's wrong instead: "Bota is a boot, not a ship." or "The dogs are more than one, so this verb should be plural." or "A small word is missing before the verb."
 
 "note": shown only at the end, with the answer. One plain English sentence of at most 20 words, to the learner. With a grammar or meaning problem, give the most important fix. Otherwise, with a spelling problem, give the right spelling. Otherwise say briefly how theirs differs from the book. Never tell them to use the book's word when theirs is also right.
 
