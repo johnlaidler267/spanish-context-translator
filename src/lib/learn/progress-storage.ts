@@ -1,8 +1,8 @@
 /**
  * Learn page settings and per-tense accuracy, kept in localStorage.
  *
- * Browser-only for now (no account sync): it's practice history, not something a reader
- * would lose sleep over, and it keeps the first version free of new database tables.
+ * Browser-only for now (no account sync), except the "Write it" sentences, which written-sync.ts
+ * shares between a reader's devices.
  */
 import { TENSE_IDS, type TenseId } from "@/lib/learn/conjugation"
 import type { DrillSettings, QuestionMode, TenseStats, VerbSet } from "@/lib/learn/drill-round"
@@ -95,7 +95,11 @@ export function loadWrittenSentences(): string[] {
   return Array.isArray(raw) ? raw.filter((v): v is string => typeof v === "string") : []
 }
 
+export function saveWrittenSentences(ids: string[]) {
+  writeJson(LEARN_WRITTEN_KEY, ids)
+}
+
 /** Moves a sentence to the end of the list, so repeats start with the ones written longest ago. */
 export function markSentenceWritten(id: string) {
-  writeJson(LEARN_WRITTEN_KEY, [...loadWrittenSentences().filter((d) => d !== id), id])
+  saveWrittenSentences([...loadWrittenSentences().filter((d) => d !== id), id])
 }

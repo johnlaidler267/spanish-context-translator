@@ -5,12 +5,13 @@ import { LearnPageShell } from "@/components/learn/learn-page-shell"
 import { LearnChoiceCard, VerbWheel, WarmUpCard, WriteItRow } from "@/components/learn/learn-hub-parts"
 import { listTenses, TENSES, type TenseId } from "@/lib/learn/conjugation"
 import { buildWarmUp, weakestTense } from "@/lib/learn/drill-round"
+import { useWrittenSentences } from "@/lib/learn/written-sync"
 import { useHasFeature } from "@/hooks/use-has-feature"
 import { useLanguageLearningPreferences } from "@/hooks/use-language-learning-preferences"
 import { LESSON_LANGUAGES, lessonsFor } from "@/lib/learn/lessons"
 import { pickWriteRound, WRITE_EXAMPLE, WRITE_ROUND_SIZE, WRITE_SENTENCES } from "@/lib/learn/write-sentences"
 import { FREE_WRITE_IT_SENTENCES } from "@/lib/subscription/tiers"
-import { loadCompletedLessons, loadDrillSettings, loadTenseStats, loadWrittenSentences, recordTenseAnswer } from "@/lib/learn/progress-storage"
+import { loadCompletedLessons, loadDrillSettings, loadTenseStats, recordTenseAnswer } from "@/lib/learn/progress-storage"
 
 /** The list by name while it's short; a long one would stretch the card, so just how many. */
 function tensesUpNext(ids: readonly TenseId[]): string {
@@ -42,7 +43,7 @@ export default function LearnPage() {
   const weak = weakestTense(settings.tenses, stats)
   const [completed] = useState(loadCompletedLessons)
   const { has: hasWriteIt, isLoading: planLoading } = useHasFeature("writeIt")
-  const [written] = useState(loadWrittenSentences)
+  const { written } = useWrittenSentences()
   const freeLeft = FREE_WRITE_IT_SENTENCES - written.length
   const { learning } = useLanguageLearningPreferences()
   const hasConjugation = learning === "spanish"

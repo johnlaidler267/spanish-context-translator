@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button"
 import { DrillTopBar } from "@/components/learn/conjugation-answer"
 import { LearnHeading, LearnPageShell } from "@/components/learn/learn-page-shell"
 import { useHasFeature } from "@/hooks/use-has-feature"
-import { loadWrittenSentences, markSentenceWritten } from "@/lib/learn/progress-storage"
+import { loadWrittenSentences } from "@/lib/learn/progress-storage"
+import { recordWrittenSentence, useWrittenSentences } from "@/lib/learn/written-sync"
+import { useAuth } from "@/contexts/auth-context"
 import { askIfItWorks, askTheDifference, MAX_ANSWER_CHARS, type WriteVerdict } from "@/lib/learn/write-ai-check"
 import { checkWriting, firstLetters, swapFromMarks, wordsOf, type MarkedWord, type Swap, type WriteCheck } from "@/lib/learn/write-check"
 import { englishOf, pickWriteRound, quoteOf, WRITE_SENTENCES, type WritePhrase, type WriteSentence } from "@/lib/learn/write-sentences"
@@ -27,12 +29,26 @@ type Done = { sentence: WriteSentence; right: boolean; helped: WritePhrase[] }
 /** Write it is part of Pro, after a free round: then everyone else sees where to get more. */
 export default function LearnWritePage() {
   const { has, isLoading } = useHasFeature("writeIt")
-  // Counted once, on opening: the free round must not lock itself while it's being written.
-  const [freeLeft] = useState(() => FREE_WRITE_IT_SENTENCES - loadWrittenSentences().length)
-  if (has || (!isLoading && freeLeft > 0)) return <WriteRound size={has ? undefined : freeLeft} hasPro={has} />
+  // Wait for what was done on other devices, or the round would open with those sentences again.
+  const { isReady } = useWrittenSentences()
+  // Once a round is open it stays: a token refresh or a late plan check mustn't throw it away.
+  const [opened, setOpened] = useState(false)
+  if (!opened && isReady && !(isLoading && !has)) setOpened(true)
+  if (opened) return <WriteDoor hasPro={has} />
   return (
     <LearnPageShell back={{ to: "/learn", label: "Learn" }}>
-      {isLoading ? <ThinkingMark label="Loading" /> : <WriteLocked />}
+      <ThinkingMark label="Loading" />
+    </LearnPageShell>
+  )
+}
+
+function WriteDoor({ hasPro }: { hasPro: boolean }) {
+  // Counted once, on opening: the free round must not lock itself while it's being written.
+  const [freeLeft] = useState(() => FREE_WRITE_IT_SENTENCES - loadWrittenSentences().length)
+  if (hasPro || freeLeft > 0) return <WriteRound size={hasPro ? undefined : freeLeft} hasPro={hasPro} />
+  return (
+    <LearnPageShell back={{ to: "/learn", label: "Learn" }}>
+      <WriteLocked />
     </LearnPageShell>
   )
 }
@@ -84,6 +100,7 @@ function SeePro() {
 /** Read an English sentence, write the Spanish, then see how the book put it. */
 function WriteRound({ size, hasPro }: { size?: number; hasPro: boolean }) {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [round, setRound] = useState(() => pickWriteRound(loadWrittenSentences(), size))
   const [index, setIndex] = useState(0)
   const [done, setDone] = useState<Done[]>([])
@@ -115,7 +132,7 @@ function WriteRound({ size, hasPro }: { size?: number; hasPro: boolean }) {
         total={round.length}
         onQuit={() => navigate("/learn")}
         onNext={(right, helped) => {
-          markSentenceWritten(sentence.id)
+          recordWrittenSentence(user, sentence.id)
           setDone((d) => [...d, { sentence, right, helped }])
           setIndex((i) => i + 1)
         }}

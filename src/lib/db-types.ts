@@ -1,6 +1,6 @@
 /**
  * TypeScript types mirroring the Supabase database schema.
- * Keep in sync with supabase/migrations (e.g. 0001_subscription_management.sql, 0012_discover_catalog.sql, 0016_reading_progress.sql, 0022_reading_progress_sentence_index.sql, 0024_reading_progress_recap.sql, 0026_shared_translation_cache.sql, 0043_user_epub_translations.sql, 0027_saved_words.sql, 0028_saved_words_practice.sql, 0035_signup_sources.sql, 0036_landing_events.sql, 0044_daily_challenge_events.sql, 0045_client_errors.sql).
+ * Keep in sync with supabase/migrations (e.g. 0001_subscription_management.sql, 0012_discover_catalog.sql, 0016_reading_progress.sql, 0022_reading_progress_sentence_index.sql, 0024_reading_progress_recap.sql, 0026_shared_translation_cache.sql, 0043_user_epub_translations.sql, 0027_saved_words.sql, 0028_saved_words_practice.sql, 0035_signup_sources.sql, 0036_landing_events.sql, 0044_daily_challenge_events.sql, 0045_client_errors.sql, 0046_written_sentences.sql).
  *
  * Usage with the Supabase client:
  *   import { createClient } from '@supabase/supabase-js'
@@ -346,6 +346,14 @@ export type ClientErrorRow = {
   created_at: string
 }
 
+/** A "Write it" sentence a reader has done; see src/lib/learn/written-sync.ts. */
+export type WrittenSentenceRow = {
+  user_id: string
+  sentence_id: string
+  /** The last time they did it. */
+  written_at: string
+}
+
 /** One reader's step in one day's challenge on the home page. */
 export type DailyChallengeEventRow = {
   user_id: string
@@ -477,6 +485,12 @@ export interface Database {
         Row:    ClientErrorRow
         Insert: Omit<ClientErrorRow, "id" | "created_at">
         Update: never
+        Relationships: []
+      }
+      written_sentences: {
+        Row:    WrittenSentenceRow
+        Insert: WrittenSentenceRow
+        Update: Partial<WrittenSentenceRow>
         Relationships: []
       }
       daily_challenge_events: {

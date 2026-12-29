@@ -4,7 +4,7 @@
  */
 import { test, expect } from "@playwright/test"
 import { CHAT_EDGE_FUNCTIONS_GLOB, setupMocks } from "../e2e-mocks/supabase-mock"
-import { WRITE_SENTENCES } from "../../src/lib/learn/write-sentences"
+import { englishOf, WRITE_SENTENCES } from "../../src/lib/learn/write-sentences"
 
 const reply = (content: string) => ({
   status: 200,
@@ -169,4 +169,33 @@ test("giving up on a fix shows the book's version and the note, and it isn't cou
   await expect(status).toContainText("Familia is singular: llega.")
   await expect(page.getByTestId("write-book")).toHaveText("La familia llega a las ocho.")
   await expect(page.getByRole("button", { name: "I was right" })).toBeVisible()
+})
+
+test("a second device picks up where the first left off", async ({ page }) => {
+  const [first, second, third, fourth] = WRITE_SENTENCES.map((s) => s.id)
+  await setupMocks(page, { subscription: PRO })
+  // The account knows the first two; this device did the third while signed out.
+  const saved: { sentence_id: string }[] = []
+  await page.route("**/rest/v1/written_sentences**", async (route) => {
+    if (route.request().method() === "POST") {
+      const body = route.request().postDataJSON() as { sentence_id: string }[] | { sentence_id: string }
+      saved.push(...[body].flat())
+      return route.fulfill({ status: 201, body: "" })
+    }
+    if (route.request().method() !== "GET") return route.fallback()
+    // Slower than the page: it has to wait instead of opening with a finished sentence.
+    await new Promise((r) => setTimeout(r, 600))
+    return route.fulfill({ json: [{ sentence_id: first }, { sentence_id: second }] })
+  })
+  await page.addInitScript((id) => {
+    if (!localStorage.getItem("lexalens-learn-written")) localStorage.setItem("lexalens-learn-written", JSON.stringify([id]))
+  }, third)
+  await page.goto("/learn/write")
+  await expect(page.getByTestId("write-english")).toHaveText(englishOf(WRITE_SENTENCES[3]))
+  await expect.poll(() => saved.map((r) => r.sentence_id)).toEqual([third])
+  await page.getByRole("button", { name: "Show answer" }).click()
+  await page.getByRole("button", { name: "Next" }).click()
+  await expect.poll(() => saved.map((r) => r.sentence_id)).toEqual([third, fourth])
+  await page.getByRole("button", { name: "End round" }).click()
+  await expect(page.getByText(`4 of ${WRITE_SENTENCES.length}`)).toBeVisible()
 })
