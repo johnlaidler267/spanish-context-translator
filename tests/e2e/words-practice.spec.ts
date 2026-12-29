@@ -326,6 +326,8 @@ test("common words are mixed in with saved ones, and the switch picks which to p
   await input.fill("no me importa")
   await input.press("Enter")
   await expect(page.getByRole("status")).toContainText("“no me importa” works here too. This card is for me da igual, so you'll be asked for it again at the end.")
+  // How the two differ shows on its own.
+  await expect(page.getByTestId("practice-difference")).toContainText("no me importa or me da igual?No me importa can sound cold")
   await page.screenshot({ path: "test-results/practice-common-other.png" })
   await page.keyboard.press("Enter")
 

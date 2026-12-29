@@ -13,6 +13,7 @@ import { useSavedWords } from "@/hooks/use-saved-words"
 import {
   checkCommonAnswer,
   commonLabel,
+  differenceFrom,
   firstLetters,
   COMMON_WORDS,
   hasCommonWords,
@@ -448,6 +449,9 @@ function PracticeCard({
     onOverride(outcome)
   }
 
+  // Another right answer: say how the two differ without being asked, since the card wants the other.
+  const difference = common && feedback?.match === "other" ? differenceFrom(typed, common) : null
+
   const right = feedback != null && (feedback.match !== "wrong" || feedback.overridden === true)
 
   // The answer box sits in the blank itself. On phones the keyboard scrolls the focused box
@@ -582,6 +586,20 @@ function PracticeCard({
               )}
             </span>
           </p>
+          {difference && (
+            <ExplanationCard>
+              <ExplanationPart
+                testId="practice-difference"
+                title={
+                  <>
+                    <LearnedWord lang={lang}>{difference.other}</LearnedWord> or{" "}
+                    <LearnedWord lang={lang}>{feedback.answer.toLowerCase()}</LearnedWord>?
+                  </>
+                }
+                text={difference.note}
+              />
+            </ExplanationCard>
+          )}
           {explanation.status === "done" && (
             <Explanation
               comparison={explanation.comparison}
@@ -696,22 +714,32 @@ function Explanation({
   answer: string
   lang: string
 }) {
-  const word = (text: string) => (
-    <span lang={lang} translate="no" className="break-words font-reading text-[1.1em] font-medium italic">
-      {text}
-    </span>
-  )
   return (
-    <div className="details-memory-bubble-in mt-4 divide-y divide-border rounded-xl bg-card px-4 sm:px-7">
+    <ExplanationCard>
       {comparison && (
         <ExplanationPart
           testId="practice-comparison"
-          title={comparison.fits ? "Yours works here too" : <>Why not {word(typed)}?</>}
+          title={comparison.fits ? "Yours works here too" : <>Why not <LearnedWord lang={lang}>{typed}</LearnedWord>?</>}
           text={comparison.text}
         />
       )}
-      {trick && <ExplanationPart testId="practice-explanation" title={<>To remember {word(answer)}</>} text={trick} />}
-    </div>
+      {trick && <ExplanationPart testId="practice-explanation" title={<>To remember <LearnedWord lang={lang}>{answer}</LearnedWord></>} text={trick} />}
+    </ExplanationCard>
+  )
+}
+
+function ExplanationCard({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="details-memory-bubble-in mt-4 divide-y divide-border rounded-xl bg-card px-4 sm:px-7">{children}</div>
+  )
+}
+
+/** A word being practiced, inside an English heading. */
+function LearnedWord({ lang, children }: { lang: string; children: string }) {
+  return (
+    <span lang={lang} translate="no" className="break-words font-reading text-[1.1em] font-medium italic">
+      {children}
+    </span>
   )
 }
 

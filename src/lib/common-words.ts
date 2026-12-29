@@ -10,6 +10,7 @@
  * Progress is in `common_word_reviews` (supabase/migrations/0047_common_word_reviews.sql).
  */
 import { COMMON_PHRASES, COMMON_WORD_BANDS } from "@/lib/common-words-data"
+import { COMMON_WORD_NOTES } from "@/lib/common-words-notes"
 import {
   checkAnswer,
   NEW_REVIEW_STATE,
@@ -238,4 +239,16 @@ export function savePracticeMode(mode: PracticeMode) {
   } catch {
     // Storage blocked: the choice lasts as long as the page.
   }
+}
+
+/** For an answer that's right but isn't the card's word: which one it was, and how the two differ. */
+export function differenceFrom(typed: string, word: CommonWord): { other: string; note: string } | null {
+  const matches = (kind: AnswerMatch) => word.others.find((o) => checkAnswer(typed, [o]) === kind)
+  const other = matches("exact") ?? matches("accent")
+  if (!other) return null
+  for (const line of COMMON_WORD_NOTES.split("\n")) {
+    const [id, others, note] = line.split("|")
+    if (id === word.id && others.split(",").includes(other)) return { other, note }
+  }
+  return null
 }

@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest"
 import {
   checkCommonAnswer,
   COMMON_WORDS,
+  differenceFrom,
   pickNewCommon,
   scheduleCommon,
   type CommonReview,
   type CommonWord,
 } from "@/lib/common-words"
+import { COMMON_WORD_NOTES } from "@/lib/common-words-notes"
 import { checkAnswer, NEW_REVIEW_STATE } from "@/lib/practice"
 
 const NOW = new Date("2026-06-01T12:00:00.000Z")
@@ -127,5 +129,28 @@ describe("scheduleCommon", () => {
     const next = scheduleCommon(missed, "correct", "exact", NOW)
     expect(next).toMatchObject({ review_stage: 1, was_known: false })
     expect(days(next)).toBe(1)
+  })
+})
+
+describe("how another right answer differs", () => {
+  it("has something to say about every one that isn't just the same word", () => {
+    const missing = COMMON_WORDS.flatMap((w) =>
+      w.others.filter((o) => checkCommonAnswer(o, w) === "other" && !differenceFrom(o, w)?.note).map((o) => `${w.id}|${o}`),
+    )
+    expect(missing).toEqual([])
+  })
+
+  it("has no line for a word or an answer that isn't on the list", () => {
+    const stray = COMMON_WORD_NOTES.split("\n").filter((line) => {
+      const [id, others, note, ...rest] = line.split("|")
+      return !note || rest.length > 0 || !others.split(",").every((o) => byId(id)?.others.includes(o))
+    })
+    expect(stray).toEqual([])
+  })
+
+  it("finds the note however it was typed", () => {
+    expect(differenceFrom(" DESDE ", byId("a partir de"))).toMatchObject({ other: "desde", note: expect.stringContaining("since") })
+    expect(differenceFrom("quizas", byId("tal vez"))?.other).toBe("quizás")
+    expect(differenceFrom("perro", byId("tal vez"))).toBeNull()
   })
 })
