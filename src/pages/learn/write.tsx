@@ -563,7 +563,6 @@ function WriteResult({
       ) : (
         <MarkedText words={result.book} marks={marks} className="write-mark--book" testId="write-book" arrives />
       )}
-      {swaps.length > 0 && <Differences sentence={sentence} swaps={swaps} />}
       {notes.length > 0 && (
         <ul className="mt-4 flex flex-col gap-1.5 border-t border-border pt-3 text-sm text-foreground">
           {notes.map((p) => (
@@ -573,6 +572,7 @@ function WriteResult({
           ))}
         </ul>
       )}
+      {swaps.length > 0 && <Differences sentence={sentence} swaps={swaps} />}
     </div>
   )
 }
@@ -597,7 +597,7 @@ function swapLabel({ yours, book }: Swap) {
 
 /**
  * For the curious: how the reader's right wording compares with the book's. It stays a quiet
- * question under the line, never a mark on it, because nothing here is a mistake.
+ * question at the foot of the card, never a mark on the line, because nothing here is a mistake.
  */
 function Differences({ sentence, swaps }: { sentence: WriteSentence; swaps: Swap[] }) {
   const [open, setOpen] = useState<number | null>(null)
@@ -610,7 +610,8 @@ function Differences({ sentence, swaps }: { sentence: WriteSentence; swaps: Swap
   }
   const answer = open == null ? undefined : answers[open]
   return (
-    <div className="mt-2">
+    // A darker foot across the card, so a side question doesn't read as part of the result.
+    <div data-testid="write-differences" className="-mx-5 -mb-4 mt-4 rounded-b-xl bg-foreground/[0.07] px-5 py-2">
       <div className="flex flex-wrap gap-x-5">
         {swaps.map((s, i) => (
           <button
@@ -628,7 +629,7 @@ function Differences({ sentence, swaps }: { sentence: WriteSentence; swaps: Swap
         ))}
       </div>
       {answer && (
-        <p role="status" data-testid="write-difference" className="text-[0.95rem] text-foreground">
+        <p role="status" data-testid="write-difference" className="pb-2 text-[0.95rem] text-foreground">
           {answer === "asking" ? (
             <ThinkingMark label="Looking it up" className="mt-1.5" />
           ) : answer === "failed" ? (
