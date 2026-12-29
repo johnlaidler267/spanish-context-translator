@@ -474,6 +474,7 @@ export async function setupMocks(
   await mockRestTable(page, "reading_progress", [], { supabaseUrl })
   await mockRestTable(page, "client_errors", [], { supabaseUrl })
   await mockRestTable(page, "written_sentences", [], { supabaseUrl })
+  await mockRestTable(page, "common_word_reviews", [], { supabaseUrl })
   for (const [table, rows] of Object.entries(options.restTables ?? {})) {
     await mockRestTable(page, table, rows, { supabaseUrl })
   }

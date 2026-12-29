@@ -25,7 +25,9 @@ const WORDS: Row[] = [
 const ANSWER_BY_MEANING: Record<string, string> = { fox: "zorro", stopped: "detuvo", "Goodbye.": "adios" }
 
 /** `saved_words` with the review columns: list and PATCH-by-id (records each update). */
-async function mockSavedWords(page: Page) {
+async function mockSavedWords(page: Page, mode: "books" | null = "books") {
+  // These rounds are about saved words alone; the default mixes common words in.
+  if (mode) await page.addInitScript((m) => localStorage.setItem("lexalens-practice-mode", m), mode)
   const rows = WORDS.map((r) => ({ ...r }))
   const updates: Row[] = []
   await page.route("**/rest/v1/saved_words**", async (route) => {
@@ -290,4 +292,89 @@ test("the Words page groups words by source, and Practice these practices only t
   await expect(page).toHaveURL(/\/words\/practice\?source=Cuentos/)
   await expect(page.getByText("Words from Cuentos de la selva")).toBeVisible()
   await expect(page.getByText("1 of 2")).toBeVisible({ timeout: 20_000 })
+})
+
+/** `common_word_reviews`, starting empty; returns what gets saved. */
+async function mockCommonReviews(page: Page) {
+  const saved: Row[] = []
+  await page.route("**/rest/v1/common_word_reviews**", (route) => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: "[]" })
+    }
+    saved.push(route.request().postDataJSON() as Row)
+    return route.fulfill({ status: 201 })
+  })
+  return saved
+}
+
+test("common words are mixed in with saved ones, and the switch picks which to practice", async ({ page }) => {
+  await setupMocks(page)
+  await mockSavedWords(page, null)
+  const saved = await mockCommonReviews(page)
+
+  await page.goto("/words/practice")
+  await expect(page.getByText("1 of 10")).toBeVisible({ timeout: 20_000 })
+  const modes = page.getByRole("group", { name: "What to practice" })
+  await expect(modes.getByRole("button", { name: "Both" })).toHaveAttribute("aria-pressed", "true")
+
+  // A phrase comes first. Another way of saying it is right too.
+  const card = page.locator("form")
+  await expect(card).toContainText("Common phrase")
+  await expect(page.getByTestId("practice-meaning")).toHaveText("“I don't mind either way”")
+  const input = page.getByLabel("Your answer")
+  await page.screenshot({ path: "test-results/practice-common.png" })
+  await input.fill("no me importa")
+  await input.press("Enter")
+  await expect(page.getByRole("status")).toContainText("“no me importa” works here too. This card is for me da igual.")
+  await page.screenshot({ path: "test-results/practice-common-other.png" })
+  await page.keyboard.press("Enter")
+
+  // The rest of the round, missing everything: saved words take turns with common ones.
+  for (let n = 2; n <= 10; n++) {
+    await expect(page.getByText(`${n} of 10`)).toBeVisible()
+    if (n === 2) await expect(card).not.toContainText("Common")
+    if (n === 3) await expect(card).toContainText("Common word, in the top 500")
+    await page.getByRole("button", { name: "Show answer" }).click()
+    await page.keyboard.press("Enter")
+  }
+  for (let n = 0; n < 9; n++) {
+    await expect(page.getByText("Once more")).toBeVisible()
+    await page.getByRole("button", { name: "Show answer" }).click()
+    await page.keyboard.press("Enter")
+  }
+  await expect(page.getByText("1 of 10 right on the first try.")).toBeVisible()
+  await expect(page.getByTestId("common-gaps")).toContainText("6 common words to work on")
+  await page.screenshot({ path: "test-results/practice-common-summary.png", fullPage: true })
+
+  expect(saved).toHaveLength(7)
+  expect(new Set(saved.map((r) => r.word_id)).size).toBe(7)
+  expect(saved[0]).toMatchObject({ user_id: USER_ID, language: "spanish", word_id: "me da igual", was_known: true, review_stage: 1 })
+  expect(saved[1]).toMatchObject({ was_known: false, review_stage: 0 })
+
+  // Only their own words, and the choice is remembered.
+  await page.getByRole("button", { name: "Start a new round" }).click()
+  await modes.getByRole("button", { name: "Your books" }).click()
+  await expect(page.getByText("1 of 3")).toBeVisible()
+  await page.reload()
+  await expect(page.getByText("1 of 3")).toBeVisible({ timeout: 20_000 })
+})
+
+test("with nothing saved yet, Practice still has common words", async ({ browser }) => {
+  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+  const page = await context.newPage()
+  await setupMocks(page)
+  await mockRestTable(page, "saved_words", [])
+  const saved = await mockCommonReviews(page)
+
+  await page.goto("/words")
+  await page.getByRole("link", { name: "Practice", exact: true }).click()
+  await expect(page.getByText("1 of 10")).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole("group", { name: "What to practice" })).toHaveCount(0)
+
+  // Knowing one puts it away for weeks.
+  await page.getByLabel("Your answer").fill("me da igual")
+  await page.getByLabel("Your answer").press("Enter")
+  await expect(page.getByRole("status")).toContainText("Correct!")
+  expect(saved[0]).toMatchObject({ word_id: "me da igual", was_known: true, review_stage: 5 })
+  await context.close()
 })

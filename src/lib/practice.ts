@@ -10,6 +10,7 @@
  * If those columns aren't there yet, practice still works; progress just isn't saved.
  */
 import type { SavedWordReviewRow } from "@/lib/db-types"
+import type { CommonWord } from "@/lib/common-words"
 import type { SavedWord } from "@/lib/saved-words"
 import { supabase } from "@/lib/supabase"
 import { readCachedReviews, writeCachedReviews } from "@/lib/storage/saved-words-cache"
@@ -62,7 +63,8 @@ export function scheduleReview(state: ReviewState, outcome: Outcome, now: Date):
   }
 }
 
-export type PracticeWord = SavedWord & { review: ReviewState }
+/** `common`: from the common-words list instead of the reader's saved words (src/lib/common-words.ts). */
+export type PracticeWord = SavedWord & { review: ReviewState; common?: CommonWord }
 
 export function isDue(word: PracticeWord, now: Date): boolean {
   return word.review.due_at == null || Date.parse(word.review.due_at) <= now.getTime()
@@ -132,8 +134,11 @@ export function makeCloze(sentence: string | null, word: string): Cloze {
 
 // ─── Checking an answer ─────────────────────────────────────────────────────
 
-/** "exact" and "accent"/"typo" count as right; the last two get a spelling note. */
-export type AnswerMatch = "exact" | "accent" | "typo" | "wrong"
+/**
+ * Everything but "wrong" counts as right; the others get a note. "form" (the right word, not in the
+ * form the sentence needs) and "other" (a different answer that fits) are only for common words.
+ */
+export type AnswerMatch = "exact" | "accent" | "typo" | "form" | "other" | "wrong"
 
 function normalize(s: string): string {
   return s

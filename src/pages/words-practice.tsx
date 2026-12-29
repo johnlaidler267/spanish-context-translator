@@ -9,6 +9,21 @@ import { Button } from "@/components/ui/button"
 import { Confetti } from "@/components/words/confetti"
 import { useAuth } from "@/contexts/auth-context"
 import { useSavedWords } from "@/hooks/use-saved-words"
+import {
+  checkCommonAnswer,
+  commonLabel,
+  COMMON_WORDS,
+  hasCommonWords,
+  loadCommonReviews,
+  loadPracticeMode,
+  pickNewCommon,
+  saveCommonReview,
+  savePracticeMode,
+  scheduleCommon,
+  toPracticeWord,
+  type CommonReview,
+  type PracticeMode,
+} from "@/lib/common-words"
 import { fetchMemoryTrickViaEdge } from "@/lib/groq-edge"
 import {
   answerText,
@@ -19,6 +34,7 @@ import {
   makeCloze,
   NEW_REVIEW_STATE,
   pickRound,
+  ROUND_SIZE,
   saveReviewState,
   scheduleReview,
   type AnswerMatch,
@@ -26,6 +42,7 @@ import {
   type PracticeWord,
   type ReviewState,
 } from "@/lib/practice"
+import { savedWordKey } from "@/lib/saved-words"
 import { compareAnswer, type AnswerComparison } from "@/lib/practice-ai"
 import {
   getStoredLanguageLearningPreferences,
@@ -45,12 +62,21 @@ const ACCENT_KEYS: Record<LearningLanguage, string[]> = {
   english: [],
 }
 
-type Card = { word: PracticeWord; retry: boolean }
+// `fresh`: a common word they haven't been asked before. Swapped as the round goes, see `record`.
+type Card = { word: PracticeWord; retry: boolean; fresh?: boolean }
 type Result = { word: PracticeWord; outcome: Outcome }
 // `overridden`: marked wrong, but the reader said they knew it (a slip of the keyboard).
 type Feedback = { match: AnswerMatch; outcome: Outcome; answer: string; overridden?: boolean }
 
-/** Fill-in-the-blank practice over the reader's saved words, in rounds of ten. */
+const MODES: { mode: PracticeMode; label: string }[] = [
+  { mode: "both", label: "Both" },
+  { mode: "common", label: "Common words" },
+  { mode: "books", label: "Your books" },
+]
+
+const NO_COMMON: Map<string, CommonReview> = new Map()
+
+/** Fill-in-the-blank practice over the reader's saved words and common spoken ones, in rounds of ten. */
 export default function WordsPracticePage() {
   const navigate = useNavigate()
   const { registerNewChat } = useLandingShellNewChat()
@@ -85,6 +111,21 @@ export default function WordsPracticePage() {
     }
   }, [loaded, language])
 
+  // Progress on common words, by word; null until loaded. One book's words are practiced on their own.
+  const offersCommon = hasCommonWords(language) && source == null
+  const [common, setCommon] = useState<{ states: Map<string, CommonReview>; saves: boolean } | null>(null)
+  useEffect(() => {
+    if (!offersCommon || !canSave || !userId) return
+    let cancelled = false
+    void loadCommonReviews(userId, language).then((r) => {
+      if (!cancelled) setCommon(r)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [offersCommon, canSave, userId, language])
+  const commonStates = common?.states ?? NO_COMMON
+
   // Keep the Words page's saved copy current, so going back there shows this round's progress.
   useEffect(() => {
     if (userId && reviews?.saves) cacheReviewStates(userId, reviews.language, reviews.states)
@@ -105,31 +146,76 @@ export default function WordsPracticePage() {
   const [results, setResults] = useState<Result[]>([])
   const [roundSize, setRoundSize] = useState(0)
 
-  const startRound = () => {
-    const round = pickRound(practiceWords, new Date())
-    setQueue(round.map((word) => ({ word, retry: false })))
+  const [chosenMode, setChosenMode] = useState(loadPracticeMode)
+  const mode: PracticeMode = !offersCommon ? "books" : practiceWords.length === 0 ? "common" : chosenMode
+  // A common word they saved from a book is already practiced with the book's sentence.
+  const savedKeys = useMemo(() => new Set(words.map((w) => savedWordKey(w.word))), [words])
+  // Common progress as it was when the round began, which an overridden mark is worked out from again.
+  const commonAtStart = useRef<Map<string, CommonReview>>(NO_COMMON)
+
+  const startRound = (inMode: PracticeMode = mode) => {
+    const now = new Date()
+    const books =
+      inMode === "common" ? [] : pickRound(practiceWords, now, inMode === "both" ? ROUND_SIZE / 2 : ROUND_SIZE)
+    const cards: Card[] = books.map((word) => ({ word, retry: false }))
+    if (inMode !== "books") {
+      const size = ROUND_SIZE - cards.length
+      const asked = COMMON_WORDS.filter((w) => commonStates.has(w.id)).map((w) => toPracticeWord(w, commonStates))
+      const due = asked.filter((w) => isDue(w, now))
+      // Always leaves room for something new, however much is due.
+      const reviews = due.length > 0 ? pickRound(due, now, size - 1) : []
+      const fresh = pickNewCommon(commonStates, savedKeys, size - reviews.length).map((w) => toPracticeWord(w, commonStates))
+      const short = size - reviews.length - fresh.length
+      const more = short > 0 ? pickRound(asked.filter((w) => !reviews.includes(w)), now, short) : []
+      const commons: Card[] = [
+        ...reviews.map((word) => ({ word, retry: false })),
+        ...fresh.map((word) => ({ word, retry: false, fresh: true })),
+        ...more.map((word) => ({ word, retry: false })),
+      ]
+      // Alternate with the book words for as long as there are some.
+      commons.forEach((c, i) => cards.splice(Math.min(i * 2, cards.length), 0, c))
+    }
+    commonAtStart.current = commonStates
+    setQueue(cards)
     setResults([])
-    setRoundSize(round.length)
+    setRoundSize(cards.length)
   }
 
   // Start the first round as soon as the words and their review state are in.
-  const ready = reviews != null && reviews.language === language
+  const ready = reviews != null && reviews.language === language && (!offersCommon || common != null)
   const startedRef = useRef(false)
   useEffect(() => {
-    if (!ready || startedRef.current || practiceWords.length === 0) return
+    if (!ready || startedRef.current || (practiceWords.length === 0 && mode === "books")) return
     startedRef.current = true
     startRound()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only the first round starts on its own
-  }, [ready, practiceWords.length])
+  }, [ready, practiceWords.length, mode])
 
   // `replace`: the reader overrode a wrong mark, so the card's result is swapped rather than
   // added. The schedule is recomputed from the review state the round started with.
-  const record = (card: Card, outcome: Outcome, replace = false) => {
+  const record = (card: Card, outcome: Outcome, match: AnswerMatch, replace = false) => {
     if (card.retry) return
-    const next = scheduleReview(card.word.review, outcome, new Date())
     setResults((r) =>
       replace ? r.map((x) => (x.word.id === card.word.id ? { ...x, outcome } : x)) : [...r, { word: card.word, outcome }],
     )
+    if (card.word.common) {
+      const { id } = card.word.common
+      const review = scheduleCommon(commonAtStart.current.get(id), outcome, match, new Date())
+      const states = new Map(commonStates).set(id, review)
+      setCommon((prev) => prev && { ...prev, states })
+      if (common?.saves && userId) void saveCommonReview(userId, language, id, review)
+      // Choose the round's remaining new words again: this answer says something about where the gaps are.
+      setQueue((q) => {
+        if (!q) return q
+        const picks = pickNewCommon(states, savedKeys, q.slice(1).filter((c) => c.fresh).length)
+        return q.map((c, i) => {
+          const pick = i > 0 && c.fresh ? picks.shift() : undefined
+          return pick ? { ...c, word: toPracticeWord(pick, states) } : c
+        })
+      })
+      return
+    }
+    const next = scheduleReview(card.word.review, outcome, new Date())
     setReviews((prev) => {
       if (!prev) return prev
       const states = new Map(prev.states)
@@ -167,7 +253,7 @@ export default function WordsPracticePage() {
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading your words…
       </div>
     )
-  } else if (practiceWords.length === 0) {
+  } else if (practiceWords.length === 0 && !offersCommon) {
     body = (
       <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
         No saved {languageLabel} words to practice yet. Save words while you read and they&apos;ll show up here.
@@ -188,20 +274,23 @@ export default function WordsPracticePage() {
         accentKeys={ACCENT_KEYS[language]}
         progress={card.retry ? "Once more" : `${position} of ${roundSize}`}
         progressValue={card.retry ? 1 : (position - 1) / Math.max(roundSize, 1)}
-        onAnswered={(outcome) => record(card, outcome)}
-        onOverride={(outcome) => record(card, outcome, true)}
+        onAnswered={(outcome, match) => record(card, outcome, match)}
+        onOverride={(outcome) => record(card, outcome, "wrong", true)}
         onContinue={(outcome) => advance(card, outcome === "missed")}
       />
     )
   } else if (queue) {
     const now = new Date()
-    const dueLeft = practiceWords.filter((w) => isDue(w, now)).length
+    const dueLeft =
+      (mode === "common" ? 0 : practiceWords.filter((w) => isDue(w, now)).length) +
+      (mode === "books" ? 0 : [...commonStates.values()].filter((r) => r.due_at != null && Date.parse(r.due_at) <= now.getTime()).length)
     body = (
       <RoundSummary
         results={results}
         dueLeft={dueLeft}
-        saves={reviews?.saves ?? false}
-        onNewRound={startRound}
+        newCommon={mode !== "books"}
+        saves={(mode === "common" || (reviews?.saves ?? false)) && (mode === "books" || (common?.saves ?? false))}
+        onNewRound={() => startRound()}
         onDone={() => navigate("/words")}
       />
     )
@@ -224,6 +313,32 @@ export default function WordsPracticePage() {
             {source && <p className="discover-masthead__lede">Words from {source}</p>}
           </div>
         </header>
+        {/* Nothing to switch between until they've saved a word. */}
+        {offersCommon && queue && practiceWords.length > 0 && (
+          <div role="group" aria-label="What to practice" className="mb-4 flex flex-wrap gap-1.5 sm:mb-6">
+            {MODES.map((m) => (
+              <button
+                key={m.mode}
+                type="button"
+                aria-pressed={mode === m.mode}
+                onClick={() => {
+                  if (m.mode === mode) return
+                  setChosenMode(m.mode)
+                  savePracticeMode(m.mode)
+                  startRound(m.mode)
+                }}
+                className={cn(
+                  "h-8 rounded-full border px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  mode === m.mode
+                    ? "border-foreground/40 bg-secondary text-foreground"
+                    : "border-border text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+        )}
         {body}
       </main>
     </div>
@@ -249,12 +364,14 @@ function PracticeCard({
   accentKeys: string[]
   progress: string
   progressValue: number
-  onAnswered: (outcome: Outcome) => void
+  onAnswered: (outcome: Outcome, match: AnswerMatch) => void
   onOverride: (outcome: Outcome) => void
   onContinue: (outcome: Outcome) => void
 }) {
   const { word } = card
-  const cloze = useMemo(() => makeCloze(word.sentence, word.word), [word.sentence, word.word])
+  const { common } = word
+  const cloze = useMemo(() => common ?? makeCloze(word.sentence, word.word), [common, word.sentence, word.word])
+  const meaning = common?.cue ?? word.meaning
   const answer = cloze?.answer ?? answerText(word.word)
   const [typed, setTyped] = useState("")
   const [hinted, setHinted] = useState(false)
@@ -283,14 +400,14 @@ function PracticeCard({
   const finish = (match: AnswerMatch) => {
     const outcome: Outcome = match === "wrong" ? "missed" : hinted ? "hinted" : "correct"
     setFeedback({ match, outcome, answer })
-    onAnswered(outcome)
+    onAnswered(outcome, match)
   }
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (feedback) return
     if (!typed.trim()) return
-    finish(checkAnswer(typed, [answer, answerText(word.word)]))
+    finish(common ? checkCommonAnswer(typed, common) : checkAnswer(typed, [answer, answerText(word.word)]))
   }
 
   // Enter (or the phone keyboard's Done key) in an empty box gives up and shows the answer.
@@ -315,7 +432,7 @@ function PracticeCard({
 
   const { state: explanation, explain } = useExplanation(answerText(word.word), learning, () =>
     // Nothing typed means there's nothing of theirs to explain, only the word itself.
-    typed.trim() ? { ...(cloze ?? { before: "", answer, after: "" }), meaning: word.meaning, typed } : null,
+    typed.trim() ? { ...(cloze ?? { before: "", answer, after: "" }), meaning, typed } : null,
   )
 
   const markRight = () => {
@@ -375,10 +492,10 @@ function PracticeCard({
       </div>
 
       <div className="rounded-xl border border-border bg-card p-4 sm:p-7">
-        {word.meaning && (
+        {meaning && (
           <p className="mb-3 text-sm text-foreground/90">
-            <span className="text-muted-foreground">{cloze ? "Missing word: " : `The ${languageLabel} for `}</span>
-            <span data-testid="practice-meaning">&ldquo;{word.meaning}&rdquo;</span>
+            <span className="text-muted-foreground">{cloze ? (answer.includes(" ") && common ? "Missing phrase: " : "Missing word: ") : `The ${languageLabel} for `}</span>
+            <span data-testid="practice-meaning">&ldquo;{meaning}&rdquo;</span>
           </p>
         )}
         {cloze ? (
@@ -397,6 +514,7 @@ function PracticeCard({
             {feedback ? revealed : answerInput("block w-full font-serif", { fontSize: "inherit" })}
           </p>
         )}
+        {common && <p className="mt-3 text-xs text-muted-foreground">{commonLabel(common)}</p>}
         {word.source_title && (
           <p className="mt-3 text-xs text-muted-foreground">
             From <span className="italic">{word.source_title}</span>
@@ -436,6 +554,12 @@ function PracticeCard({
               {feedback.match === "exact" && "Correct!"}
               {feedback.match === "accent" && <>Right — watch the accents: <strong>{feedback.answer}</strong></>}
               {feedback.match === "typo" && <>Almost — it&apos;s spelled <strong>{feedback.answer}</strong></>}
+              {feedback.match === "form" && <>Right word — here it&apos;s <strong>{feedback.answer}</strong></>}
+              {feedback.match === "other" && (
+                <>
+                  &ldquo;{typed.trim()}&rdquo; works here too. This card is for <strong>{feedback.answer}</strong>.
+                </>
+              )}
               {feedback.overridden && <>Marked as right. The answer is <strong>{feedback.answer}</strong>.</>}
               {feedback.match === "wrong" && !feedback.overridden && (
                 <>
@@ -583,16 +707,21 @@ function MemoryTrick({ text }: { text: string }) {
 function RoundSummary({
   results,
   dueLeft,
+  newCommon,
   saves,
   onNewRound,
   onDone,
 }: {
   results: Result[]
   dueLeft: number
+  /** The next round has common words they haven't seen, so "caught up" wouldn't be true. */
+  newCommon: boolean
   saves: boolean
   onNewRound: () => void
   onDone: () => void
 }) {
+  const commonResults = results.filter((r) => r.word.common)
+  const gaps = commonResults.filter((r) => r.outcome !== "correct").length
   const firstTry = results.filter((r) => r.outcome === "correct").length
   return (
     <div>
@@ -603,7 +732,9 @@ function RoundSummary({
           {firstTry} of {results.length} right on the first try.{" "}
           {dueLeft > 0
             ? `${dueLeft} more ${dueLeft === 1 ? "word is" : "words are"} ready to review.`
-            : "You're caught up — anything more now is extra practice."}
+            : newCommon
+              ? "The next round brings new common words."
+              : "You're caught up — anything more now is extra practice."}
         </p>
         <ul className="mt-5 divide-y divide-border">
           {results.map(({ word, outcome }) => (
@@ -618,6 +749,18 @@ function RoundSummary({
             </li>
           ))}
         </ul>
+        {commonResults.length > 0 && (
+          <div className="mt-5 rounded-lg bg-secondary/60 px-4 py-3 text-sm" data-testid="common-gaps">
+            <p className="font-medium text-foreground">
+              {gaps === 0 ? "No gaps in the common words" : `${gaps} common ${gaps === 1 ? "word" : "words"} to work on`}
+            </p>
+            <p className="mt-0.5 text-muted-foreground">
+              {gaps === 0
+                ? "Next time they'll be less common ones."
+                : `${gaps === 1 ? "It'll" : "They'll"} keep coming back until you have ${gaps === 1 ? "it" : "them"}.`}
+            </p>
+          </div>
+        )}
         {!saves && (
           <p className="mt-4 text-xs text-muted-foreground">Your practice progress couldn&apos;t be saved this time.</p>
         )}
@@ -630,6 +773,20 @@ function RoundSummary({
           Done
         </Button>
       </div>
+      {commonResults.length > 0 && (
+        <p className="mt-6 text-xs text-muted-foreground">
+          How common a word is comes from film and TV subtitles, counted by{" "}
+          <a
+            href="https://github.com/hermitdave/FrequencyWords"
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-2 hover:text-foreground"
+          >
+            FrequencyWords
+          </a>{" "}
+          (CC BY-SA 4.0).
+        </p>
+      )}
     </div>
   )
 }

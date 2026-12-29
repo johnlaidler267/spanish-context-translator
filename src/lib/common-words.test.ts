@@ -1,0 +1,112 @@
+import { describe, expect, it } from "vitest"
+import {
+  checkCommonAnswer,
+  COMMON_WORDS,
+  pickNewCommon,
+  scheduleCommon,
+  type CommonReview,
+  type CommonWord,
+} from "@/lib/common-words"
+import { checkAnswer, NEW_REVIEW_STATE } from "@/lib/practice"
+
+const NOW = new Date("2026-06-01T12:00:00.000Z")
+const DAY = 24 * 60 * 60 * 1000
+const NONE = new Set<string>()
+const byId = (id: string) => COMMON_WORDS.find((w) => w.id === id)!
+const review = (was_known: boolean): CommonReview => ({ ...NEW_REVIEW_STATE, was_known })
+
+/** Answers `rounds` new words one at a time, the way a round re-picks after each. */
+function simulate(rounds: number, knows: (w: CommonWord) => boolean) {
+  const reviews = new Map<string, CommonReview>()
+  const asked: CommonWord[] = []
+  for (let i = 0; i < rounds; i++) {
+    const [w] = pickNewCommon(reviews, NONE, 1)
+    asked.push(w)
+    reviews.set(w.id, review(knows(w)))
+  }
+  return asked
+}
+
+describe("the list", () => {
+  it("has a blank, a cue and a savable id on every line, with no word twice", () => {
+    expect(new Set(COMMON_WORDS.map((w) => w.id)).size).toBe(COMMON_WORDS.length)
+    for (const w of COMMON_WORDS) {
+      expect(w.answer, w.id).toBeTruthy()
+      expect(w.after, w.id).toBeDefined()
+      expect(w.cue, w.id).toBeTruthy()
+      expect(w.id.length, w.id).toBeLessThanOrEqual(80)
+      expect(`${w.before}${w.after}`, w.id).not.toMatch(/[|[\]]/)
+      expect(checkCommonAnswer(w.answer, w), w.id).toBe("exact")
+      for (const other of w.others) {
+        expect(other, w.id).toBe(other.trim())
+        expect(checkAnswer(other, [w.answer]), `${w.id}: ${other}`).not.toBe("exact")
+        expect(checkCommonAnswer(other, w), `${w.id}: ${other}`).not.toBe("wrong")
+      }
+    }
+  })
+})
+
+describe("pickNewCommon", () => {
+  it("moves someone who knows the basics on to rarer words within a round", () => {
+    const words = simulate(10, () => true).filter((w) => w.band != null)
+    expect(words[0].band).toBe(0)
+    expect(Math.max(...words.map((w) => w.band!))).toBeGreaterThanOrEqual(3)
+  })
+
+  it("spends most of its time where the gaps are", () => {
+    const words = simulate(80, (w) => w.band !== 2).filter((w) => w.band != null)
+    const inGap = words.filter((w) => w.band === 2).length
+    expect(inGap).toBeGreaterThan(words.length / 2)
+  })
+
+  it("mixes in a phrase for every few words", () => {
+    const phrases = simulate(40, () => true).filter((w) => w.band == null)
+    expect(phrases).toHaveLength(10)
+  })
+
+  it("leaves out what's been asked or is saved already, and stops when the list runs out", () => {
+    const reviews = new Map([["todavía", review(true)]])
+    const picked = pickNewCommon(reviews, new Set(["culpa"]), COMMON_WORDS.length + 5)
+    expect(picked).toHaveLength(COMMON_WORDS.length - 2)
+    expect(picked.map((w) => w.id)).not.toContain("todavía")
+    expect(picked.map((w) => w.id)).not.toContain("culpa")
+  })
+})
+
+describe("checkCommonAnswer", () => {
+  it("accepts another answer that fits, before calling it a typo", () => {
+    expect(checkCommonAnswer("No me importa", byId("me da igual"))).toBe("other")
+    expect(checkCommonAnswer("enojada", byId("enojado"))).toBe("other")
+    expect(checkCommonAnswer("enojao", byId("enojado"))).toBe("typo")
+    expect(checkCommonAnswer("todavia", byId("todavía"))).toBe("accent")
+    expect(checkCommonAnswer("feliz", byId("enojado"))).toBe("wrong")
+  })
+
+  it("accepts the dictionary form where the sentence needs another", () => {
+    expect(checkCommonAnswer("dar miedo", byId("dar miedo"))).toBe("form")
+  })
+})
+
+describe("scheduleCommon", () => {
+  const days = (r: CommonReview) => Math.round((Date.parse(r.due_at!) - NOW.getTime()) / DAY)
+
+  it("puts a word they already had away for weeks, and brings a missed one straight back", () => {
+    expect(scheduleCommon(undefined, "correct", "exact", NOW)).toMatchObject({ was_known: true, review_count: 1 })
+    expect(days(scheduleCommon(undefined, "correct", "exact", NOW))).toBe(35)
+    const missed = scheduleCommon(undefined, "missed", "wrong", NOW)
+    expect(missed).toMatchObject({ was_known: false, review_stage: 0 })
+    expect(days(missed)).toBe(0)
+  })
+
+  it("brings the word back tomorrow after a different answer or a hint", () => {
+    expect(days(scheduleCommon(undefined, "correct", "other", NOW))).toBe(1)
+    expect(scheduleCommon(undefined, "hinted", "exact", NOW).was_known).toBe(false)
+  })
+
+  it("climbs the usual ladder once it's been missed, and stays marked as a gap", () => {
+    const missed = scheduleCommon(undefined, "missed", "wrong", new Date(NOW.getTime() - DAY))
+    const next = scheduleCommon(missed, "correct", "exact", NOW)
+    expect(next).toMatchObject({ review_stage: 1, was_known: false })
+    expect(days(next)).toBe(1)
+  })
+})

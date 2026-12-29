@@ -8,6 +8,7 @@ import { useLandingShellNewChat } from "@/components/landing/landing-shell-layou
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useAuth } from "@/contexts/auth-context"
+import { hasCommonWords } from "@/lib/common-words"
 import { useSavedWords } from "@/hooks/use-saved-words"
 import { loadSourceAuthors } from "@/lib/source-authors"
 import { cacheReviewStates, loadReviewStates, makeCloze, readCachedReviewStates, type ReviewState } from "@/lib/practice"
@@ -340,6 +341,7 @@ export default function WordsPage() {
       <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
         No saved {languageLabel} words yet. While reading, tap a word to open its details, then tap{" "}
         <Bookmark className="inline h-4 w-4 -translate-y-px" aria-label="the bookmark" /> to save it.
+        {hasCommonWords(language) && <> Until then, Practice has everyday words to try.</>}
       </div>
     )
   } else {
@@ -469,7 +471,7 @@ export default function WordsPage() {
               {languageLabel} words and phrases you&apos;ve saved while reading, grouped by where you found them.
             </p>
           </div>
-          {canSave && listed.length > 0 && (
+          {canSave && (listed.length > 0 || (loaded && hasCommonWords(language))) && (
             <Link
               to="/words/practice"
               className="inline-flex h-10 shrink-0 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
