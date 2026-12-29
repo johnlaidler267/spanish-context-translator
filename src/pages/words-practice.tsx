@@ -583,12 +583,13 @@ function PracticeCard({
             </span>
           </p>
           {explanation.status === "done" && (
-            <>
-              {explanation.comparison && (
-                <YoursAndTheBooks comparison={explanation.comparison} typed={typed.trim()} lang={lang} />
-              )}
-              {explanation.trick && <MemoryTrick text={explanation.trick} />}
-            </>
+            <Explanation
+              comparison={explanation.comparison}
+              trick={explanation.trick}
+              typed={typed.trim()}
+              answer={feedback.answer}
+              lang={lang}
+            />
           )}
           {explanation.status === "error" && (
             <p className="mt-3 text-sm text-muted-foreground">Couldn&apos;t load an explanation. Try again?</p>
@@ -681,38 +682,44 @@ async function fetchTrick(body: Parameters<typeof fetchMemoryTrickViaEdge>[0]): 
   return trick
 }
 
-/** Why the reader's answer was wrong here, or how it differs from the book's when it wasn't. */
-function YoursAndTheBooks({ comparison, typed, lang }: { comparison: AnswerComparison; typed: string; lang: string }) {
+/** One card, so the two halves read as one answer: what was off about theirs, then how to keep the right one. */
+function Explanation({
+  comparison,
+  trick,
+  typed,
+  answer,
+  lang,
+}: {
+  comparison: AnswerComparison | null
+  trick: string
+  typed: string
+  answer: string
+  lang: string
+}) {
+  const word = (text: string) => (
+    <span lang={lang} translate="no" className="break-words font-reading text-[1.1em] font-medium italic">
+      {text}
+    </span>
+  )
   return (
-    <div className="details-memory-bubble-in mt-4 rounded-xl bg-card px-5 py-4" data-testid="practice-comparison">
-      <p className="font-semibold text-foreground">
-        {comparison.fits ? (
-          "Yours works here too"
-        ) : (
-          <>
-            Why not{" "}
-            <span lang={lang} translate="no" className="break-words font-reading text-[1.1em] font-medium italic">
-              {typed}
-            </span>
-            ?
-          </>
-        )}
-      </p>
-      <p className="mt-1 text-[0.95rem] text-foreground">{comparison.text}</p>
+    <div className="details-memory-bubble-in mt-4 divide-y divide-border rounded-xl bg-card px-4 sm:px-7">
+      {comparison && (
+        <ExplanationPart
+          testId="practice-comparison"
+          title={comparison.fits ? "Yours works here too" : <>Why not {word(typed)}?</>}
+          text={comparison.text}
+        />
+      )}
+      {trick && <ExplanationPart testId="practice-explanation" title={<>To remember {word(answer)}</>} text={trick} />}
     </div>
   )
 }
 
-function MemoryTrick({ text }: { text: string }) {
+function ExplanationPart({ title, text, testId }: { title: React.ReactNode; text: string; testId: string }) {
   return (
-    <div className="details-memory-bubble-in mt-4 rounded-r-lg border border-l-[2.5px] border-reading-note-border border-l-reading-warn bg-reading-note px-4 py-3 dark:border-reading-warm/20">
-      <div className="mb-1.5 font-sans text-label-2xs font-medium uppercase text-reading-warn-ink">memory trick</div>
-      <p
-        className="whitespace-pre-wrap font-serif text-sm leading-[1.72] text-reading-note-ink dark:text-foreground/90"
-        data-testid="practice-explanation"
-      >
-        {text}
-      </p>
+    <div className="py-4" data-testid={testId}>
+      <p className="font-semibold text-foreground">{title}</p>
+      <p className="mt-1 whitespace-pre-wrap text-[0.95rem] text-foreground">{text}</p>
     </div>
   )
 }

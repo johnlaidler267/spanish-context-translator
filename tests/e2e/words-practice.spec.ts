@@ -240,7 +240,7 @@ test("Explain compares what you wrote with the answer, and a misfire still leave
   await expect(comparison).toContainText("Perro means dog")
   await expect(page.getByTestId("practice-explanation")).toContainText("sly fox")
   expect(asked[0]).toMatchObject({ learner_answer: "perro" })
-  expect((asked[0].book_answer as string).toLowerCase().replace("ó", "o")).toBe(answer)
+  expect((asked[0].expected_answer as string).toLowerCase().replace("ó", "o")).toBe(answer)
   await page.screenshot({ path: "test-results/practice-comparison.png" })
   await page.getByRole("button", { name: "Continue" }).click()
 
