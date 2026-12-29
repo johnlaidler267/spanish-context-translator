@@ -166,6 +166,9 @@ test("reopening a Discover book skips the loading overlay and the text download"
   await expect(pageIndicator).toBeVisible({ timeout: 15_000 })
   expect(bodyTextFetches).toBe(1)
   await expect.poll(() => savedLayoutCount(page)).toBe(1)
+  // The mocked translation always fails here, sometimes only after the layout is saved: wait for its
+  // notice, or it lands on top of the Back button.
+  await expect(dismiss.last()).toBeVisible()
   while ((await dismiss.count()) > 0) await dismiss.last().click()
   await page.getByRole("button", { name: "Back" }).first().click()
   await expect(page).toHaveURL(/\/discover$/)
