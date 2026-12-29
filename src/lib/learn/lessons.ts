@@ -17,6 +17,7 @@ export type TeachBlock =
 
 export type LessonStep =
   | { kind: "teach"; title: string; blocks: TeachBlock[] }
+  /** Options can be written in any order: the page shuffles them. */
   | { kind: "choice"; text: string; options: { text: string; right?: boolean; why: string }[] }
   /** Graded by the Spanish conjugation engine, so only Spanish lessons use typed steps. */
   | { kind: "type"; prompt: string; text: string; verb: string; tense: TenseId; person: Person }
@@ -416,6 +417,335 @@ const OJALA: Lesson = {
   },
 }
 
+const GUSTAR: Lesson = {
+  id: "gustar",
+  language: "spanish",
+  level: "beginner",
+  title: "Me gusta",
+  sample: "Me gustan los libros.",
+  minutes: 4,
+  steps: [
+    {
+      kind: "teach",
+      title: "It pleases me",
+      blocks: [
+        {
+          type: "text",
+          text: "Spanish doesn't say “I like the book.” It says the book **is pleasing** to me. So the verb matches the thing you like, not you.",
+        },
+        { type: "example", label: "One thing", target: "Me **gusta** este libro.", en: "I like this book." },
+        { type: "example", label: "More than one", target: "Me **gustan** los libros.", en: "I like books." },
+        { type: "example", label: "An activity", target: "Me **gusta** leer.", en: "I like reading." },
+        { type: "note", text: "With activities it's always _gusta_, even for two of them: _Me gusta leer y escribir._" },
+      ],
+    },
+    {
+      kind: "teach",
+      title: "Who likes it?",
+      blocks: [
+        {
+          type: "text",
+          text: "The little word in front says who: **me** (I), **te** (you), **le** (he, she, usted), **nos** (we), **os** (you all, in Spain), **les** (they, ustedes).",
+        },
+        { type: "example", target: "¿**Te** gustan los gatos?", en: "Do you like cats?" },
+        { type: "example", target: "A Ana **le** gusta el café.", en: "Ana likes coffee." },
+        { type: "text", text: "Other verbs work the same way: _encantar_ (to love), _doler_ (to hurt), _parecer_ (to seem)." },
+        { type: "example", target: "Me **duele** la cabeza.", en: "My head hurts." },
+        { type: "example", target: "¿Qué te **parece** la idea?", en: "What do you think of the idea?" },
+        { type: "note", text: "Naming the person doesn't replace the little word. You need both: _A Ana le gusta._" },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "Me ___ las películas antiguas.",
+      options: [
+        { text: "gustan", right: true, why: "The films do the pleasing, and there's more than one: gustan." },
+        { text: "gusta", why: "Gusta is for one thing or an activity. Películas is plural." },
+        { text: "gusto", why: "The verb matches what you like, not you. Películas is plural, so gustan." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "A mi hermana ___ gusta cantar.",
+      options: [
+        { text: "le", right: true, why: "One person who isn't you or me: le. It stays even though you've said a mi hermana." },
+        { text: "se", why: "Se isn't one of the words that go with gustar. For he or she, it's le." },
+        { text: "la", why: "La stands for a thing or person directly affected. With gustar, he and she are both le." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "Nos ___ nadar y correr.",
+      options: [
+        { text: "gusta", right: true, why: "Activities always take gusta, even two of them." },
+        { text: "gustan", why: "Gustan is for plural things. Activities always take gusta." },
+        { text: "gustamos", why: "The verb doesn't match us. Nos already says who likes it." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "He caminado mucho y me ___ los pies.",
+      options: [
+        { text: "duelen", right: true, why: "Doler works like gustar, and pies is plural: duelen." },
+        { text: "duele", why: "Duele is for one thing, like la cabeza. Pies is plural." },
+      ],
+    },
+    { kind: "type", prompt: "Your turn", text: "¿Qué te ___ estos zapatos?", verb: "parecer", tense: "present", person: 5 },
+  ],
+  finish: {
+    title: "You can say what you like",
+    recap: [
+      "The verb matches the thing you like: _me gusta el libro_, _me gustan los libros_.",
+      "Activities always take _gusta_.",
+      "_Me, te, le, nos, os, les_ say who likes it.",
+      "_Encantar_, _doler_ and _parecer_ work the same way.",
+    ],
+  },
+}
+
+const LO_LE: Lesson = {
+  id: "lo-le",
+  language: "spanish",
+  level: "intermediate",
+  title: "Lo, la, le",
+  sample: "Se lo di ayer.",
+  minutes: 5,
+  steps: [
+    {
+      kind: "teach",
+      title: "Instead of repeating the noun",
+      blocks: [
+        {
+          type: "text",
+          text: "Once everyone knows what you're talking about, **lo, la, los, las** stand in for it. **Le** and **les** stand for the person on the receiving end: to him, to her, to them.",
+        },
+        { type: "example", target: "¿El libro? **Lo** leí ayer.", en: "The book? I read it yesterday." },
+        { type: "example", target: "¿Las llaves? No **las** veo.", en: "The keys? I don't see them." },
+        { type: "example", target: "**Le** escribí una carta.", en: "I wrote him (or her) a letter." },
+        { type: "note", text: "They go before the verb, or on the end of an infinitive: _Lo quiero leer_ or _Quiero leerlo_." },
+        { type: "note", text: "In books from Spain you'll often see _le_ for a man where you'd expect _lo_: _Le vi en la calle_ (I saw him in the street)." },
+      ],
+    },
+    {
+      kind: "teach",
+      title: "Both at once",
+      blocks: [
+        { type: "text", text: "When you need two, the person comes first, then the thing." },
+        { type: "example", target: "**Me lo** contó ayer.", en: "She told me about it yesterday." },
+        { type: "text", text: "There's one twist: before lo, la, los or las, **le and les turn into se**." },
+        { type: "example", label: "One", target: "**Le** di el libro.", en: "I gave her the book." },
+        { type: "example", label: "Both", target: "**Se lo** di.", en: "I gave it to her." },
+        { type: "note", text: "So _se lo_ can mean it to him, to her, to you (usted) or to them. The rest of the sentence tells you which." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "Esta carta ___ escribí anoche.",
+      options: [
+        { text: "la", right: true, why: "It stands for la carta, the thing written: la." },
+        { text: "lo", why: "Lo is for masculine things. Carta is feminine." },
+        { text: "le", why: "Le is the person who receives something. Here you need the letter itself." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "Vi a Pedro y ___ di las gracias.",
+      options: [
+        { text: "le", right: true, why: "You gave thanks, and Pedro received them: le." },
+        { text: "lo", why: "Lo would make Pedro the thing you gave. He's the one receiving, so le." },
+        { text: "se", why: "Le only turns into se before lo, la, los or las. Here it's followed by the verb." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "Marta quería el libro, así que ___ lo di.",
+      options: [
+        { text: "se", right: true, why: "It's le (to her), and before lo it turns into se." },
+        { text: "le", why: "Right idea, but le lo never happens. Before lo, le turns into se." },
+        { text: "la", why: "Marta receives the book, so you'd start from le, which turns into se before lo." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "Necesitamos los billetes. Voy a ___ mañana.",
+      options: [
+        { text: "comprarlos", right: true, why: "Los stands for los billetes, attached to the infinitive. Los voy a comprar works too." },
+        { text: "los comprar", why: "Before an infinitive it can't stand alone. Attach it (comprarlos), or put it before voy." },
+        { text: "comprarles", why: "Les would be the people you're buying for. The tickets are los." },
+      ],
+    },
+  ],
+  finish: {
+    title: "You can follow lo, la and le",
+    recap: [
+      "_Lo, la, los, las_: the thing or person itself.",
+      "_Le, les_: the person who receives something.",
+      "Person first, then thing: _me lo contó_.",
+      "_Le_ + _lo_ becomes _se lo_.",
+    ],
+  },
+}
+
+const SE: Lesson = {
+  id: "se",
+  language: "spanish",
+  level: "intermediate",
+  title: "The little word se",
+  sample: "La puerta se abrió.",
+  minutes: 5,
+  steps: [
+    {
+      kind: "teach",
+      title: "Doing it to yourself",
+      blocks: [
+        { type: "text", text: "**Se** is on almost every page, and it has a few jobs. The first: someone does something to themselves." },
+        { type: "example", target: "Ana **se** lava las manos.", en: "Ana washes her hands." },
+        { type: "text", text: "With some verbs, adding se shifts the meaning." },
+        { type: "example", label: "Dormir", target: "Duerme ocho horas.", en: "She sleeps eight hours." },
+        { type: "example", label: "Dormirse", target: "**Se** duerme en el sofá.", en: "She falls asleep on the sofa." },
+        { type: "note", text: "Se is for él, ella, usted and the plurals. For the rest it's me, te, nos, os: _me lavo_, _nos lavamos_." },
+      ],
+    },
+    {
+      kind: "teach",
+      title: "When nobody is named",
+      blocks: [
+        { type: "text", text: "Spanish also uses **se** when who did it is unknown, or doesn't matter." },
+        { type: "example", label: "It just happened", target: "La puerta **se** abrió.", en: "The door opened." },
+        { type: "example", label: "People in general", target: "Aquí **se** come bien.", en: "You eat well here." },
+        { type: "example", label: "For sale", target: "**Se venden** libros.", en: "Books for sale." },
+        { type: "example", label: "By accident", target: "**Se me** cayó el vaso.", en: "I dropped the glass. (It fell, and it happened to me.)" },
+        { type: "note", text: "With things, the verb matches: _se vende pan_, _se venden libros_." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "Estaba muy cansada y ___ durmió en el tren.",
+      options: [
+        { text: "se", right: true, why: "She fell asleep: dormirse, so se durmió." },
+        { text: "la", why: "La would be someone else she put to sleep. She fell asleep herself: se." },
+        { text: "le", why: "Le is someone who receives something. Falling asleep is dormirse, with se." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "En este pueblo ___ vive muy bien.",
+      options: [
+        { text: "se", right: true, why: "People in general live well here: se vive." },
+        { text: "lo", why: "Lo stands for a thing. For people in general, use se." },
+        { text: "le", why: "Le is someone who receives something. For people in general, use se." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "En esta tienda se ___ libros antiguos.",
+      options: [
+        { text: "venden", right: true, why: "The verb matches the things sold, and libros is plural." },
+        { text: "vende", why: "Vende goes with one thing: se vende pan. Libros is plural." },
+        { text: "vendo", why: "Vendo means I sell. With se, nobody in particular is selling." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "¡Perdón! Se ___ cayó el vaso.",
+      options: [
+        { text: "me", right: true, why: "The glass fell, and it happened to you: se me cayó." },
+        { text: "yo", why: "The glass is what fell, not you. The person it happened to is me." },
+        { text: "lo", why: "Lo would be a thing. Here you need who it happened to: me." },
+      ],
+    },
+  ],
+  finish: {
+    title: "You can read se when you meet it",
+    recap: [
+      "To yourself: _se lava las manos_.",
+      "A shift in meaning: _dormir_ (sleep), _dormirse_ (fall asleep).",
+      "Nobody named: _se abrió_, _se come bien_, _se venden libros_.",
+      "By accident: _se me cayó_.",
+      "Before lo or la, it can be _le_ in disguise: _se lo di_.",
+    ],
+  },
+}
+
+const CUANDO: Lesson = {
+  id: "cuando",
+  language: "spanish",
+  level: "advanced",
+  title: "When it happens",
+  sample: "Cuando llegue, te llamo.",
+  minutes: 4,
+  steps: [
+    {
+      kind: "teach",
+      title: "It hasn't happened yet",
+      blocks: [
+        {
+          type: "text",
+          text: "When _cuando_ points to something still to come, the verb after it goes in the **present subjunctive**. English just uses the present.",
+        },
+        { type: "example", target: "Cuando **llegue** a casa, te llamo.", en: "When I get home, I'll call you." },
+        { type: "example", target: "Cuando **sea** mayor, seré médica.", en: "When I grow up, I'll be a doctor." },
+        {
+          type: "note",
+          text: "The future tense doesn't go here: not _cuando llegaré_. It's fine in a question, where cuándo has an accent: _¿Cuándo llegarás?_",
+        },
+      ],
+    },
+    {
+      kind: "teach",
+      title: "Habit, past, or still to come?",
+      blocks: [
+        { type: "text", text: "If it happens regularly or already happened, there's no subjunctive." },
+        { type: "example", label: "Habit", target: "Cuando **llego** a casa, ceno.", en: "When I get home, I have dinner." },
+        { type: "example", label: "Past", target: "Cuando **llegué** a casa, cené.", en: "When I got home, I had dinner." },
+        { type: "example", label: "Still to come", target: "Cuando **llegue** a casa, cenaré.", en: "When I get home, I'll have dinner." },
+        { type: "text", text: "_Hasta que_ (until) and _en cuanto_ (as soon as) follow the same rule." },
+        { type: "example", target: "Espera aquí hasta que **vuelva**.", en: "Wait here until I come back." },
+        { type: "note", text: "_Antes de que_ (before) always takes the subjunctive: by definition, it hasn't happened yet." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "Cuando ___ a Madrid mañana, te escribiré.",
+      options: [
+        { text: "llegue", right: true, why: "Tomorrow is still to come, so present subjunctive." },
+        { text: "llego", why: "Llego is for a habit. Mañana hasn't happened yet, so llegue." },
+        { text: "llegaré", why: "The future goes in the other half (escribiré), not after cuando." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "Cuando ___ a casa, siempre me quito los zapatos.",
+      options: [
+        { text: "llego", right: true, why: "Siempre makes it a habit, so plain present." },
+        { text: "llegue", why: "The subjunctive is for something still to come. Siempre makes this a habit." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "Anoche, cuando ___, ya dormían todos.",
+      options: [
+        { text: "llegué", right: true, why: "Last night already happened: preterite, with the accent." },
+        { text: "llegue", why: "One accent apart. Llegue is still to come; llegué already happened." },
+        { text: "llego", why: "Llego is for a habit. Anoche is one night in the past." },
+      ],
+    },
+    { kind: "type", prompt: "Your turn", text: "Cuando ___ tiempo, leeré ese libro.", verb: "tener", tense: "subj", person: 0 },
+    { kind: "type", prompt: "Your turn", text: "No me iré hasta que me ___ la verdad.", verb: "decir", tense: "subj", person: 1 },
+    { kind: "type", prompt: "Your turn", text: "En cuanto lo ___, te llamaré.", verb: "saber", tense: "subj", person: 0 },
+  ],
+  finish: {
+    title: "You can talk about what's still to come",
+    recap: [
+      "Still to come: _cuando_ + present subjunctive.",
+      "Habits and the past: no subjunctive.",
+      "_Hasta que_ and _en cuanto_ follow the same rule.",
+      "_Antes de que_ always takes the subjunctive.",
+    ],
+    drill: { tenses: ["subj"], label: "Drill the present subjunctive" },
+  },
+}
+
 const FR_TU_VOUS: Lesson = {
   id: "fr-tu-vous",
   language: "french",
@@ -727,13 +1057,176 @@ const FR_AU_DU: Lesson = {
   },
 }
 
+const FR_PASSE_COMPOSE: Lesson = {
+  id: "fr-passe-compose",
+  language: "french",
+  level: "intermediate",
+  title: "What happened",
+  sample: "J'ai mangé, puis je suis parti.",
+  minutes: 5,
+  steps: [
+    {
+      kind: "teach",
+      title: "Two words for one past",
+      blocks: [
+        { type: "text", text: "To say what happened, French usually takes **avoir** in the present and adds a past form of the verb." },
+        { type: "example", target: "J'**ai mangé** une pomme.", en: "I ate an apple." },
+        { type: "example", target: "Nous **avons fini** le livre.", en: "We finished the book." },
+        { type: "example", target: "Elle n'**a** pas **vu** le film.", en: "She didn't see the film." },
+        { type: "note", text: "Verbs in -er end in -é (_mangé_), and most in -ir end in -i (_fini_). Some you learn one by one: _vu, fait, pris_." },
+        { type: "note", text: "Novels often use a one-word past instead: _il mangea_ means the same as _il a mangé_." },
+      ],
+    },
+    {
+      kind: "teach",
+      title: "Some verbs take être",
+      blocks: [
+        { type: "text", text: "A small group, mostly about coming, going and staying, uses **être** instead." },
+        { type: "example", target: "Paul **est allé** au marché.", en: "Paul went to the market." },
+        { type: "example", target: "Marie **est arrivée** hier.", en: "Marie arrived yesterday." },
+        { type: "example", target: "Ils **sont partis** tôt.", en: "They left early." },
+        { type: "note", text: "With être, the ending matches the person: add -e for a woman, -s for a group." },
+        {
+          type: "note",
+          text: "Others in the group: _venir, entrer, sortir, rester, tomber, naître, mourir_, plus every verb with se: _elle s'est levée_.",
+        },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "Hier soir, nous ___ regardé un film.",
+      options: [
+        { text: "avons", right: true, why: "Regarder isn't one of the coming and going verbs, so avoir." },
+        { text: "sommes", why: "Sommes is être, for verbs like aller and partir. Regarder takes avoir." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "Marie ___ tombée dans la rue.",
+      options: [
+        { text: "est", right: true, why: "Tomber is in the être group. The extra -e in tombée is a clue too." },
+        { text: "a", why: "A is avoir. Tomber is one of the small group that takes être." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "Mes parents sont ___ ce matin.",
+      options: [
+        { text: "partis", right: true, why: "With être the ending matches, and mes parents is plural: partis." },
+        { text: "parti", why: "Parti is for one man. Mes parents is plural, so add -s." },
+        { text: "partir", why: "Partir is “to leave”. After sont you need the past form: partis." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "Paul n'a pas ___ son café.",
+      options: [
+        { text: "fini", right: true, why: "Verbs like finir end in -i in the past form: fini." },
+        { text: "finir", why: "Finir is “to finish”. After a you need the past form: fini." },
+        { text: "finit", why: "Finit already means “finishes”. After a you need the past form: fini." },
+      ],
+    },
+  ],
+  finish: {
+    title: "You can say what happened in French",
+    recap: [
+      "Most verbs: _avoir_ + past form, _j'ai mangé_.",
+      "Coming, going and staying: _être_ + past form, _il est parti_.",
+      "With être, the ending matches the person: _elle est partie_.",
+    ],
+  },
+}
+
+const FR_LE_LUI: Lesson = {
+  id: "fr-le-lui",
+  language: "french",
+  level: "intermediate",
+  title: "Le, la, lui",
+  sample: "Je le vois. Je lui parle.",
+  minutes: 4,
+  steps: [
+    {
+      kind: "teach",
+      title: "Instead of repeating the noun",
+      blocks: [
+        {
+          type: "text",
+          text: "Before a noun, le, la and les mean “the”. Before a verb, **le, la, les** mean “him”, “her”, “it” or “them”.",
+        },
+        { type: "example", target: "Ce livre ? Je **le** lis.", en: "This book? I'm reading it." },
+        { type: "example", target: "Marie ? Je **la** connais bien.", en: "Marie? I know her well." },
+        { type: "example", target: "Tes clés ? Je ne **les** vois pas.", en: "Your keys? I don't see them." },
+        { type: "note", text: "Before a vowel, le and la become l': _Je l'aime._" },
+      ],
+    },
+    {
+      kind: "teach",
+      title: "To him, to her: lui",
+      blocks: [
+        { type: "text", text: "When the verb needs **à** before the person, use **lui** for one person and **leur** for several." },
+        { type: "example", label: "Parler à", target: "Je parle à Marie. Je **lui** parle.", en: "I'm talking to Marie. I'm talking to her." },
+        { type: "example", label: "Écrire à", target: "Il écrit à ses parents. Il **leur** écrit.", en: "He writes to his parents. He writes to them." },
+        { type: "note", text: "Before a verb, _lui_ means both to him and to her." },
+        {
+          type: "note",
+          text: "Some don't match English: _demander à_ (to ask someone) takes lui, but _écouter_ (to listen to) takes le or la.",
+        },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "J'adore cette chanson. Je ___ chante souvent.",
+      options: [
+        { text: "la", right: true, why: "It stands for cette chanson, which is feminine: la." },
+        { text: "le", why: "Le is for masculine things. Chanson is feminine." },
+        { text: "lui", why: "Lui means to him or to her. You sing the song itself: la." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "J'appelle ma sœur et je ___ demande son adresse.",
+      options: [
+        { text: "lui", right: true, why: "It's demander à quelqu'un, and she's one person: lui." },
+        { text: "la", why: "English says “ask her”, but French says demander à, so it's lui." },
+        { text: "leur", why: "Leur is for several people. Ma sœur is one person." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "Tes amis sont là. Tu ___ vois ?",
+      options: [
+        { text: "les", right: true, why: "You see someone directly, with no à, and there are several: les." },
+        { text: "leur", why: "Leur is for verbs with à, like parler à. Voir has no à." },
+        { text: "le", why: "Le is for one. Tes amis is plural." },
+      ],
+    },
+    {
+      kind: "choice",
+      text: "Nos voisins sont gentils. Nous ___ parlons souvent.",
+      options: [
+        { text: "leur", right: true, why: "It's parler à, and there are several neighbors: leur." },
+        { text: "les", why: "Les is for verbs without à. You talk to people: parler à." },
+        { text: "lui", why: "Lui is for one person. Nos voisins is plural." },
+      ],
+    },
+  ],
+  finish: {
+    title: "You can follow le, la and lui",
+    recap: [
+      "_Le, la, les_ before a verb: him, her, it, them.",
+      "_Lui, leur_: to him or her, to them, when the verb takes _à_.",
+      "They go right before the verb: _je ne les vois pas_.",
+    ],
+  },
+}
+
 /**
  * Per language, in suggested order: easiest first, so the list's level groups read top to
  * bottom in this order, and the "Up next" lesson is the first one not finished yet.
  */
 const LESSONS_BY_LANGUAGE: Record<LessonLanguage, Lesson[]> = {
-  spanish: [SER_ESTAR, POR_PARA, PRETERITE_IMPERFECT, OJALA, SI_CLAUSES],
-  french: [FR_TU_VOUS, FR_ARTICLES, FR_NEGATION, FR_AU_DU],
+  spanish: [SER_ESTAR, POR_PARA, GUSTAR, PRETERITE_IMPERFECT, LO_LE, SE, OJALA, CUANDO, SI_CLAUSES],
+  french: [FR_TU_VOUS, FR_ARTICLES, FR_NEGATION, FR_AU_DU, FR_PASSE_COMPOSE, FR_LE_LUI],
 }
 
 export const LESSONS: Lesson[] = Object.values(LESSONS_BY_LANGUAGE).flat()

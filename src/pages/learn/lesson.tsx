@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { BlankSentence, ConjugationInput, DrillTopBar, GradeFeedback } from "@/components/learn/conjugation-answer"
 import { LearnPageShell } from "@/components/learn/learn-page-shell"
 import { gradeConjugation, isRight, personShort, TENSE_NAME, type Grade } from "@/lib/learn/conjugation"
+import { shuffle } from "@/lib/learn/drill-round"
 import { findLesson, parseInline, type LessonStep, type TeachBlock } from "@/lib/learn/lessons"
 import { markLessonCompleted } from "@/lib/learn/progress-storage"
 import { cn } from "@/lib/utils"
@@ -165,14 +166,16 @@ function Block({ block }: { block: TeachBlock }) {
 
 function ChoiceStep({ step, onAnswered }: { step: Extract<LessonStep, { kind: "choice" }>; onAnswered: (right: boolean) => void }) {
   const [chosen, setChosen] = useState<number | null>(null)
-  const picked = chosen != null ? step.options[chosen] : null
+  // Shuffled once per question, so the right answer isn't always in the same spot.
+  const [options] = useState(() => shuffle(step.options))
+  const picked = chosen != null ? options[chosen] : null
   const correct = step.options.find((o) => o.right)!
   return (
     <div>
       <Eyebrow>Pick the form</Eyebrow>
       <BlankSentence text={step.text} filled={picked?.text} right={picked?.right} className="mt-2.5" />
       <div className="mt-5 flex flex-col gap-2">
-        {step.options.map((o, i) => (
+        {options.map((o, i) => (
           <button
             key={o.text}
             type="button"

@@ -25,6 +25,8 @@ describe("lessons", () => {
     expect(typed("preterite-imperfect")).toEqual(["llamó", "llevaban", "llegué"])
     expect(typed("por-para")).toEqual([])
     expect(typed("ojala")).toEqual(["estés", "vuelvan", "supiera"])
+    expect(typed("gustar")).toEqual(["parecen"])
+    expect(typed("cuando")).toEqual(["tenga", "digas", "sepa"])
     expect(typed("si-clauses")).toEqual(["viviéramos", "pudiera", "comería"])
   })
 
@@ -41,8 +43,8 @@ describe("lessons", () => {
   })
 
   it("each learning language gets only its own lessons", () => {
-    expect(lessonsFor("spanish").map((l) => l.id)).toEqual(["ser-estar", "por-para", "preterite-imperfect", "ojala", "si-clauses"])
-    expect(lessonsFor("french").map((l) => l.id)).toEqual(["fr-tu-vous", "fr-articles", "fr-negation", "fr-au-du"])
+    expect(lessonsFor("spanish").map((l) => l.id)).toEqual(["ser-estar", "por-para", "gustar", "preterite-imperfect", "lo-le", "se", "ojala", "cuando", "si-clauses"])
+    expect(lessonsFor("french").map((l) => l.id)).toEqual(["fr-tu-vous", "fr-articles", "fr-negation", "fr-au-du", "fr-passe-compose", "fr-le-lui"])
     expect(lessonsFor("english")).toEqual([])
     for (const learning of ["spanish", "french"] as const) {
       for (const l of lessonsFor(learning)) expect(l.language, l.id).toBe(learning)
