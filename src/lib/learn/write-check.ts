@@ -37,7 +37,8 @@ export function wordsOf(s: string): string[] {
     .filter(Boolean)
 }
 
-const plain = (w: string) => w.normalize("NFD").replace(/\p{M}/gu, "")
+/** Without accents. */
+export const plain = (w: string) => w.normalize("NFD").replace(/\p{M}/gu, "")
 const bag = (ws: string[]) => ws.map(plain).sort().join(" ")
 
 /**

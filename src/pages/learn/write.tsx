@@ -177,8 +177,8 @@ function WriteCard({
   const matched = result != null && result !== "shown" && (result.kind === "same" || result.kind === "variant")
   const right = matched || verdict?.works === true || claimed
 
-  // Checking the same words again would only get the same answer.
-  const unchanged = attempt != null && typed.trim() === attempt.text.trim()
+  // Checking the same words again would only get the same answer, unless the AI never gave one.
+  const unchanged = attempt?.verdict != null && typed.trim() === attempt.text.trim()
 
   const check = () => {
     if (result || asking || !typed.trim() || unchanged) return
@@ -426,11 +426,16 @@ function FixCard({ attempt: { check, verdict } }: { attempt: Attempt }) {
   const hints = verdict
     ? verdict.fixes.map((f) => f.hint || (f.words ? `Look again at “${f.words}.”` : "A word is missing."))
     : check.missed.flatMap((p) => (p.nudge ? [`${p.en.replace(/[.,;!?]$/, "")}: ${p.nudge}`] : []))
+  // The phrases are all there, so it's words of theirs that the book doesn't have.
+  if (!verdict && hints.length === 0) hints.push("The book doesn’t have the underlined words. That can still be right.")
   return (
     <div role="status" className="mt-4 rounded-xl bg-card px-5 py-4">
       <p className="font-semibold text-foreground">
         {verdict ? `${COUNT[n] ?? "A few"} ${n === 1 ? "thing" : "things"} to fix` : "Not how the book says it"}
       </p>
+      {!verdict && (
+        <p className="mt-1 text-sm text-muted-foreground">We couldn&apos;t check this one fully. Try again, or decide yourself.</p>
+      )}
       <ul className="mt-1 flex flex-col gap-1 text-[0.95rem] text-foreground">
         {hints.map((h) => (
           <li key={h}>

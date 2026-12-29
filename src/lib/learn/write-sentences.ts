@@ -149,7 +149,7 @@ export const WRITE_SENTENCES: WriteSentence[] = [
         en: "It (the omelet) isn't very pretty,",
         es: "No es muy bonita,",
         nudge: "What it's like, so ser. An omelet is feminine: la tortilla.",
-        also: ["No es muy linda"],
+        also: ["No es muy linda", "La tortilla no es muy bonita", "La tortilla no es muy linda"],
       },
       BUT,
       { en: "it's in one piece.", es: "está entera.", nudge: "The state it's in, so estar. The word is close to “entire.”" },

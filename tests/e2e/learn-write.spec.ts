@@ -91,6 +91,12 @@ test("help in steps, then a round with every kind of answer", async ({ page }) =
   await box.fill("En casa Lucía empieza cocinar")
   await page.keyboard.press("Enter")
   await expect(status).toContainText("Not how the book says it")
+  await expect(status).toContainText("We couldn't check this one fully")
+  await expect(page.getByRole("button", { name: "Check again" })).toBeEnabled()
+  // Every book phrase plus extra words leaves no phrase hint, but never an empty card.
+  await box.fill("Hoy en casa Lucía empieza a cocinar")
+  await page.keyboard.press("Enter")
+  await expect(status).toContainText("The book doesn’t have the underlined words")
   await page.getByRole("button", { name: "I was right" }).click()
   await expect(status).toContainText("Marked as right")
   await next.click()

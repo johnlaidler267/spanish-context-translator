@@ -123,8 +123,39 @@ describe("the AI verdict", () => {
     expect(hint("A small word is missing.", "a")?.hint).toBe("A small word is missing.")
   })
 
+  it("doesn't fail an answer over a comma, a capital or an accent", () => {
+    const one = (kind: string, words: string, fix: string) =>
+      parseVerdict(JSON.stringify({ problems: [{ kind, words, fix, hint: "Move the comma." }], note: "Watch your comma." }), words)
+    // What the AI really sent for "La tortilla no es muy linda pero, está entera".
+    expect(one("punctuation", "linda pero,", "linda, pero")).toEqual({ works: true, note: "", fixes: [] })
+    expect(one("grammar", "esta", "está")?.works).toBe(true)
+    expect(one("Punctuation", "", ",")?.works).toBe(true)
+  })
+
+  it("doesn't call a word wrong where the book uses the same one", () => {
+    const es = (learner: string) =>
+      parseVerdict(
+        JSON.stringify({ problems: [{ kind: "grammar", words: '"es"', fix: "está", hint: "Temporary." }], note: "Use estar." }),
+        learner,
+        [],
+        "No es muy bonita, pero está entera.",
+      )
+    expect(es("La tortilla no es muy hermosa pero esta entera")).toEqual({ works: true, note: "", fixes: [] })
+    // The same word anywhere else can still be a mistake.
+    expect(es("No es muy bonita pero es entera")?.fixes).toEqual([{ words: "es", hint: "Temporary." }])
+  })
+
+  it("keeps the hint of a problem with a label it doesn't know", () => {
+    const raw = JSON.stringify({ problems: [{ kind: "agreement", words: "entero", fix: "entera", hint: "An omelet is feminine." }], note: "" })
+    expect(parseVerdict(raw, "está entero")).toEqual({
+      works: false,
+      note: "",
+      fixes: [{ words: "entero", hint: "An omelet is feminine." }],
+    })
+  })
+
   it("refuses anything it can't read", () => {
-    expect(parseVerdict(verdict(["style"]))).toBeNull()
+    expect(parseVerdict(verdict([""]))).toBeNull()
     expect(parseVerdict('{"works": true, "note": "x"}')).toBeNull()
     expect(parseVerdict("Looks good!")).toBeNull()
   })
