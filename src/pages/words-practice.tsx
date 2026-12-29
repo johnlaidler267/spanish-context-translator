@@ -26,6 +26,7 @@ import {
   type PracticeWord,
   type ReviewState,
 } from "@/lib/practice"
+import { compareAnswer, type AnswerComparison } from "@/lib/practice-ai"
 import {
   getStoredLanguageLearningPreferences,
   LEARNING_LANGUAGE_LABEL,
@@ -312,7 +313,10 @@ function PracticeCard({
     input?.setSelectionRange(start + letter.length, start + letter.length)
   }
 
-  const { state: explanation, explain } = useExplanation(answerText(word.word), learning)
+  const { state: explanation, explain } = useExplanation(answerText(word.word), learning, () =>
+    // Nothing typed means there's nothing of theirs to explain, only the word itself.
+    typed.trim() ? { ...(cloze ?? { before: "", answer, after: "" }), meaning: word.meaning, typed } : null,
+  )
 
   const markRight = () => {
     if (!feedback) return
@@ -441,7 +445,14 @@ function PracticeCard({
               )}
             </span>
           </p>
-          {explanation.status === "done" && <MemoryTrick text={explanation.text} />}
+          {explanation.status === "done" && (
+            <>
+              {explanation.comparison && (
+                <YoursAndTheBooks comparison={explanation.comparison} typed={typed.trim()} lang={lang} />
+              )}
+              {explanation.trick && <MemoryTrick text={explanation.trick} />}
+            </>
+          )}
           {explanation.status === "error" && (
             <p className="mt-3 text-sm text-muted-foreground">Couldn&apos;t load an explanation. Try again?</p>
           )}
@@ -493,26 +504,66 @@ function PracticeCard({
   )
 }
 
-type ExplainState = { status: "idle" | "loading" | "error" } | { status: "done"; text: string }
+type ExplainState =
+  | { status: "idle" | "loading" | "error" }
+  | { status: "done"; comparison: AnswerComparison | null; trick: string }
 
-/** "Explain" for a missed word: a short memory hook (origin, root, or the logic behind it) from the model. */
-function useExplanation(word: string, learning: LearningLanguage) {
+/**
+ * "Explain" for a missed word: how the reader's answer compares with the right one in this
+ * sentence, and a short memory hook (origin, root, or the logic behind it) for the word.
+ */
+function useExplanation(
+  word: string,
+  learning: LearningLanguage,
+  attempt: () => Parameters<typeof compareAnswer>[0] | null,
+) {
   const [state, setState] = useState<ExplainState>({ status: "idle" })
   const explain = async () => {
     setState({ status: "loading" })
-    try {
-      const { native } = getStoredLanguageLearningPreferences()
-      const res = await fetchMemoryTrickViaEdge({ word, learning, native })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const trick = (((await res.json()) as { trick?: string }).trick ?? "").trim()
-      if (!trick) throw new Error("Empty trick")
-      setState({ status: "done", text: trick })
-    } catch (e) {
+    const { native } = getStoredLanguageLearningPreferences()
+    const asked = attempt()
+    const report = (e: unknown) => {
       console.error("[WordsPractice] explain", e)
-      setState({ status: "error" })
+      return null
     }
+    // Either one is worth showing without the other.
+    const [comparison, trick] = await Promise.all([
+      asked && compareAnswer(asked, { learning, native }).catch(report),
+      fetchTrick({ word, learning, native }).catch(report),
+    ])
+    setState(comparison || trick ? { status: "done", comparison, trick: trick ?? "" } : { status: "error" })
   }
   return { state, explain }
+}
+
+async function fetchTrick(body: Parameters<typeof fetchMemoryTrickViaEdge>[0]): Promise<string> {
+  const res = await fetchMemoryTrickViaEdge(body)
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  const trick = (((await res.json()) as { trick?: string }).trick ?? "").trim()
+  if (!trick) throw new Error("Empty trick")
+  return trick
+}
+
+/** Why the reader's answer was wrong here, or how it differs from the book's when it wasn't. */
+function YoursAndTheBooks({ comparison, typed, lang }: { comparison: AnswerComparison; typed: string; lang: string }) {
+  return (
+    <div className="details-memory-bubble-in mt-4 rounded-xl bg-card px-5 py-4" data-testid="practice-comparison">
+      <p className="font-semibold text-foreground">
+        {comparison.fits ? (
+          "Yours works here too"
+        ) : (
+          <>
+            Why not{" "}
+            <span lang={lang} translate="no" className="break-words font-reading text-[1.1em] font-medium italic">
+              {typed}
+            </span>
+            ?
+          </>
+        )}
+      </p>
+      <p className="mt-1 text-[0.95rem] text-foreground">{comparison.text}</p>
+    </div>
+  )
 }
 
 function MemoryTrick({ text }: { text: string }) {

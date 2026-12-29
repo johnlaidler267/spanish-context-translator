@@ -5,7 +5,7 @@
  */
 
 import { test, expect, type Page } from "@playwright/test"
-import { mockRestTable, setupMocks } from "../e2e-mocks/supabase-mock"
+import { CHAT_EDGE_FUNCTIONS_GLOB, mockEdgeFunction, mockRestTable, setupMocks } from "../e2e-mocks/supabase-mock"
 
 type Row = Record<string, unknown>
 
@@ -205,6 +205,61 @@ test("a wrong answer can be marked right, explained, and the round ends with con
   const saved = updates.filter((u) => u.id === firstId)
   expect(saved).toHaveLength(2)
   expect(saved[1].review_stage).toBe(1)
+})
+
+test("Explain compares what you wrote with the answer, and a misfire still leaves the memory trick", async ({ page }) => {
+  await setupMocks(page)
+  await mockSavedWords(page)
+  await mockEdgeFunction(page, "chunk-memory-trick", { trick: "Think of a sly fox." })
+  const asked: Row[] = []
+  let failing = false
+  await page.route(CHAT_EDGE_FUNCTIONS_GLOB, (route) => {
+    if (failing) return route.fulfill({ status: 500, contentType: "application/json", body: "{}" })
+    const { messages } = route.request().postDataJSON() as { messages: { role: string; content: string }[] }
+    asked.push(JSON.parse(messages.find((m) => m.role === "user")!.content) as Row)
+    const content = JSON.stringify({ same: false, slip: "", problem: "Perro means dog, not that.", difference: "" })
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ choices: [{ message: { role: "assistant", content } }] }),
+    })
+  })
+
+  await page.goto("/words/practice")
+  await expect(page.getByText("1 of 3")).toBeVisible({ timeout: 20_000 })
+  const input = page.getByLabel("Your answer")
+  const comparison = page.getByTestId("practice-comparison")
+
+  const answer = await currentAnswer(page)
+  await input.fill("perro")
+  await input.press("Enter")
+  await page.getByRole("button", { name: "Explain" }).click()
+  await expect(comparison).toContainText("Why not perro?")
+  await expect(comparison).toContainText("Perro means dog")
+  await expect(page.getByTestId("practice-explanation")).toContainText("sly fox")
+  expect(asked[0]).toMatchObject({ learner_answer: "perro" })
+  expect((asked[0].book_answer as string).toLowerCase().replace("ó", "o")).toBe(answer)
+  await page.screenshot({ path: "test-results/practice-comparison.png" })
+  await page.getByRole("button", { name: "Continue" }).click()
+
+  // The comparison can't be reached: the memory trick shows on its own.
+  await expect(page.getByText("2 of 3")).toBeVisible()
+  failing = true
+  await input.fill("perro")
+  await input.press("Enter")
+  await page.getByRole("button", { name: "Explain" }).click()
+  await expect(page.getByTestId("practice-explanation")).toBeVisible()
+  await expect(comparison).toHaveCount(0)
+  await page.getByRole("button", { name: "Continue" }).click()
+
+  // Nothing written: nothing to compare.
+  await expect(page.getByText("3 of 3")).toBeVisible()
+  failing = false
+  await page.getByRole("button", { name: "Show answer" }).click()
+  await page.getByRole("button", { name: "Explain" }).click()
+  await expect(page.getByTestId("practice-explanation")).toBeVisible()
+  await expect(comparison).toHaveCount(0)
+  expect(asked).toHaveLength(1)
 })
 
 test("the Words page groups words by source, and Practice these practices only that source", async ({ page }) => {
