@@ -107,10 +107,20 @@ describe("the AI verdict", () => {
   const verdict = (kinds: string[]) => JSON.stringify({ problems: kinds.map((kind) => ({ kind, what: "x" })), note: "Note. " })
 
   it("only fails an answer for grammar or meaning", () => {
-    expect(parseVerdict("```json\n" + verdict([]) + "\n```")).toEqual({ works: true, note: "Note." })
+    expect(parseVerdict("```json\n" + verdict([]) + "\n```")).toEqual({ works: true, note: "Note.", fixes: [] })
     expect(parseVerdict(verdict(["wording", "spelling"]))?.works).toBe(true)
     expect(parseVerdict(verdict(["wording", "grammar"]))?.works).toBe(false)
     expect(parseVerdict(verdict(["meaning"]))?.works).toBe(false)
+  })
+
+  it("keeps a hint only if it doesn't give the answer away", () => {
+    const hint = (hint: string, fix = "el barco", learner = "No habia nadie en la bota") =>
+      parseVerdict(JSON.stringify({ problems: [{ kind: "meaning", words: "la bota", fix, hint }], note: "" }), learner, ["buque"])?.fixes[0]
+    expect(hint("Bota is a boot, not a ship.")).toEqual({ words: "la bota", hint: "Bota is a boot, not a ship." })
+    expect(hint("Make sure to spell barco correctly.")?.hint).toBe("")
+    expect(hint("The book says buque here.")?.hint).toBe("")
+    expect(hint('Use "a" before the verb.', "a")?.hint).toBe("")
+    expect(hint("A small word is missing.", "a")?.hint).toBe("A small word is missing.")
   })
 
   it("refuses anything it can't read", () => {

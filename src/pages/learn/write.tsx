@@ -11,7 +11,7 @@ import { LearnHeading, LearnPageShell } from "@/components/learn/learn-page-shel
 import { useHasFeature } from "@/hooks/use-has-feature"
 import { loadWrittenSentences, markSentenceWritten } from "@/lib/learn/progress-storage"
 import { askIfItWorks, askTheDifference, MAX_ANSWER_CHARS, type WriteVerdict } from "@/lib/learn/write-ai-check"
-import { checkWriting, firstLetters, swapFromMarks, type MarkedWord, type Swap, type WriteCheck } from "@/lib/learn/write-check"
+import { checkWriting, firstLetters, swapFromMarks, wordsOf, type MarkedWord, type Swap, type WriteCheck } from "@/lib/learn/write-check"
 import { englishOf, pickWriteRound, quoteOf, WRITE_SENTENCES, type WritePhrase, type WriteSentence } from "@/lib/learn/write-sentences"
 import { FREE_WRITE_IT_SENTENCES } from "@/lib/subscription/tiers"
 import { cn } from "@/lib/utils"
@@ -20,6 +20,8 @@ const ACCENT_KEYS = ["á", "é", "í", "ó", "ú", "ñ"]
 
 /** How far help went on a phrase: 1 the nudge, 2 its first letters, 3 the phrase itself. */
 type HelpLevel = 1 | 2 | 3
+/** An answer that was checked. A null verdict: the AI couldn't be reached, or wasn't needed. */
+type Attempt = { text: string; check: WriteCheck; tries: number; verdict: WriteVerdict | "asking" | null }
 type Done = { sentence: WriteSentence; right: boolean; helped: WritePhrase[] }
 
 /** Write it is part of Pro, after a free round: then everyone else sees where to get more. */
@@ -54,7 +56,7 @@ function WriteLocked() {
           No es muy linda, pero está <mark className="write-mark--yours">entero</mark>
         </p>
         <p className="mt-4 border-t border-border pt-3 text-[0.95rem] text-foreground">
-          <span className="font-semibold">One thing to fix.</span> Tortilla is feminine, so entero becomes entera. And linda
+          <span className="font-semibold">One thing to fix.</span> Tortilla is feminine, so check that last word. And linda
           is just as right as the book&apos;s bonita.
         </p>
       </figure>
@@ -138,30 +140,54 @@ function WriteCard({
   const [typed, setTyped] = useState("")
   const [help, setHelp] = useState<Record<number, HelpLevel>>({})
   const [open, setOpen] = useState<number | null>(null)
-  // "shown": the reader asked for the answer instead of writing one.
+  // An answer that isn't right yet. The reader keeps editing it, with the book's version held back.
+  const [attempt, setAttempt] = useState<Attempt | null>(null)
+  // The end of the sentence: right, or they asked to see it. "shown": without having written one.
   const [result, setResult] = useState<WriteCheck | "shown" | null>(null)
-  const [verdict, setVerdict] = useState<WriteVerdict | "asking" | null>(null)
   const [claimed, setClaimed] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
+  /** Goes up when an answer is settled, so a late AI reply can't reopen or change it. */
+  const askedRef = useRef(0)
 
   useEffect(() => {
     if (result) nextRef.current?.focus({ preventScroll: true })
     else inputRef.current?.focus({ preventScroll: true })
   }, [result])
 
-  const judged = typeof verdict === "object" ? verdict : null
+  const asking = attempt?.verdict === "asking"
+  const verdict = attempt && attempt.verdict !== "asking" ? attempt.verdict : null
   const matched = result != null && result !== "shown" && (result.kind === "same" || result.kind === "variant")
-  const right = matched || judged?.works === true || claimed
+  const right = matched || verdict?.works === true || claimed
+
+  // Checking the same words again would only get the same answer.
+  const unchanged = attempt != null && typed.trim() === attempt.text.trim()
 
   const check = () => {
-    if (result || !typed.trim()) return
+    if (result || asking || !typed.trim() || unchanged) return
     const r = checkWriting(sentence, typed)
-    setResult(r)
-    if (r.kind === "same" || r.kind === "variant") return
-    // The comparison shows straight away; this only adds whether the reader's own wording works too.
-    setVerdict("asking")
-    void askIfItWorks(sentence, typed).then(setVerdict)
+    const tries = (attempt?.tries ?? 0) + 1
+    setOpen(null)
+    if (r.kind === "same" || r.kind === "variant") {
+      setAttempt((a) => a && { ...a, tries, verdict: null })
+      setResult(r)
+      return
+    }
+    setAttempt({ text: typed, check: r, tries, verdict: "asking" })
+    const asked = ++askedRef.current
+    void askIfItWorks(sentence, typed).then((v) => {
+      if (asked !== askedRef.current) return
+      setAttempt({ text: typed, check: r, tries, verdict: v })
+      if (v?.works) setResult(r)
+      else inputRef.current?.focus({ preventScroll: true })
+    })
+  }
+
+  /** Ends the sentence and shows the book's, next to the last answer that was checked. */
+  const reveal = () => {
+    askedRef.current++
+    if (asking) setAttempt((a) => a && { ...a, verdict: null })
+    setResult(attempt?.check ?? "shown")
   }
 
   const openHelp = (i: number) => {
@@ -181,6 +207,7 @@ function WriteCard({
   }
 
   const helped = sentence.phrases.filter((_, i) => help[i])
+  const toFix = attempt && !asking ? marksIn(typed, wordsToFix(attempt.check, verdict)) : null
 
   return (
     <form
@@ -223,11 +250,13 @@ function WriteCard({
             verdict={verdict}
             right={right}
             claimed={claimed}
+            fixed={(attempt?.tries ?? 1) > 1}
           />
         ) : (
           <>
+            {attempt && <FixCard attempt={attempt} />}
             {open == null ? (
-              <p className="mt-3 text-sm text-muted-foreground">Stuck? Tap a phrase for help.</p>
+              !attempt && <p className="mt-3 text-sm text-muted-foreground">Stuck? Tap a phrase for help.</p>
             ) : (
               <PhraseHelp
                 phrase={sentence.phrases[open]}
@@ -238,15 +267,29 @@ function WriteCard({
                 }}
               />
             )}
-            {/* The hidden copy sizes the box to its text, so a long answer wraps instead of scrolling away. */}
+            {/* The copy underneath sizes the box to its text, so a long answer wraps instead of scrolling
+                away. Its own text is see-through; only the marks under words to fix show. */}
             <div className="mt-5 grid font-reading text-2xl leading-snug sm:mt-7">
-              <span aria-hidden className="invisible col-start-1 row-start-1 whitespace-pre-wrap break-words border-b-2 px-0.5 py-2">
-                {typed + " "}
+              <span
+                aria-hidden
+                data-testid="write-marks"
+                className="col-start-1 row-start-1 whitespace-pre-wrap break-words border-b-2 border-transparent px-0.5 py-2 text-transparent"
+              >
+                {typed.split(/(\s+)/).map((w, i) =>
+                  toFix?.has(i) ? (
+                    <mark key={i} className="write-mark--live">
+                      {w}
+                    </mark>
+                  ) : (
+                    w
+                  ),
+                )}{" "}
               </span>
               <textarea
                 ref={inputRef}
                 aria-label="Your translation"
                 value={typed}
+                readOnly={asking}
                 maxLength={MAX_ANSWER_CHARS}
                 onChange={(e) => setTyped(e.target.value.replace(/\n/g, " "))}
                 onKeyDown={(e) => {
@@ -288,20 +331,24 @@ function WriteCard({
               <Button ref={nextRef} type="button" className="rounded-full px-7" onClick={() => onNext(right, helped)}>
                 {position + 1 === total ? "See results" : "Next"}
               </Button>
-              {result !== "shown" && !right && verdict !== "asking" && (
-                <button type="button" onClick={() => setClaimed(true)} className="text-sm text-primary underline underline-offset-4">
-                  I was right
-                </button>
-              )}
+              {result !== "shown" && !right && <IWasRight onClick={() => setClaimed(true)} />}
             </>
           ) : (
             <>
-              <Button type="submit" className="rounded-full px-7" disabled={!typed.trim()}>
-                Check
+              <Button type="submit" className="rounded-full px-7" disabled={!typed.trim() || asking || unchanged}>
+                {attempt && !asking ? "Check again" : "Check"}
               </Button>
+              {attempt && !asking && (
+                <IWasRight
+                  onClick={() => {
+                    setClaimed(true)
+                    reveal()
+                  }}
+                />
+              )}
               <button
                 type="button"
-                onClick={() => setResult("shown")}
+                onClick={reveal}
                 className="ml-auto text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
               >
                 Show answer
@@ -311,6 +358,70 @@ function WriteCard({
         </div>
       </div>
     </form>
+  )
+}
+
+function IWasRight({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="text-sm text-primary underline underline-offset-4">
+      I was right
+    </button>
+  )
+}
+
+/** What to point at: the words the AI named, or everything unlike the book when it can't be reached. */
+function wordsToFix(check: WriteCheck, verdict: WriteVerdict | null): string[] {
+  // None named means a word is missing, so there's nothing of theirs to point at.
+  if (verdict) return verdict.fixes.map((f) => f.words)
+  return check.yours.filter((w) => w.mark).map((w) => w.text)
+}
+
+/**
+ * Which pieces of `typed.split(/(\s+)/)` to mark. "la bota" marks those two words side by side and
+ * not every "la", and the mark goes as soon as either is changed.
+ */
+function marksIn(typed: string, toFix: string[]): Set<number> {
+  const words = typed.split(/(\s+)/).flatMap((text, at) => {
+    const word = wordsOf(text).join("")
+    return word ? [{ word, at }] : []
+  })
+  const marks = new Set<number>()
+  for (const fix of toFix.map(wordsOf).filter((f) => f.length > 0)) {
+    words.forEach((_, i) => {
+      if (fix.every((w, k) => words[i + k]?.word === w)) fix.forEach((_, k) => marks.add(words[i + k].at))
+    })
+  }
+  return marks
+}
+
+const COUNT = ["No", "One", "Two", "Three", "Four"]
+
+/** What to fix, without the answer: the reader's sentence is still in the box below to be edited. */
+function FixCard({ attempt: { check, verdict } }: { attempt: Attempt }) {
+  if (verdict === "asking") {
+    return (
+      <p role="status" className="mt-4 flex items-center gap-2.5 text-sm text-muted-foreground">
+        <ThinkingMark /> Checking yours
+      </p>
+    )
+  }
+  const n = verdict?.fixes.length ?? 0
+  const hints = verdict
+    ? verdict.fixes.map((f) => f.hint || (f.words ? `Look again at “${f.words}.”` : "A word is missing."))
+    : check.missed.flatMap((p) => (p.nudge ? [`${p.en.replace(/[.,;!?]$/, "")}: ${p.nudge}`] : []))
+  return (
+    <div role="status" className="mt-4 rounded-xl bg-card px-5 py-4">
+      <p className="font-semibold text-foreground">
+        {verdict ? `${COUNT[n] ?? "A few"} ${n === 1 ? "thing" : "things"} to fix` : "Not how the book says it"}
+      </p>
+      <ul className="mt-1 flex flex-col gap-1 text-[0.95rem] text-foreground">
+        {hints.map((h) => (
+          <li key={h}>
+            <InkText text={h} startAt={2} />
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -346,13 +457,13 @@ function PhraseHelp({ phrase, level, onMore }: { phrase: WritePhrase; level: Hel
   )
 }
 
-function headline(result: WriteCheck | "shown", verdict: WriteVerdict | "asking" | null, claimed: boolean): string {
+function headline(result: WriteCheck | "shown", verdict: WriteVerdict | null, claimed: boolean, fixed: boolean): string {
   if (result === "shown") return "Here's how the book says it"
-  if (result.kind === "same") return "Just like the book"
-  if (result.kind === "variant" || (typeof verdict === "object" && verdict?.works)) return "That works too"
   if (claimed) return "Marked as right"
-  if (typeof verdict === "object" && verdict) return "One thing to fix"
-  return result.kind === "reordered" ? "Same words, different order" : "Here's what differs"
+  const works = result.kind === "same" || result.kind === "variant" || verdict?.works
+  if (works && fixed) return "You fixed it"
+  if (result.kind === "same") return "Just like the book"
+  return works ? "That works too" : "Here's how the book says it"
 }
 
 function WriteResult({
@@ -361,20 +472,22 @@ function WriteResult({
   verdict,
   right,
   claimed,
+  fixed,
 }: {
   sentence: WriteSentence
   result: WriteCheck | "shown"
-  verdict: WriteVerdict | "asking" | null
+  verdict: WriteVerdict | null
   right: boolean
   claimed: boolean
+  /** It took more than one try. */
+  fixed: boolean
 }) {
-  const judged = typeof verdict === "object" ? verdict : null
   // Once the wording is known to be fine, stop pointing at it.
   const marks = !right
   // The AI's one fix replaces the phrase notes; two sets of advice would compete.
-  const notes = result !== "shown" && !right && !judged ? result.missed.filter((p) => p.nudge) : []
-  const accepted = result !== "shown" && judged?.works ? swapFromMarks(result) : null
-  const swaps = result === "shown" || verdict === "asking" ? [] : accepted ? [...result.swaps, accepted] : result.swaps
+  const notes = result !== "shown" && !right && !verdict ? result.missed.filter((p) => p.nudge) : []
+  const accepted = result !== "shown" && verdict?.works ? swapFromMarks(result) : null
+  const swaps = result === "shown" ? [] : accepted ? [...result.swaps, accepted] : result.swaps
   return (
     <div className="mt-6 rounded-xl bg-card px-5 py-4 sm:mt-8">
       <div role="status">
@@ -385,7 +498,7 @@ function WriteResult({
           )}
         >
           {right && <Check className="h-4 w-4 shrink-0" aria-hidden />}
-          <InkText text={headline(result, verdict, claimed)} />
+          <InkText text={headline(result, verdict, claimed, fixed)} />
         </p>
         {result !== "shown" && result.accents && <p className="mt-1 text-sm text-muted-foreground">Just mind the accents.</p>}
         {result !== "shown" && result.misspelled.length > 0 && (
@@ -396,12 +509,7 @@ function WriteResult({
             </span>
           </p>
         )}
-        {judged?.note && !claimed && <p className="mt-1 text-[0.95rem] text-foreground"><InkText text={judged.note} startAt={2} /></p>}
-        {verdict === "asking" && (
-          <p className="mt-2 flex items-center gap-2.5 text-sm text-muted-foreground">
-            <ThinkingMark /> Checking if yours works too
-          </p>
-        )}
+        {verdict?.note && !claimed && <p className="mt-1 text-[0.95rem] text-foreground"><InkText text={verdict.note} startAt={2} /></p>}
       </div>
       {result !== "shown" && (
         <>

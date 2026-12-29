@@ -4722,6 +4722,8 @@ article span {
 .write-phrase:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 3px; }
 .write-mark--yours, .write-mark--book { background: none; color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
 .write-mark--yours { color: color-mix(in srgb, var(--editorial) 75%, var(--foreground)); text-decoration: underline wavy 1px; }
+/* Under the answer box while it's being fixed: only the wave shows, the box draws the word. */
+.write-mark--live { background: none; color: transparent; text-decoration: underline wavy 1.5px color-mix(in srgb, var(--editorial) 85%, var(--foreground)); text-underline-offset: 0.2em; }
 .write-mark--book { color: var(--primary); text-decoration-thickness: 2px; }
 
 /* Thinking sign (thinking-mark.tsx): bubbles rise off the logo's wave. */

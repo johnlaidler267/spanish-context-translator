@@ -63,13 +63,24 @@ test("help in steps, then a round with every kind of answer", async ({ page }) =
   expect(asked).toHaveLength(1)
   await next.click()
 
-  // 4. The AI says it doesn't. The right word that isn't the book's gets a question, not a mark.
-  answer = reply('{"problems": [{"kind": "grammar", "what": "ser"}], "note": "Use está for how he feels right now."}')
+  // 4. The AI says it doesn't: the reader gets a hint and fixes it, with the book's version held back.
+  // The right word that isn't the book's gets a question at the end, not a mark.
+  answer = reply(
+    '{"problems": [{"kind": "grammar", "words": "Es", "fix": "Está", "hint": "How he feels right now takes the other verb."}], "note": "Use está here."}',
+  )
   await box.fill("Es muy tranquilo y muy feliz")
   await page.keyboard.press("Enter")
-  await expect(status.first()).toContainText("Use está for how he feels right now.")
-  await expect(page.getByTestId("write-yours").locator("mark")).toHaveText("Es")
-  await expect(page.getByTestId("write-book").locator("mark")).toHaveText("Está")
+  await expect(status).toContainText("One thing to fix")
+  await expect(status).toContainText("How he feels right now takes the other verb.")
+  await expect(page.getByTestId("write-marks").locator("mark")).toHaveText("Es")
+  await expect(page.getByTestId("write-book")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Check again" })).toBeDisabled()
+  await expect(box).toBeFocused()
+  await box.fill("Está muy tranquilo y muy feliz")
+  await expect(page.getByTestId("write-marks").locator("mark")).toHaveCount(0)
+  await page.keyboard.press("Enter")
+  await expect(status).toContainText("You fixed it")
+  expect(asked).toHaveLength(2)
   answer = reply("Feliz is deeper; contento is pleased right now.")
   await page.getByRole("button", { name: "feliz or contento?" }).click()
   await expect(page.getByTestId("write-difference")).toHaveText("Feliz is deeper; contento is pleased right now.")
@@ -79,7 +90,7 @@ test("help in steps, then a round with every kind of answer", async ({ page }) =
   answer = { ...reply(""), status: 500 }
   await box.fill("En casa Lucía empieza cocinar")
   await page.keyboard.press("Enter")
-  await expect(status).toContainText("Here's what differs")
+  await expect(status).toContainText("Not how the book says it")
   await page.getByRole("button", { name: "I was right" }).click()
   await expect(status).toContainText("Marked as right")
   await next.click()
@@ -137,4 +148,25 @@ test("the sentence on the Learn page is the one the round opens with", async ({ 
   await row.click()
   const english = await page.getByTestId("write-english").innerText()
   expect(teaser).toContain(english)
+})
+
+test("giving up on a fix shows the book's version and the note, and it isn't counted", async ({ page }) => {
+  await setupMocks(page, { subscription: PRO })
+  await page.route(CHAT_EDGE_FUNCTIONS_GLOB, (route) =>
+    route.fulfill(
+      reply('{"problems": [{"kind": "grammar", "words": "llegan", "fix": "llega", "hint": "Try llega."}], "note": "Familia is singular: llega."}'),
+    ),
+  )
+  await page.goto("/learn/write")
+  await page.getByLabel("Your translation").fill("La familia llegan a las ocho")
+  await page.keyboard.press("Enter")
+  // The hint had the answer in it, so it's replaced.
+  const status = page.getByRole("status")
+  await expect(status).toContainText("Look again at “llegan.”")
+  await expect(status).not.toContainText("llega.")
+  await page.getByRole("button", { name: "Show answer" }).click()
+  await expect(status).toContainText("Here's how the book says it")
+  await expect(status).toContainText("Familia is singular: llega.")
+  await expect(page.getByTestId("write-book")).toHaveText("La familia llega a las ocho.")
+  await expect(page.getByRole("button", { name: "I was right" })).toBeVisible()
 })
