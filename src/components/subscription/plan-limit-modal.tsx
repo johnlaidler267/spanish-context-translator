@@ -7,12 +7,19 @@ import { useAuth } from "@/contexts/auth-context"
 import { useSubscription } from "@/contexts/subscription-context"
 import { Button } from "@/components/ui/button"
 import { useRecordShownError } from "@/lib/client-errors"
-import { planLimitCopy, type LimitAction, type LimitAudience, type PlanLimit } from "@/lib/subscription/plan-limit"
+import {
+  planLimitArt,
+  planLimitCopy,
+  type LimitAction,
+  type LimitAudience,
+  type PlanLimit,
+} from "@/lib/subscription/plan-limit"
 
 /**
  * Shown when a reader runs into a plan limit. A Radix dialog, so it also works on top of another
  * open one (the Discover preview). Its z-index clears the phrase popup (9999), which the landing demo
- * keeps opening on its own. Gil stands on its top edge, reading.
+ * keeps opening on its own. Gil acts out
+ * the limit on its edge.
  */
 export function PlanLimitModal({
   limit,
@@ -40,7 +47,7 @@ export function PlanLimitModal({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[10000] bg-background/85 backdrop-blur-sm motion-safe:animate-overlay-fade-in" />
         <DialogPrimitive.Content role="alertdialog" className="fixed left-1/2 top-1/2 z-[10000] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-card p-6 shadow-lg focus:outline-none motion-safe:animate-modal-pop-in">
-          <span className="plan-limit-gil" aria-hidden />
+          <span className={`plan-limit-gil plan-limit-gil--${planLimitArt(limit)}`} aria-hidden />
           <DialogPrimitive.Title className="pr-8 font-serif text-2xl font-medium leading-tight text-foreground">
             {copy.title}
           </DialogPrimitive.Title>

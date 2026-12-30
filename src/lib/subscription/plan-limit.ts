@@ -24,6 +24,14 @@ export type LimitAudience = "guest" | "free" | "lapsed" | "pro"
 
 export type LimitAction = "upgrade" | "sign-in" | "read-first-part" | "discover" | "close"
 
+/** empty: Gil's bowl has run dry. long: a paper that won't end. cliff: he hangs off the bottom edge. */
+export type LimitArt = "empty" | "long" | "cliff"
+
+export function planLimitArt(limit: PlanLimit): LimitArt {
+  if (limit.kind === "text-length" || limit.kind === "article-length") return "long"
+  return limit.kind === "book-pages" ? "cliff" : "empty"
+}
+
 export interface PlanLimitCopy {
   title: string
   body: string

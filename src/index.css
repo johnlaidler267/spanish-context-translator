@@ -3852,17 +3852,37 @@ article span {
   .composer-gil { display: block; }
 }
 
-/* Gil reading on the top edge of the plan-limit popup. */
+/* Gil on the edge of the plan-limit popup, a drawing per limit (see planLimitArt). Each stands on the
+   top edge, except "cliff", who hangs off the bottom one. */
 .plan-limit-gil {
   position: absolute;
-  right: 52px;
-  bottom: calc(100% - 5px);
-  width: 62px;
-  aspect-ratio: 136 / 230;
-  background: url("/gil/reading.svg") center bottom / contain no-repeat;
+  right: 48px;
+  bottom: calc(100% - 4px);
+  width: 82px;
+  aspect-ratio: 164 / 218;
+  background: center / contain no-repeat;
   pointer-events: none;
 }
-.dark .plan-limit-gil { background-image: url("/gil/reading-dark.svg"); }
+.plan-limit-gil--empty { background-image: url("/gil/limit-empty.svg"); }
+.dark .plan-limit-gil--empty { background-image: url("/gil/limit-empty-dark.svg"); }
+.plan-limit-gil--long { width: 206px; aspect-ratio: 374 / 224; background-image: url("/gil/limit-long.svg"); }
+.dark .plan-limit-gil--long { background-image: url("/gil/limit-long-dark.svg"); }
+.plan-limit-gil--cliff {
+  top: calc(100% - 8px);
+  bottom: auto;
+  width: 84px;
+  aspect-ratio: 164 / 272;
+  background-image: url("/gil/limit-cliff.svg");
+  transform-origin: 50% 5%;
+}
+.dark .plan-limit-gil--cliff { background-image: url("/gil/limit-cliff-dark.svg"); }
+@media (prefers-reduced-motion: no-preference) {
+  .plan-limit-gil--cliff { animation: gil-dangle 3.2s ease-in-out infinite alternate; }
+}
+@keyframes gil-dangle {
+  from { transform: rotate(-2deg); }
+  to { transform: rotate(2deg); }
+}
 
 /* Daily challenge button in the top bar. Until today's is done it's a slip of paper lettered like
    the greeting; afterwards just the calendar page, as quiet as the theme button beside it. */
