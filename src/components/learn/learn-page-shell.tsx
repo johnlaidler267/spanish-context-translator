@@ -1,6 +1,6 @@
 import { useLayoutEffect } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { ArrowLeft } from "lucide-react"
+import { BackLink } from "@/components/back-link"
 import { useLandingShellNewChat } from "@/components/landing/landing-shell-layout"
 import { useLanguageLearningPreferences } from "@/hooks/use-language-learning-preferences"
 import { LEARNING_LANGUAGE_LABEL, type LearningLanguage } from "@/lib/storage/language-learning-preferences"
@@ -52,12 +52,9 @@ export function LearnPageShell({
         )}
       >
         {back && (
-          <Link
-            to={back.to}
-            className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground sm:mb-8"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden /> {back.label}
-          </Link>
+          <BackLink to={back.to} className="mb-4 sm:mb-8">
+            {back.label}
+          </BackLink>
         )}
         {languages.includes(learning) ? (
           children

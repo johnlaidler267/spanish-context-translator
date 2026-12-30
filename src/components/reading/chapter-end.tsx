@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useMemo, useRef } from "react"
-import { ArrowRight, ChevronLeft, Loader2 } from "lucide-react"
+import { ArrowRight, Loader2 } from "lucide-react"
+import { BackArrow } from "@/components/back-link"
 import { MobileReadingEdgeTurn } from "@/components/reading/mobile-reading-edge-turn"
 import { usePageTurnMotion } from "@/hooks/use-page-turn-motion"
 import { useSavedWords } from "@/hooks/use-saved-words"
@@ -102,9 +103,9 @@ export function ChapterEnd({
         </span>
       </button>
 
-      <button type="button" className="chapter-end__back" onClick={onBack} data-page-nav>
-        <ChevronLeft className="h-4 w-4" aria-hidden />
-        Back to the last page
+      <button type="button" className="back-link chapter-end__back" onClick={onBack} data-page-nav>
+        <BackArrow />
+        <span>Back to the last page</span>
       </button>
 
       <MobileReadingEdgeTurn enabled canGoPrevious canGoNext onPrevious={onBack} onNext={onContinue} />

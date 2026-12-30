@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { ArrowLeft, Trash2 } from "lucide-react"
+import { Trash2 } from "lucide-react"
 import { BackToHomeLink } from "@/components/back-to-home-link"
 import { MainHeader } from "@/components/main-header"
 import { Button } from "@/components/ui/button"
@@ -108,16 +108,7 @@ export default function AdminPage() {
 
       <main className="relative z-[1] overflow-x-hidden px-3 sm:px-4 md:px-8">
         <div className="mx-auto max-w-2xl font-sans antialiased">
-          <BackToHomeLink
-            className={cn(
-              "mb-6 inline-flex items-center rounded-md text-sm text-muted-foreground md:mb-8",
-              "transition-colors duration-200 ease-out hover:text-foreground",
-              focusRing,
-            )}
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" strokeWidth={1.65} />
-            Back to reading
-          </BackToHomeLink>
+          <BackToHomeLink className="mb-6 md:mb-8">Back to reading</BackToHomeLink>
 
           <header className="mb-6 md:mb-10">
             <h1 className="font-display text-display-lg font-medium text-foreground md:text-display-xl">

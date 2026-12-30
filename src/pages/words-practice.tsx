@@ -3,7 +3,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
-import { ArrowLeft, Check, Loader2, Lightbulb, Sparkles, X } from "lucide-react"
+import { Check, Loader2, Lightbulb, Sparkles, X } from "lucide-react"
+import { BackLink } from "@/components/back-link"
 import { useLandingShellNewChat } from "@/components/landing/landing-shell-layout"
 import { Button } from "@/components/ui/button"
 import { Confetti } from "@/components/words/confetti"
@@ -310,12 +311,9 @@ export default function WordsPracticePage() {
   return (
     <div className="discover-scroll-surface flex min-h-0 flex-1 touch-pan-y flex-col overflow-y-auto overflow-x-hidden [-webkit-overflow-scrolling:touch] font-sans">
       <main className="animate-fade-in-up mx-auto w-full max-w-2xl px-4 pb-16 pt-3 sm:px-6 sm:pt-6 md:pt-10 lg:px-8 lg:pt-12">
-        <Link
-          to="/words"
-          className="mb-3 inline-flex items-center gap-1.5 sm:mb-8 text-sm text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden /> Words
-        </Link>
+        <BackLink to="/words" className="mb-3 sm:mb-8">
+          Words
+        </BackLink>
         {/* Hidden on phones mid-round so the sentence and answer box fit above the keyboard. */}
         <header className={cn("discover-masthead !mb-8", queue && queue.length > 0 && "max-sm:hidden")}>
           <div className="min-w-0 flex-1">

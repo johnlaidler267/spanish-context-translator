@@ -1,7 +1,8 @@
 "use client"
 
 import { Link } from "react-router-dom"
-import { ChevronLeft, Moon, Sun, Volume2, VolumeX, Sparkles } from "lucide-react"
+import { Moon, Sun, Volume2, VolumeX, Sparkles } from "lucide-react"
+import { BackArrow } from "@/components/back-link"
 import { ModeToggle, type ViewMode } from "@/components/reading/mode-toggle"
 import { type ReadingTheme } from "@/components/reading/theme-toggle"
 import { READING_CONTENT_TOP_MOBILE_REM } from "@/lib/reading/reading-layout"
@@ -91,7 +92,7 @@ export function ReadingHeader({
           )}
           aria-label="Back"
         >
-          <ChevronLeft className="h-5 w-5 max-md:h-[1.35rem] max-md:w-[1.35rem]" strokeWidth={1.75} aria-hidden />
+          <BackArrow />
         </button>
 
         {freeEbookPreview && (

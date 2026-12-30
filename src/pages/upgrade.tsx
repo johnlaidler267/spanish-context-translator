@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, type ReactNode } from "react"
 import {
-  ArrowLeft, Check, BookOpen, GraduationCap,
+  Check, BookOpen, GraduationCap,
   Loader2, CheckCircle2, AlertCircle, ExternalLink, RotateCcw,
 } from "lucide-react"
 import { BackToHomeLink } from "@/components/back-to-home-link"
@@ -948,10 +948,7 @@ export default function UpgradePage() {
       <main className="relative z-[1] px-4 md:px-6">
         <div className="max-w-4xl mx-auto">
 
-          <BackToHomeLink className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors duration-200 ease-in-out mb-8">
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back
-          </BackToHomeLink>
+          <BackToHomeLink className="mb-8">Back</BackToHomeLink>
 
           {/* Success banner */}
           {successBanner && (

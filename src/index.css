@@ -146,7 +146,62 @@
   }
 }
 
-/* Back navigation — arrow slides left with a slight overshoot (BackToHomeLink, reading header) */
+/* Back links (back-link.tsx): terracotta pen arrow, label in the page titles' lettering. */
+.back-arrow {
+  display: block;
+  flex-shrink: 0;
+  width: 27px;
+  height: 15px;
+  overflow: visible;
+  fill: var(--editorial-ink);
+  stroke: var(--editorial-ink);
+  /* The arrow is filled shapes; the thin stroke only rounds their ends. */
+  stroke-width: 0.7;
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 0.375rem;
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #2f2926;
+}
+.dark .back-link {
+  color: #eae0d5;
+}
+.back-link .back-arrow {
+  transition: transform 0.25s ease;
+}
+.back-link span {
+  text-decoration: underline 1px transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.2s ease;
+}
+.back-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  .back-link:hover .back-arrow {
+    transform: translateX(-4px);
+  }
+  .back-link:hover span {
+    text-decoration-color: var(--editorial-ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .back-link .back-arrow {
+    transition: none;
+  }
+  .back-link:hover .back-arrow {
+    transform: none;
+  }
+}
+
+/* The reader's icon-only back button: the arrow slides left with a slight overshoot. */
 .back-nav-control svg {
   transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
   transform-origin: center;
@@ -171,7 +226,7 @@
 }
 .back-nav-control:hover svg,
 .back-nav-control:focus-visible svg {
-  transform: translateX(-6px) scale(1.1);
+  transform: translateX(-4px);
 }
 .back-nav-control:hover::before,
 .back-nav-control:focus-visible::before {
@@ -5205,18 +5260,13 @@ article span {
   font-weight: 600;
   color: var(--primary);
 }
-.chapter-end__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
+/* Quieter than the usual back link: "Keep reading" is the main way on from here. */
+.chapter-end__back,
+.dark .chapter-end__back {
   margin-top: -1.25rem;
   padding: 0.5rem 0.75rem;
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--muted-foreground);
-}
-.chapter-end__back:hover {
-  color: var(--foreground);
 }
 .chapter-end__next:focus-visible,
 .chapter-end__back:focus-visible {

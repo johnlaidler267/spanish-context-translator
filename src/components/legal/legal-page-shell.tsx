@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useState, type ReactNode } from "react"
-import { ArrowLeft } from "lucide-react"
 import { BackToHomeLink } from "@/components/back-to-home-link"
 import { MainHeader } from "@/components/main-header"
 import type { ReadingTheme } from "@/components/reading/theme-toggle"
@@ -34,10 +33,7 @@ export function LegalPageShell({ title, lastUpdated, children }: LegalPageShellP
 
       <main className="relative z-[1] pb-16 px-4 md:px-8 overflow-x-hidden">
         <div className="max-w-3xl mx-auto">
-          <BackToHomeLink className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors duration-200 ease-in-out mb-8">
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to reading
-          </BackToHomeLink>
+          <BackToHomeLink className="mb-8">Back to reading</BackToHomeLink>
 
           <header className="mb-10">
             <h1 className="font-serif text-3xl md:text-4xl font-medium text-foreground">{title}</h1>

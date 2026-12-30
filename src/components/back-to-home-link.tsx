@@ -1,6 +1,7 @@
 "use client"
 
 import { useNavigate } from "react-router-dom"
+import { BackArrow } from "@/components/back-link"
 import { beginRouteTransition } from "@/lib/route-transition-shell"
 import { cn } from "@/lib/utils"
 
@@ -18,7 +19,7 @@ export function BackToHomeLink({ className, children }: Props) {
   return (
     <a
       href="/"
-      className={cn("back-nav-control", className)}
+      className={cn("back-link", className)}
       onClick={(e) => {
         e.preventDefault()
         beginRouteTransition(560)
@@ -37,7 +38,8 @@ export function BackToHomeLink({ className, children }: Props) {
         }
       }}
     >
-      {children}
+      <BackArrow />
+      <span>{children}</span>
     </a>
   )
 }
