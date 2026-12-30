@@ -18,6 +18,7 @@ import {
   type LanguageLearningPreferences,
 } from "@/lib/storage/language-learning-preferences"
 import { recordClientError } from "@/lib/client-errors"
+import { stripOrigins } from "@/lib/strip-origins"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -147,10 +148,10 @@ function payloadToDetail(p: LlmPayload): LookupDetail {
       infinitive: p.infinitive,
       tense: p.tense || "—",
       person: p.person || "—",
-      contextNote: p.contextNote || "",
+      contextNote: stripOrigins(p.contextNote || ""),
     }
   }
-  return { type: "llm", text: p.explanation || "" }
+  return { type: "llm", text: stripOrigins(p.explanation || "") }
 }
 
 function detailToCacheValue(d: LookupDetail): string {
