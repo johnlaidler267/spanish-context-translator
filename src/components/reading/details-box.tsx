@@ -15,7 +15,8 @@ import { GiBrain } from "react-icons/gi"
 import { X, BookOpen, UserRound, Bookmark, BookmarkCheck, Loader2, ChevronRight } from "lucide-react"
 import { chunkTextForWordDisplay } from "@/lib/translate/chunk-text"
 import { cn } from "@/lib/utils"
-import { fetchMemoryTrickViaEdge } from "@/lib/groq-edge"
+import { lookUpOrigin, type WordOrigin } from "@/lib/word-origin"
+import { OriginText } from "@/components/origin-text"
 import { getStoredLanguageLearningPreferences } from "@/lib/storage/language-learning-preferences"
 import { type DetailState } from "@/hooks/use-chunk-details"
 import { useMediaQuery } from "@/hooks/use-media-query"
@@ -263,7 +264,7 @@ export function DetailsBox({
               )}
             </div>
 
-            {/* A memory trick is for words, not people. */}
+            {/* An origin is for words, not people. */}
             {detail && !card && !loading && !error && (
               <DetailsFooter headerWord={headerWord} />
             )}
@@ -557,62 +558,38 @@ function SaveWordButton({ draft }: { draft: SavedWordDraft }) {
 }
 
 function DetailsFooter({ headerWord }: { headerWord: string }) {
-  const [memoryOpen, setMemoryOpen] = useState(false)
-  const [trickLoading, setTrickLoading] = useState(false)
-  const [trickText, setTrickText] = useState<string | null>(null)
-  const [trickErr, setTrickErr] = useState<string | null>(null)
-  const [trickSuccessOnce, setTrickSuccessOnce] = useState(false)
+  const [state, setState] = useState<"idle" | "loading" | "none" | "error" | WordOrigin>("idle")
 
   // Reset during render (not in an effect) when the word changes, so the previous word's
-  // memory trick is never painted under the new word for a frame.
-  const [trickWord, setTrickWord] = useState(headerWord)
-  if (trickWord !== headerWord) {
-    setTrickWord(headerWord)
-    setMemoryOpen(false)
-    setTrickLoading(false)
-    setTrickText(null)
-    setTrickErr(null)
-    setTrickSuccessOnce(false)
+  // origin is never painted under the new word for a frame.
+  const [originWord, setOriginWord] = useState(headerWord)
+  if (originWord !== headerWord) {
+    setOriginWord(headerWord)
+    setState("idle")
   }
-
-  const handleRemember = useCallback(async () => {
-    setMemoryOpen(true)
-    setTrickLoading(true)
-    setTrickErr(null)
-    setTrickText(null)
-    try {
-      const { learning, native } = getStoredLanguageLearningPreferences()
-      const res = await fetchMemoryTrickViaEdge({
-        word: headerWord.trim(),
-        learning,
-        native,
-      })
-      if (!res.ok) {
-        let msg = `HTTP ${res.status}`
-        try {
-          const j = (await res.json()) as { error?: string }
-          if (typeof j?.error === "string") msg = j.error
-        } catch {
-          /* ignore */
-        }
-        throw new Error(msg)
-      }
-      const data = (await res.json()) as { trick?: string }
-      const trick = (data.trick ?? "").trim()
-      if (!trick) throw new Error("Empty trick")
-      setTrickText(trick)
-      setTrickSuccessOnce(true)
-    } catch (e) {
-      console.error("[DetailsFooter] memory trick", e)
-      setTrickErr("Couldn’t fetch a memory tip.")
-    } finally {
-      setTrickLoading(false)
-    }
+  /** Which word was asked about last: a slow answer must not land under another word. */
+  const askedRef = useRef<string | null>(null)
+  useEffect(() => {
+    askedRef.current = null
   }, [headerWord])
+
+  const handleOrigin = useCallback(async () => {
+    askedRef.current = headerWord
+    setState("loading")
+    let next: typeof state
+    try {
+      next = (await lookUpOrigin(headerWord, getStoredLanguageLearningPreferences().learning)) ?? "none"
+    } catch (e) {
+      console.error("[DetailsFooter] word origin", e)
+      next = "error"
+    }
+    if (askedRef.current === headerWord) setState(next)
+  }, [headerWord])
+  const loading = state === "loading"
 
   return (
     <div className="flex flex-col gap-3 border-t border-[rgba(201,122,90,0.12)] dark:border-[rgba(201,122,90,0.1)] px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
-      {memoryOpen && (
+      {state !== "idle" && (
         <div className="details-memory-bubble-in">
           <div
             className={cn(
@@ -626,39 +603,41 @@ function DetailsFooter({ headerWord }: { headerWord: string }) {
                 "mb-1.5 font-sans text-label-2xs font-medium uppercase text-reading-warn-ink",
               )}
             >
-              memory trick
+              Word origin
             </div>
             <div className="font-serif text-sm leading-[1.72] text-reading-note-ink dark:text-foreground/90">
-              {trickLoading && (
+              {loading && (
                 <span className="inline-flex items-center gap-1" aria-live="polite">
                   <span className="details-memory-dot inline-block" />
                   <span className="details-memory-dot inline-block" />
                   <span className="details-memory-dot inline-block" />
                 </span>
               )}
-              {!trickLoading && trickErr && (
-                <p className="font-sans text-sm text-muted-foreground">{trickErr}</p>
+              {state === "error" && (
+                <p className="font-sans text-sm text-muted-foreground">Couldn&apos;t reach the dictionary. Try again?</p>
               )}
-              {!trickLoading && trickText && (
-                <p className="whitespace-pre-wrap">{trickText}</p>
+              {state === "none" && (
+                <p className="font-sans text-sm text-muted-foreground">We don&apos;t have a clear origin to show for this one.</p>
               )}
+              {typeof state === "object" && <OriginText origin={state} />}
             </div>
           </div>
         </div>
       )}
 
+      {(state === "idle" || state === "loading" || state === "error") && (
       <button
         type="button"
-        onClick={handleRemember}
-        disabled={trickLoading}
-        aria-expanded={memoryOpen}
+        onClick={handleOrigin}
+        disabled={loading}
+        aria-expanded={state !== "idle"}
         className={cn(
           "group w-full inline-flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-left transition-colors",
           "border-reading-warm/[0.22] bg-reading-raised text-foreground shadow-[0_1px_0_rgba(0,0,0,0.03)]",
           "hover:border-reading-warm/35 hover:bg-reading-raised-hover",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35",
           "dark:border-reading-warm/[0.18]",
-          trickLoading && "pointer-events-none opacity-50",
+          loading && "pointer-events-none opacity-50",
         )}
       >
         <span className="flex min-w-0 items-center gap-3">
@@ -674,10 +653,10 @@ function DetailsFooter({ headerWord }: { headerWord: string }) {
           </span>
           <span className="min-w-0">
             <span className="block font-sans text-label-2xs font-medium uppercase text-muted-foreground">
-              Memory tip
+              Word origin
             </span>
             <span className="block font-serif text-sm leading-snug truncate">
-              {trickSuccessOnce ? "Try another" : "How do I remember this?"}
+              Where does this come from?
             </span>
           </span>
         </span>
@@ -686,6 +665,7 @@ function DetailsFooter({ headerWord }: { headerWord: string }) {
           aria-hidden
         />
       </button>
+      )}
     </div>
   )
 }

@@ -27,7 +27,6 @@ import {
   type CommonReview,
   type PracticeMode,
 } from "@/lib/common-words"
-import { fetchMemoryTrickViaEdge } from "@/lib/groq-edge"
 import {
   answerText,
   cacheReviewStates,
@@ -47,6 +46,8 @@ import {
 } from "@/lib/practice"
 import { savedWordKey } from "@/lib/saved-words"
 import { compareAnswer, type AnswerComparison } from "@/lib/practice-ai"
+import { lookUpOrigin, type WordOrigin } from "@/lib/word-origin"
+import { OriginText } from "@/components/origin-text"
 import {
   getStoredLanguageLearningPreferences,
   LEARNING_LANGUAGE_LABEL,
@@ -603,7 +604,7 @@ function PracticeCard({
           {explanation.status === "done" && (
             <Explanation
               comparison={explanation.comparison}
-              trick={explanation.trick}
+              origin={explanation.origin}
               typed={typed.trim()}
               answer={feedback.answer}
               lang={lang}
@@ -662,11 +663,11 @@ function PracticeCard({
 
 type ExplainState =
   | { status: "idle" | "loading" | "error" }
-  | { status: "done"; comparison: AnswerComparison | null; trick: string }
+  | { status: "done"; comparison: AnswerComparison | null; origin: WordOrigin | null }
 
 /**
  * "Explain" for a missed word: how the reader's answer compares with the right one in this
- * sentence, and a short memory hook (origin, root, or the logic behind it) for the word.
+ * sentence, and where the word comes from when the dictionary is clear about it.
  */
 function useExplanation(
   word: string,
@@ -683,33 +684,30 @@ function useExplanation(
       return null
     }
     // Either one is worth showing without the other.
-    const [comparison, trick] = await Promise.all([
+    const [comparison, origin] = await Promise.all([
       asked && compareAnswer(asked, { learning, native }).catch(report),
-      fetchTrick({ word, learning, native }).catch(report),
+      lookUpOrigin(word, learning).catch((e) => {
+        report(e)
+        return "failed" as const
+      }),
     ])
-    setState(comparison || trick ? { status: "done", comparison, trick: trick ?? "" } : { status: "error" })
+    // With nothing typed the origin is all there is, so not finding one is an answer, not an error.
+    const failed = !comparison && (asked != null || origin === "failed") && (origin === "failed" || !origin)
+    setState(failed ? { status: "error" } : { status: "done", comparison, origin: origin === "failed" ? null : origin })
   }
   return { state, explain }
 }
 
-async function fetchTrick(body: Parameters<typeof fetchMemoryTrickViaEdge>[0]): Promise<string> {
-  const res = await fetchMemoryTrickViaEdge(body)
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  const trick = (((await res.json()) as { trick?: string }).trick ?? "").trim()
-  if (!trick) throw new Error("Empty trick")
-  return trick
-}
-
-/** One card, so the two halves read as one answer: what was off about theirs, then how to keep the right one. */
+/** One card, so the two halves read as one answer: what was off about theirs, then where the right one comes from. */
 function Explanation({
   comparison,
-  trick,
+  origin,
   typed,
   answer,
   lang,
 }: {
   comparison: AnswerComparison | null
-  trick: string
+  origin: WordOrigin | null
   typed: string
   answer: string
   lang: string
@@ -723,7 +721,16 @@ function Explanation({
           text={comparison.text}
         />
       )}
-      {trick && <ExplanationPart testId="practice-explanation" title={<>To remember <LearnedWord lang={lang}>{answer}</LearnedWord></>} text={trick} />}
+      {origin && (
+        <ExplanationPart
+          testId="practice-explanation"
+          title={<>Where <LearnedWord lang={lang}>{answer}</LearnedWord> comes from</>}
+          text={<OriginText origin={origin} />}
+        />
+      )}
+      {!comparison && !origin && (
+        <p className="py-4 text-[0.95rem] text-foreground">We don&apos;t have a clear origin to show for this one.</p>
+      )}
     </ExplanationCard>
   )
 }
@@ -743,11 +750,11 @@ function LearnedWord({ lang, children }: { lang: string; children: string }) {
   )
 }
 
-function ExplanationPart({ title, text, testId }: { title: React.ReactNode; text: string; testId: string }) {
+function ExplanationPart({ title, text, testId }: { title: React.ReactNode; text: React.ReactNode; testId: string }) {
   return (
     <div className="py-4" data-testid={testId}>
       <p className="font-semibold text-foreground">{title}</p>
-      <p className="mt-1 whitespace-pre-wrap text-[0.95rem] text-foreground">{text}</p>
+      <div className="mt-1 whitespace-pre-wrap text-[0.95rem] text-foreground">{text}</div>
     </div>
   )
 }

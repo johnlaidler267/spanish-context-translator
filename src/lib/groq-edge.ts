@@ -141,23 +141,3 @@ export async function fetchChunkDetailsViaEdge(
     body: JSON.stringify({ chunk, sentence, learning: prefs.learning, native: prefs.native }),
   })
 }
-
-export type MemoryTrickRequestBody = {
-  word: string
-  learning: LanguageLearningPreferences["learning"]
-  native: LanguageLearningPreferences["native"]
-}
-
-/** One creative memory tip (Supabase `chunk-memory-trick` → Gemini Flash, server-side). */
-export async function fetchMemoryTrickViaEdge(
-  body: MemoryTrickRequestBody,
-): Promise<Response> {
-  await ensureSessionForGroq()
-  const { data: { session } } = await supabase.auth.getSession()
-  if (!session) throw new Error("No session")
-  return fetch(`${supabaseUrl}/functions/v1/chunk-memory-trick`, {
-    method: "POST",
-    headers: jsonHeaders(session),
-    body: JSON.stringify(body),
-  })
-}

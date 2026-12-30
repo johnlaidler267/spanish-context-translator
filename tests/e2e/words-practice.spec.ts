@@ -5,7 +5,7 @@
  */
 
 import { test, expect, type Page } from "@playwright/test"
-import { CHAT_EDGE_FUNCTIONS_GLOB, mockEdgeFunction, mockRestTable, setupMocks } from "../e2e-mocks/supabase-mock"
+import { CHAT_EDGE_FUNCTIONS_GLOB, mockRestTable, setupMocks } from "../e2e-mocks/supabase-mock"
 
 type Row = Record<string, unknown>
 
@@ -42,6 +42,19 @@ async function mockSavedWords(page: Page, mode: "books" | null = "books") {
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(rows) })
   })
   return updates
+}
+
+/** The dictionary behind "Where X comes from": the same made-up entry for every word. */
+async function mockWiktionary(page: Page, etymology = "Inherited from Latin exemplum (“example”). Cognate with English example.") {
+  const extract = etymology && `\n== Spanish ==\n\n\n=== Etymology ===\n${etymology}\n\n\n=== Noun ===\nx\n`
+  await page.route("https://en.wiktionary.org/**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: JSON.stringify({ query: { pages: [{ extract }] } }),
+    }),
+  )
 }
 
 async function currentAnswer(page: Page) {
@@ -159,15 +172,7 @@ test("on a phone, Done in an empty answer box shows the answer too", async ({ br
 test("a wrong answer can be marked right, explained, and the round ends with confetti", async ({ page }) => {
   await setupMocks(page)
   const updates = await mockSavedWords(page)
-  const trickRequests: Row[] = []
-  await page.route("**/functions/v1/chunk-memory-trick", async (route) => {
-    trickRequests.push(route.request().postDataJSON() as Row)
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ trick: "Think of a sly fox called Zorro slipping through the woods." }),
-    })
-  })
+  await mockWiktionary(page)
 
   await page.goto("/words/practice")
   await expect(page.getByText("1 of 3")).toBeVisible({ timeout: 20_000 })
@@ -179,8 +184,8 @@ test("a wrong answer can be marked right, explained, and the round ends with con
   await input.press("Enter")
   await expect(page.getByRole("status")).toContainText("The answer was")
   await page.getByRole("button", { name: "Explain" }).click()
-  await expect(page.getByTestId("practice-explanation")).toContainText("sly fox")
-  expect(trickRequests[0]).toMatchObject({ learning: "spanish" })
+  await expect(page.getByTestId("practice-explanation")).toContainText("From Latin exemplum (“example”). The English word “example” is a relative.")
+  await expect(page.getByRole("link", { name: "Wiktionary" })).toHaveAttribute("href", /en\.wiktionary\.org\/wiki\/.+#Spanish$/)
   await page.getByRole("button", { name: "I was right" }).click()
   await expect(page.getByRole("status")).toContainText("Marked as right")
   await expect(page.getByRole("button", { name: "I was right" })).toHaveCount(0)
@@ -209,10 +214,10 @@ test("a wrong answer can be marked right, explained, and the round ends with con
   expect(saved[1].review_stage).toBe(1)
 })
 
-test("Explain compares what you wrote with the answer, and a misfire still leaves the memory trick", async ({ page }) => {
+test("Explain compares what you wrote with the answer, and a misfire still leaves the word's origin", async ({ page }) => {
   await setupMocks(page)
   await mockSavedWords(page)
-  await mockEdgeFunction(page, "chunk-memory-trick", { trick: "Think of a sly fox." })
+  await mockWiktionary(page)
   const asked: Row[] = []
   let failing = false
   await page.route(CHAT_EDGE_FUNCTIONS_GLOB, (route) => {
@@ -238,13 +243,13 @@ test("Explain compares what you wrote with the answer, and a misfire still leave
   await page.getByRole("button", { name: "Explain" }).click()
   await expect(comparison).toContainText("Why not perro?")
   await expect(comparison).toContainText("Perro means dog")
-  await expect(page.getByTestId("practice-explanation")).toContainText("sly fox")
+  await expect(page.getByTestId("practice-explanation")).toContainText("From Latin exemplum")
   expect(asked[0]).toMatchObject({ learner_answer: "perro" })
   expect((asked[0].expected_answer as string).toLowerCase().replace("ó", "o")).toBe(answer)
   await page.screenshot({ path: "test-results/practice-comparison.png" })
   await page.getByRole("button", { name: "Continue" }).click()
 
-  // The comparison can't be reached: the memory trick shows on its own.
+  // The comparison can't be reached: the origin shows on its own.
   await expect(page.getByText("2 of 3")).toBeVisible()
   failing = true
   await input.fill("perro")

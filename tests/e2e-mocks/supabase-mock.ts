@@ -196,7 +196,7 @@ export const CHAT_EDGE_FUNCTIONS_GLOB = "**/functions/v1/{groq,gemini}-chat**"
 /**
  * Generic escape hatch for mocking any `supabase/functions/v1/<name>` Edge Function
  * not already covered by `setupMocks` — e.g. `gemini-chat`, `groq-transcribe`,
- * `chunk-memory-trick`. `body` may be a static JSON-serializable value or a function
+ * `confirm-checkout-session`. `body` may be a static JSON-serializable value or a function
  * (called per-request, receiving the parsed request body) for dynamic responses.
  */
 export async function mockEdgeFunction(
