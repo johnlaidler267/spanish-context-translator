@@ -5273,13 +5273,16 @@ article span {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
-@media (max-height: 700px) {
+/* Shorter windows, most laptops included: tighter spacing, and the reef takes the height that is
+   left (33.5rem is everything but the reef) so the way back stays on screen. */
+@media (max-height: 820px) {
   .chapter-end {
     gap: 1.5rem;
     padding-top: calc(env(safe-area-inset-top, 0px) + 4rem);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
   }
   .chapter-end__reef {
-    width: min(23rem, 100vw - 1rem);
+    width: clamp(11rem, (100dvh - 33.5rem) * 2.7, min(37.5rem, 100vw - 1rem));
     margin-bottom: 0.5rem;
   }
   .chapter-end__flourish {

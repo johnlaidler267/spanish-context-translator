@@ -56,7 +56,7 @@ async function readToEnding(page: Page) {
   }
 }
 
-for (const [name, viewport] of [["desktop", { width: 1280, height: 800 }], ["phone", { width: 390, height: 664 }]] as const) {
+for (const [name, viewport] of [["laptop", { width: 1280, height: 680 }], ["phone", { width: 390, height: 664 }]] as const) {
   test(`${name}: a chapter closes with its own screen, and the next opens a fresh page`, async ({ page }) => {
     test.setTimeout(90_000)
     await page.setViewportSize(viewport)
