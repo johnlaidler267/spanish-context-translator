@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest"
 import { checkLimits } from "@/lib/subscription/enforce"
 import {
-  formatPlanLimitModal,
   buildUsageLimitsFromTier,
   withCharsFairUseMirrors,
   pageFairUseIncrements,
@@ -20,64 +19,6 @@ function zeroCounters(): UsageCounters {
 function nullLimits(): UsageLimits {
   return Object.fromEntries(ALL_METRICS.map((m) => [m, null])) as UsageLimits
 }
-
-// ─── formatPlanLimitModal ─────────────────────────────────────────────────────
-// This drives the exact modal copy shown to users, including the "Submission
-// exceeds plan allowance" modal that stacked on top of the Discover modal
-// earlier this project — worth pinning its title/message pairing per case.
-
-describe("formatPlanLimitModal", () => {
-  it("shows submission-allowance copy for a single per-submission metric", () => {
-    const { title, message } = formatPlanLimitModal(["chars_processed"])
-    expect(title).toBe("Submission exceeds plan allowance")
-    expect(message).toContain("character allowance")
-  })
-
-  it("shows submission-allowance copy for pages_processed", () => {
-    const { title } = formatPlanLimitModal(["pages_processed"])
-    expect(title).toBe("Submission exceeds plan allowance")
-  })
-
-  it("shows submission-allowance copy for chunks_returned", () => {
-    const { title } = formatPlanLimitModal(["chunks_returned"])
-    expect(title).toBe("Submission exceeds plan allowance")
-  })
-
-  it("lists multiple per-submission metrics by label", () => {
-    const { message } = formatPlanLimitModal(["chars_processed", "pages_processed"])
-    expect(message).toContain("Characters processed")
-    expect(message).toContain("Pages processed")
-  })
-
-  it("shows the fair-use monthly-character copy for chars_processed_period alone", () => {
-    const { title, message } = formatPlanLimitModal(["chars_processed_period"])
-    expect(title).toBe("Plan limit reached")
-    expect(message).toContain("billing period")
-  })
-
-  it("shows the fair-use daily-character copy for chars_processed_today alone", () => {
-    const { message } = formatPlanLimitModal(["chars_processed_today"])
-    expect(message).toContain("today's fair-use")
-  })
-
-  it("shows generic period copy for a period metric with no special-case wording", () => {
-    const { title, message } = formatPlanLimitModal(["texts_submitted"])
-    expect(title).toBe("Plan limit reached")
-    expect(message).toContain("Texts submitted")
-  })
-
-  it("combines period + per-submission wording when both kinds are blocked at once", () => {
-    const { message } = formatPlanLimitModal(["texts_submitted", "chars_processed"])
-    expect(message).toContain("reached your plan limit for: Texts submitted")
-    expect(message).toContain("also exceeds your plan's allowance for: Characters processed")
-  })
-
-  it("falls back to a generic message for an empty blocked list", () => {
-    const { title, message } = formatPlanLimitModal([])
-    expect(title).toBe("Plan limit reached")
-    expect(message).toBe("You've reached a plan limit.")
-  })
-})
 
 // ─── buildUsageLimitsFromTier ─────────────────────────────────────────────────
 

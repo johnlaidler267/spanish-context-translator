@@ -1,7 +1,7 @@
 "use client"
 
 import { Suspense, useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react"
-import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom"
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom"
 import { lazyRoute } from "@/lib/lazy-route"
 
 // Route-level code splitting: these pages are visited far less often than the
@@ -97,7 +97,14 @@ import { getCachedPageRecap, getRecapForSavedPosition } from "@/lib/storage/read
 import { getEffectiveDisplayName } from "@/lib/storage/display-name-storage"
 import { Button } from "@/components/ui/button"
 import { AppErrorModal } from "@/components/app-error-modal"
+import { PlanLimitModal } from "@/components/subscription/plan-limit-modal"
 import { RateLimitModal } from "@/components/subscription/rate-limit-modal"
+import {
+  firstPartOf,
+  planLimitFromMetrics,
+  type LimitAction,
+  type PlanLimit,
+} from "@/lib/subscription/plan-limit"
 import { friendlyTranslationError, isRateLimitApiMessage } from "@/lib/api-errors"
 import { useAuth } from "@/contexts/auth-context"
 import { useArticlePageSplitLimits } from "@/hooks/use-article-page-split-limits"
@@ -110,7 +117,6 @@ import { recordLandingEvent } from "@/lib/landing-events"
 import { hasReachedGuestLimit, incrementGuestUses } from "@/lib/subscription/guest-usage"
 import { checkLimits } from "@/lib/subscription/enforce"
 import {
-  formatPlanLimitModal,
   broadcastUsageUpdated,
   fetchCurrentUsage,
   trackUsage,
@@ -529,10 +535,7 @@ export default function App() {
   /** The raw error behind `error`, recorded for us but not shown. */
   const [errorDetail, setErrorDetail] = useState<string | null>(null)
   const [rateLimitMessage, setRateLimitMessage] = useState<string | null>(null)
-  const [planLimitModal, setPlanLimitModal] = useState<{
-    title: string
-    message: string
-  } | null>(null)
+  const [planLimitModal, setPlanLimitModal] = useState<PlanLimit | null>(null)
   /** After closing the rate-limit modal, don’t reopen until retry/new submit or the error clears. */
   const rateLimitModalSuppressedRef = useRef(false)
   /** Narrow viewport: shorter read-mode steps (LLM page size unchanged). */
@@ -631,7 +634,7 @@ export default function App() {
         pageFairUseIncrements(pageText.length),
       )
       if (!guard.allowed) {
-        setPlanLimitModal(formatPlanLimitModal(guard.blocked.map((s) => s.metric)))
+        setPlanLimitModal(planLimitFromMetrics(guard.blocked.map((s) => s.metric)))
         throw new UsageError(guard.message || "You've reached a plan limit.")
       }
 
@@ -650,7 +653,7 @@ export default function App() {
           // pages (see pageFairUseIncrements).
           const exceeded = usage.exceeded.filter((m) => !PER_SUBMISSION_LIMIT_METRICS.has(m))
           if (exceeded.length > 0 && ENFORCE_USAGE_LIMITS) {
-            setPlanLimitModal(formatPlanLimitModal(exceeded))
+            setPlanLimitModal(planLimitFromMetrics(exceeded))
             return
           }
           broadcastUsageUpdated()
@@ -876,12 +879,7 @@ export default function App() {
         freeCharLimit !== null &&
         textLength > freeCharLimit
       ) {
-        setPlanLimitModal({
-          title: "Submission exceeds free plan allowance",
-          message:
-            `This text is ${textLength.toLocaleString()} characters long, which is over the free plan limit of ` +
-            `${freeCharLimit.toLocaleString()} characters per submission. Upgrade to continue.`,
-        })
+        setPlanLimitModal({ kind: "text-length", chars: textLength })
         return
       }
 
@@ -1008,7 +1006,7 @@ export default function App() {
                 )
                 if (!guard.allowed) {
                   setPlanLimitModal(
-                    formatPlanLimitModal(guard.blocked.map((s) => s.metric)),
+                    planLimitFromMetrics(guard.blocked.map((s) => s.metric)),
                   )
                   setAppState("landing")
                   return
@@ -1037,7 +1035,7 @@ export default function App() {
                   fetchedAt: Date.now(),
                 }
                 if (!usage.allowed && ENFORCE_USAGE_LIMITS) {
-                  setPlanLimitModal(formatPlanLimitModal(usage.exceeded))
+                  setPlanLimitModal(planLimitFromMetrics(usage.exceeded))
                   setAppState("landing")
                   return
                 }
@@ -1356,14 +1354,11 @@ export default function App() {
           textLength > freeCharLimit
         ) {
           setAppState("landing")
-          const blockedMessage =
-            `This reading is ${textLength.toLocaleString()} characters long, which is over the free plan limit of ` +
-            `${freeCharLimit.toLocaleString()} characters per submission. Upgrade to continue.`
-          // Shown inline by ContentPreviewModal (which is already open here) rather than via the
+          // Shown by ContentPreviewModal (which is already open here) rather than via the
           // global RateLimitModal — stacking that on top of the open Discover dialog left it
           // visually on top but functionally dead, since Radix's modal Dialog disables pointer
           // events on everything outside its own content while open.
-          return { blockedMessage }
+          return { planLimit: { kind: "article-length", chars: textLength } as const }
         }
 
         // Stay on Discover until reading is ready (handleTextSubmit navigates home itself right
@@ -1426,9 +1421,7 @@ export default function App() {
           )
         : handleDiscoverStartReading(content))
       if (result && "signInRequired" in result) openAuthModal()
-      if (result && "blockedMessage" in result && result.blockedMessage) {
-        setPlanLimitModal({ title: "Reading exceeds free plan allowance", message: result.blockedMessage })
-      }
+      if (result && "planLimit" in result && result.planLimit) setPlanLimitModal(result.planLimit)
     },
     [handleDiscoverStartReading, isGuest, openAuthModal, openFromCard, openingWords],
   )
@@ -1787,9 +1780,17 @@ export default function App() {
     rateLimitModalSuppressedRef.current = true
   }, [])
 
-  const dismissPlanLimitModal = useCallback(() => {
+  const handlePlanLimitAction = (action: LimitAction) => {
     setPlanLimitModal(null)
-  }, [])
+    if (action === "upgrade") navigate("/upgrade")
+    else if (action === "discover") navigate("/discover")
+    else if (action === "sign-in") openAuthModal()
+    else if (action === "read-first-part") {
+      // The whole text stays in the box for when they come back.
+      const max = getTier("free").limits.charsPerSubmission ?? landingDraft.length
+      void handleTextSubmit(firstPartOf(landingDraft, max), { populateLandingDraft: false })
+    }
+  }
 
   /** Dev: dismiss rate-limit modal, clear throttled page errors, and retry loads. */
   const devBypassRateLimit = useCallback(() => {
@@ -1928,12 +1929,7 @@ export default function App() {
       // paging past it (Previous, Next, and the "Page X" jump input all funnel through here).
       const freeReadingPageCap = getTier("free").limits.freeReadingPagesPerBook
       if (isEffectivelyFreeUser && freeReadingPageCap != null && target >= freeReadingPageCap) {
-        setPlanLimitModal({
-          title: "You've reached your free preview",
-          message:
-            `Free plan reading is limited to the first ${freeReadingPageCap} pages of any book. ` +
-            "Upgrade to keep reading.",
-        })
+        setPlanLimitModal({ kind: "book-pages" })
         return
       }
       if (cache.getPage(target) != null || cache.getError(target) != null) {
@@ -2276,48 +2272,15 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
-      {(rateLimitMessage || planLimitModal) && (
+      {rateLimitMessage ? (
         <RateLimitModal
-          message={rateLimitMessage ?? planLimitModal!.message}
-          onDismiss={
-            rateLimitMessage
-              ? dismissRateLimitModal
-              : dismissPlanLimitModal
-          }
-          title={
-            planLimitModal && !rateLimitMessage
-              ? planLimitModal.title
-              : undefined
-          }
-          showProviderHint={!planLimitModal || !!rateLimitMessage}
-          extraFooter={
-            planLimitModal && !rateLimitMessage && (
-              <p className="mt-4 text-sm text-muted-foreground">
-                <Link
-                  to="/upgrade"
-                  onClick={dismissPlanLimitModal}
-                  className="font-medium text-primary underline underline-offset-2 hover:opacity-90"
-                >
-                  View upgrade options
-                </Link>
-                <span className="mx-1.5 text-border">·</span>
-                <Link
-                  to="/settings?tab=billing"
-                  onClick={dismissPlanLimitModal}
-                  className="font-medium text-primary underline underline-offset-2 hover:opacity-90"
-                >
-                  Billing & usage
-                </Link>
-              </p>
-            )
-          }
-          devBypass={
-            IS_LOCAL_DEV && rateLimitMessage
-              ? devBypassRateLimit
-              : undefined
-          }
+          message={rateLimitMessage}
+          onDismiss={dismissRateLimitModal}
+          devBypass={IS_LOCAL_DEV ? devBypassRateLimit : undefined}
         />
-      )}
+      ) : planLimitModal ? (
+        <PlanLimitModal limit={planLimitModal} onAction={handlePlanLimitAction} />
+      ) : null}
     </>
   )
 }

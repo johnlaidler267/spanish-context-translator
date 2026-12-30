@@ -3852,6 +3852,18 @@ article span {
   .composer-gil { display: block; }
 }
 
+/* Gil reading on the top edge of the plan-limit popup. */
+.plan-limit-gil {
+  position: absolute;
+  right: 52px;
+  bottom: calc(100% - 5px);
+  width: 62px;
+  aspect-ratio: 136 / 230;
+  background: url("/gil/reading.svg") center bottom / contain no-repeat;
+  pointer-events: none;
+}
+.dark .plan-limit-gil { background-image: url("/gil/reading-dark.svg"); }
+
 /* Daily challenge button in the top bar. Until today's is done it's a slip of paper lettered like
    the greeting; afterwards just the calendar page, as quiet as the theme button beside it. */
 .daily-button {

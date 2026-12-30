@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
+import { createPortal } from "react-dom"
 import { X } from "lucide-react"
 import { AuthSignInOptions } from "@/components/auth/auth-sign-in-options"
 import { useAuth } from "@/contexts/auth-context"
@@ -19,8 +20,9 @@ export function AuthModal() {
 
   if (!authModalOpen) return null
 
-  return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+  // In the body, so it sits above the phrase popup the landing demo keeps opening (z-index 9999).
+  return createPortal(
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-background/90 backdrop-blur-sm" aria-hidden onClick={closeAuthModal} />
 
       <div
@@ -52,6 +54,7 @@ export function AuthModal() {
 
         <AuthSignInOptions />
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

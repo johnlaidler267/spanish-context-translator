@@ -1,28 +1,28 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Link } from "react-router-dom"
+import { useNavigate } from "react-router-dom"
 import { ArrowRight, Trash2, X } from "lucide-react"
 import { DiscoverCoverArt } from "@/components/discover/discover-cover-art"
 import { DifficultyMark, normalizeDifficulty } from "@/components/discover/difficulty-mark"
 import { BookSignInDialog } from "@/components/auth/book-sign-in-dialog"
+import { PlanLimitModal } from "@/components/subscription/plan-limit-modal"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
 import { contentTypeLabels } from "@/lib/discover/content-data"
 import type { ContentItem } from "@/lib/discover/content-data"
+import type { LimitAction, PlanLimit } from "@/lib/subscription/plan-limit"
 
 /**
- * What "Start reading" can come back with instead of opening the reader: a plan-limit message,
+ * What "Start reading" can come back with instead of opening the reader: a plan limit,
  * or a guest trying to open a book (books need an account — see handleDiscoverStartReading).
  */
-export type StartReadingResult = { blockedMessage: string } | { signInRequired: true } | void
+export type StartReadingResult = { planLimit: PlanLimit } | { signInRequired: true } | void
 
 interface ContentPreviewModalProps {
   content: ContentItem | null
@@ -46,12 +46,13 @@ export function ContentPreviewModal({
   onDevEdit,
   onDeleteCatalog,
 }: ContentPreviewModalProps) {
-  const [startReadingError, setStartReadingError] = useState<string | null>(null)
+  const navigate = useNavigate()
+  const [planLimit, setPlanLimit] = useState<PlanLimit | null>(null)
   const [signInPromptOpen, setSignInPromptOpen] = useState(false)
 
   useEffect(() => {
     if (!open) {
-      setStartReadingError(null)
+      setPlanLimit(null)
       setSignInPromptOpen(false)
     }
   }, [open, content?.id])
@@ -61,11 +62,18 @@ export function ContentPreviewModal({
   const difficulty = normalizeDifficulty(content.difficulty)
 
   const handleStartReading = async () => {
-    setStartReadingError(null)
+    setPlanLimit(null)
     const result = await onStartReading(content)
     if (!result) return
     if ("signInRequired" in result) setSignInPromptOpen(true)
-    else setStartReadingError(result.blockedMessage)
+    else setPlanLimit(result.planLimit)
+  }
+
+  const handlePlanLimitAction = (action: LimitAction) => {
+    setPlanLimit(null)
+    if (action === "close") return
+    onClose()
+    if (action === "upgrade") navigate("/upgrade")
   }
 
   return (
@@ -152,48 +160,9 @@ export function ContentPreviewModal({
       {/* Nested for the same reason as the plan-limit popup below. */}
       <BookSignInDialog open={signInPromptOpen} onOpenChange={setSignInPromptOpen} />
 
-      {/* A separate, nested Dialog rather than the app-wide RateLimitModal (see
-          handleDiscoverStartReading in App.tsx): that modal is a plain document.body portal,
-          and Radix's own Dialog leaves everything outside its *own* content non-interactive
-          while open, which made a stacked RateLimitModal render on top but never receive
-          clicks. A second Radix Dialog is a layer Radix itself knows how to stack, so it works
-          -- and, being a popup rather than inline text in the scrollable body above, it no
-          longer pushes "Start reading" down/off-screen the way the old inline notice did. */}
-      <Dialog
-        open={!!startReadingError}
-        onOpenChange={(nextOpen) => {
-          if (!nextOpen) setStartReadingError(null)
-        }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Plan limit reached</DialogTitle>
-            <DialogDescription>{startReadingError}</DialogDescription>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            <Link
-              to="/upgrade"
-              onClick={onClose}
-              className="font-medium text-primary underline underline-offset-2 hover:opacity-90"
-            >
-              View upgrade options
-            </Link>
-            <span className="mx-1.5 text-border" aria-hidden>
-              ·
-            </span>
-            <Link
-              to="/settings?tab=billing"
-              onClick={onClose}
-              className="font-medium text-primary underline underline-offset-2 hover:opacity-90"
-            >
-              Billing & usage
-            </Link>
-          </p>
-          <DialogFooter>
-            <Button onClick={() => setStartReadingError(null)}>OK</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Rendered here rather than by App, so Radix stacks it on top of this dialog: anything
+          outside an open Radix dialog's own layers doesn't receive clicks. */}
+      {planLimit && <PlanLimitModal limit={planLimit} onAction={handlePlanLimitAction} />}
     </>
   )
 }

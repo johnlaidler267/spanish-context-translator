@@ -1,6 +1,5 @@
 "use client"
 
-import type { ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -14,22 +13,14 @@ interface RateLimitModalProps {
    * When omitted, only the normal dismiss controls are shown.
    */
   devBypass?: () => void
-  /** Defaults to "Rate limit reached". Use "Plan limit reached" for subscription caps. */
-  title?: string
-  /** When false, hides the LLM provider / retry hint (plan limits). Default true. */
-  showProviderHint?: boolean
-  /** Extra content below the message (e.g. upgrade links). */
-  extraFooter?: ReactNode
 }
 
 export function RateLimitModal({
   message,
   onDismiss,
   devBypass,
-  title = "Rate limit reached",
-  showProviderHint = true,
-  extraFooter,
 }: RateLimitModalProps) {
+  const title = "Rate limit reached"
   useRecordShownError({ kind: "limit", title, message })
   if (typeof document === "undefined") return null
 
@@ -64,13 +55,10 @@ export function RateLimitModal({
         >
           {message}
         </p>
-        {showProviderHint && (
-          <p className="mt-4 text-sm text-muted-foreground">
-            Wait a bit and try again, or switch to a different model in your provider settings if this
-            keeps happening.
-          </p>
-        )}
-        {extraFooter}
+        <p className="mt-4 text-sm text-muted-foreground">
+          Wait a bit and try again, or switch to a different model in your provider settings if this
+          keeps happening.
+        </p>
 
         <div className="mt-6 flex flex-col gap-2">
           <Button className="w-full" onClick={onDismiss}>

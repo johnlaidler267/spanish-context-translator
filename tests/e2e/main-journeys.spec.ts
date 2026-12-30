@@ -132,7 +132,7 @@ for (const [screenName, screen] of Object.entries(SCREENS)) {
         await page.goto("/")
         await paste(page, prose(601))
         if (readerName === "pro") await expectReadable(page)
-        else await expect(page.getByText(/over the free plan limit of 600 characters/)).toBeVisible()
+        else await expect(page.getByText(/Free texts can be up to 600/)).toBeVisible()
       })
     }
   })
@@ -159,7 +159,7 @@ test.describe("plan limits, large desktop", () => {
         await expect(page.getByText(/^Page 11 of \d+$/).first()).toBeVisible({ timeout: 20_000 })
         await expectReadable(page)
       } else {
-        await expect(page.getByText(/first 10 pages of any book/)).toBeVisible()
+        await expect(page.getByText(/first 10 pages of every book/)).toBeVisible()
       }
     })
   }
@@ -180,6 +180,18 @@ test.describe("plan limits, large desktop", () => {
     await page.goto("/")
     await arrive(page, { startingUsage: { texts_submitted: 5, texts_submitted_today: 5 } })
     await paste(page, "La niña miró el mar.")
-    await expect(page.getByText(/reached your plan limit/)).toBeVisible()
+    await expect(page.getByText(/your 5 free texts for today/)).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(page.locator("textarea").first()).toHaveValue("La niña miró el mar.")
+  })
+
+  test("free: a text that's too long can be read up to the limit, and stays in the box", async ({ page }) => {
+    await arrive(page, READERS.free!)
+    const text = prose(900)
+    await paste(page, text)
+    await page.getByRole("button", { name: "Read the first part free" }).click()
+    await expectReadable(page)
+    await page.goto("/")
+    await expect(page.locator("textarea").first()).toHaveValue(text)
   })
 })
