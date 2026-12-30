@@ -269,6 +269,25 @@ test("Explain compares what you wrote with the answer, and a misfire still leave
   expect(asked).toHaveLength(1)
 })
 
+test("a common word with its own memory trick shows that, marked as made up, instead of an origin", async ({ page }) => {
+  await setupMocks(page)
+  await mockSavedWords(page)
+  await mockWiktionary(page)
+  const row = { ...WORDS[0], word: "sobrino", meaning: "nephew", sentence: "Mi sobrino vive en Madrid." }
+  await page.route("**/rest/v1/saved_words**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([row]) }),
+  )
+  await page.goto("/words/practice")
+  await page.getByRole("button", { name: "Show answer" }).click({ timeout: 20_000 })
+  await page.getByRole("button", { name: "Explain" }).click()
+  const trick = page.getByTestId("practice-trick")
+  await expect(trick).toContainText("A trick to remember sobrino")
+  await expect(trick).toContainText("So... Brie? No!")
+  await expect(trick).toContainText("Just a memory trick, not the word's history.")
+  await expect(page.getByTestId("practice-explanation")).toHaveCount(0)
+  await page.screenshot({ path: "test-results/practice-trick.png", animations: "disabled" })
+})
+
 test("the Words page groups words by source, and Practice these practices only that source", async ({ page }) => {
   await setupMocks(page)
   await mockSavedWords(page)

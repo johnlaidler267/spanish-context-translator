@@ -9,6 +9,7 @@ import {
   type CommonWord,
 } from "@/lib/common-words"
 import { COMMON_WORD_NOTES } from "@/lib/common-words-notes"
+import { COMMON_WORD_TRICKS, trickFor } from "@/lib/common-words-tricks"
 import { checkAnswer, NEW_REVIEW_STATE } from "@/lib/practice"
 
 const NOW = new Date("2026-06-01T12:00:00.000Z")
@@ -152,5 +153,20 @@ describe("how another right answer differs", () => {
     expect(differenceFrom(" DESDE ", byId("a partir de"))).toMatchObject({ other: "desde", note: expect.stringContaining("since") })
     expect(differenceFrom("quizas", byId("tal vez"))?.other).toBe("quizás")
     expect(differenceFrom("perro", byId("tal vez"))).toBeNull()
+  })
+})
+
+describe("trickFor", () => {
+  it("has only well-formed lines, one per word on the list", () => {
+    const lines = COMMON_WORD_TRICKS.split("\n")
+    const bad = lines.filter((l) => !/^[^|[\]]+\|[^|[\]]*\[[^|[\]]+\][^|[\]]*$/.test(l) || !byId(l.split("|")[0]))
+    expect(bad).toEqual([])
+    expect(new Set(lines.map((l) => l.split("|")[0])).size).toBe(lines.length)
+  })
+
+  it("splits the trick around the part that sounds like the word", () => {
+    expect(trickFor("¡Pared!", "spanish")).toEqual({ before: "", sounds: "Pa read", after: " the writing on the wall." })
+    expect(trickFor("entonces", "spanish")).toBeNull()
+    expect(trickFor("red", "french")).toBeNull()
   })
 })

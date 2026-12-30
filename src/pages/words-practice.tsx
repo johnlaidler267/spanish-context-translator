@@ -46,8 +46,9 @@ import {
 } from "@/lib/practice"
 import { savedWordKey } from "@/lib/saved-words"
 import { compareAnswer, type AnswerComparison } from "@/lib/practice-ai"
-import { lookUpOrigin, type WordOrigin } from "@/lib/word-origin"
+import { helpRemember, type MemoryHelp } from "@/lib/memory-help"
 import { OriginText } from "@/components/origin-text"
+import { TrickText } from "@/components/trick-text"
 import {
   getStoredLanguageLearningPreferences,
   LEARNING_LANGUAGE_LABEL,
@@ -438,7 +439,7 @@ function PracticeCard({
     input?.setSelectionRange(start + letter.length, start + letter.length)
   }
 
-  const { state: explanation, explain } = useExplanation(answerText(word.word), learning, () =>
+  const { state: explanation, explain } = useExplanation(answerText(word.word), word.meaning, learning, () =>
     // Nothing typed means there's nothing of theirs to explain, only the word itself.
     typed.trim() ? { ...(cloze ?? { before: "", answer, after: "" }), meaning, typed } : null,
   )
@@ -604,7 +605,7 @@ function PracticeCard({
           {explanation.status === "done" && (
             <Explanation
               comparison={explanation.comparison}
-              origin={explanation.origin}
+              help={explanation.help}
               typed={typed.trim()}
               answer={feedback.answer}
               lang={lang}
@@ -663,14 +664,15 @@ function PracticeCard({
 
 type ExplainState =
   | { status: "idle" | "loading" | "error" }
-  | { status: "done"; comparison: AnswerComparison | null; origin: WordOrigin | null }
+  | { status: "done"; comparison: AnswerComparison | null; help: MemoryHelp | null }
 
 /**
  * "Explain" for a missed word: how the reader's answer compares with the right one in this
- * sentence, and where the word comes from when the dictionary is clear about it.
+ * sentence, and something to make the word stick (see lib/memory-help.ts).
  */
 function useExplanation(
   word: string,
+  wordMeaning: string | null,
   learning: LearningLanguage,
   attempt: () => Parameters<typeof compareAnswer>[0] | null,
 ) {
@@ -684,30 +686,30 @@ function useExplanation(
       return null
     }
     // Either one is worth showing without the other.
-    const [comparison, origin] = await Promise.all([
+    const [comparison, help] = await Promise.all([
       asked && compareAnswer(asked, { learning, native }).catch(report),
-      lookUpOrigin(word, learning).catch((e) => {
+      helpRemember(word, wordMeaning, learning).catch((e) => {
         report(e)
         return "failed" as const
       }),
     ])
-    // With nothing typed the origin is all there is, so not finding one is an answer, not an error.
-    const failed = !comparison && (asked != null || origin === "failed") && (origin === "failed" || !origin)
-    setState(failed ? { status: "error" } : { status: "done", comparison, origin: origin === "failed" ? null : origin })
+    // With nothing typed the help is all there is, so not finding any is an answer, not an error.
+    const failed = !comparison && (asked != null || help === "failed") && (help === "failed" || !help)
+    setState(failed ? { status: "error" } : { status: "done", comparison, help: help === "failed" ? null : help })
   }
   return { state, explain }
 }
 
-/** One card, so the two halves read as one answer: what was off about theirs, then where the right one comes from. */
+/** One card, so the two halves read as one answer: what was off about theirs, then what helps the right one stick. */
 function Explanation({
   comparison,
-  origin,
+  help,
   typed,
   answer,
   lang,
 }: {
   comparison: AnswerComparison | null
-  origin: WordOrigin | null
+  help: MemoryHelp | null
   typed: string
   answer: string
   lang: string
@@ -721,15 +723,22 @@ function Explanation({
           text={comparison.text}
         />
       )}
-      {origin && (
+      {help?.kind === "trick" && (
+        <ExplanationPart
+          testId="practice-trick"
+          title={<>A trick to remember <LearnedWord lang={lang}>{answer.toLowerCase()}</LearnedWord></>}
+          text={<TrickText trick={help.trick} />}
+        />
+      )}
+      {help?.kind === "origin" && (
         <ExplanationPart
           testId="practice-explanation"
           title={<>Where <LearnedWord lang={lang}>{answer}</LearnedWord> comes from</>}
-          text={<OriginText origin={origin} />}
+          text={<OriginText origin={help.origin} />}
         />
       )}
-      {!comparison && !origin && (
-        <p className="py-4 text-[0.95rem] text-foreground">We don&apos;t have a clear origin to show for this one.</p>
+      {!comparison && !help && (
+        <p className="py-4 text-[0.95rem] text-foreground">We don&apos;t have a good way to remember this one yet.</p>
       )}
     </ExplanationCard>
   )

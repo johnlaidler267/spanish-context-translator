@@ -67,7 +67,7 @@ export default function PrivacyPage() {
             or other providers we configure) to generate translations and explanations.
           </li>
           <li>
-            <strong>Wiktionary</strong> — when you ask where a word comes from, your browser sends that word to
+            <strong>Wiktionary</strong> — when you ask for help remembering a word, your browser may send that word to
             Wiktionary (run by the Wikimedia Foundation) to look it up.
           </li>
           <li>

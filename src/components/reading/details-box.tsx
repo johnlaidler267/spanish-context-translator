@@ -15,8 +15,9 @@ import { GiBrain } from "react-icons/gi"
 import { X, BookOpen, UserRound, Bookmark, BookmarkCheck, Loader2, ChevronRight } from "lucide-react"
 import { chunkTextForWordDisplay } from "@/lib/translate/chunk-text"
 import { cn } from "@/lib/utils"
-import { lookUpOrigin, type WordOrigin } from "@/lib/word-origin"
+import { helpRemember, type MemoryHelp } from "@/lib/memory-help"
 import { OriginText } from "@/components/origin-text"
+import { TrickText } from "@/components/trick-text"
 import { getStoredLanguageLearningPreferences } from "@/lib/storage/language-learning-preferences"
 import { type DetailState } from "@/hooks/use-chunk-details"
 import { useMediaQuery } from "@/hooks/use-media-query"
@@ -264,9 +265,9 @@ export function DetailsBox({
               )}
             </div>
 
-            {/* An origin is for words, not people. */}
+            {/* For words, not people. */}
             {detail && !card && !loading && !error && (
-              <DetailsFooter headerWord={headerWord} />
+              <DetailsFooter headerWord={headerWord} meaning={saveDraft?.meaning ?? null} />
             )}
           </div>
         </motion.div>
@@ -557,14 +558,14 @@ function SaveWordButton({ draft }: { draft: SavedWordDraft }) {
   )
 }
 
-function DetailsFooter({ headerWord }: { headerWord: string }) {
-  const [state, setState] = useState<"idle" | "loading" | "none" | "error" | WordOrigin>("idle")
+function DetailsFooter({ headerWord, meaning }: { headerWord: string; meaning: string | null }) {
+  const [state, setState] = useState<"idle" | "loading" | "none" | "error" | MemoryHelp>("idle")
 
   // Reset during render (not in an effect) when the word changes, so the previous word's
-  // origin is never painted under the new word for a frame.
-  const [originWord, setOriginWord] = useState(headerWord)
-  if (originWord !== headerWord) {
-    setOriginWord(headerWord)
+  // help is never painted under the new word for a frame.
+  const [helpWord, setHelpWord] = useState(headerWord)
+  if (helpWord !== headerWord) {
+    setHelpWord(headerWord)
     setState("idle")
   }
   /** Which word was asked about last: a slow answer must not land under another word. */
@@ -573,18 +574,18 @@ function DetailsFooter({ headerWord }: { headerWord: string }) {
     askedRef.current = null
   }, [headerWord])
 
-  const handleOrigin = useCallback(async () => {
+  const handleHelp = useCallback(async () => {
     askedRef.current = headerWord
     setState("loading")
     let next: typeof state
     try {
-      next = (await lookUpOrigin(headerWord, getStoredLanguageLearningPreferences().learning)) ?? "none"
+      next = (await helpRemember(headerWord, meaning, getStoredLanguageLearningPreferences().learning)) ?? "none"
     } catch (e) {
-      console.error("[DetailsFooter] word origin", e)
+      console.error("[DetailsFooter] memory help", e)
       next = "error"
     }
     if (askedRef.current === headerWord) setState(next)
-  }, [headerWord])
+  }, [headerWord, meaning])
   const loading = state === "loading"
 
   return (
@@ -603,7 +604,7 @@ function DetailsFooter({ headerWord }: { headerWord: string }) {
                 "mb-1.5 font-sans text-label-2xs font-medium uppercase text-reading-warn-ink",
               )}
             >
-              Word origin
+              {typeof state !== "object" ? "Memory help" : state.kind === "trick" ? "Memory trick" : "Word origin"}
             </div>
             <div className="font-serif text-sm leading-[1.72] text-reading-note-ink dark:text-foreground/90">
               {loading && (
@@ -614,12 +615,13 @@ function DetailsFooter({ headerWord }: { headerWord: string }) {
                 </span>
               )}
               {state === "error" && (
-                <p className="font-sans text-sm text-muted-foreground">Couldn&apos;t reach the dictionary. Try again?</p>
+                <p className="font-sans text-sm text-muted-foreground">Couldn&apos;t load this. Try again?</p>
               )}
               {state === "none" && (
-                <p className="font-sans text-sm text-muted-foreground">We don&apos;t have a clear origin to show for this one.</p>
+                <p className="font-sans text-sm text-muted-foreground">We don&apos;t have a good way to remember this one yet.</p>
               )}
-              {typeof state === "object" && <OriginText origin={state} />}
+              {typeof state === "object" &&
+                (state.kind === "trick" ? <TrickText trick={state.trick} /> : <OriginText origin={state.origin} />)}
             </div>
           </div>
         </div>
@@ -628,7 +630,7 @@ function DetailsFooter({ headerWord }: { headerWord: string }) {
       {(state === "idle" || state === "loading" || state === "error") && (
       <button
         type="button"
-        onClick={handleOrigin}
+        onClick={handleHelp}
         disabled={loading}
         aria-expanded={state !== "idle"}
         className={cn(
@@ -653,10 +655,10 @@ function DetailsFooter({ headerWord }: { headerWord: string }) {
           </span>
           <span className="min-w-0">
             <span className="block font-sans text-label-2xs font-medium uppercase text-muted-foreground">
-              Word origin
+              Memory help
             </span>
             <span className="block font-serif text-sm leading-snug truncate">
-              Where does this come from?
+              How do I remember this?
             </span>
           </span>
         </span>
