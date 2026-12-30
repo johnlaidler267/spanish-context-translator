@@ -17,6 +17,7 @@ import { chunkTextForWordDisplay } from "@/lib/translate/chunk-text"
 import { cn } from "@/lib/utils"
 import { helpRemember, type MemoryHelp } from "@/lib/memory-help"
 import { OriginText } from "@/components/origin-text"
+import { LiteralText } from "@/components/literal-text"
 import { TrickText } from "@/components/trick-text"
 import { getStoredLanguageLearningPreferences } from "@/lib/storage/language-learning-preferences"
 import { type DetailState } from "@/hooks/use-chunk-details"
@@ -558,6 +559,12 @@ function SaveWordButton({ draft }: { draft: SavedWordDraft }) {
   )
 }
 
+const HELP_LABEL: Record<MemoryHelp["kind"], string> = {
+  literal: "Word for word",
+  trick: "Memory trick",
+  origin: "Word origin",
+}
+
 function DetailsFooter({ headerWord, meaning }: { headerWord: string; meaning: string | null }) {
   const [state, setState] = useState<"idle" | "loading" | "none" | "error" | MemoryHelp>("idle")
 
@@ -604,7 +611,7 @@ function DetailsFooter({ headerWord, meaning }: { headerWord: string; meaning: s
                 "mb-1.5 font-sans text-label-2xs font-medium uppercase text-reading-warn-ink",
               )}
             >
-              {typeof state !== "object" ? "Memory help" : state.kind === "trick" ? "Memory trick" : "Word origin"}
+              {typeof state === "object" ? HELP_LABEL[state.kind] : "Memory help"}
             </div>
             <div className="font-serif text-sm leading-[1.72] text-reading-note-ink dark:text-foreground/90">
               {loading && (
@@ -620,8 +627,9 @@ function DetailsFooter({ headerWord, meaning }: { headerWord: string; meaning: s
               {state === "none" && (
                 <p className="font-sans text-sm text-muted-foreground">We don&apos;t have a good way to remember this one yet.</p>
               )}
-              {typeof state === "object" &&
-                (state.kind === "trick" ? <TrickText trick={state.trick} /> : <OriginText origin={state.origin} />)}
+              {typeof state === "object" && state.kind === "literal" && <LiteralText literal={state.literal} link={state.link} />}
+              {typeof state === "object" && state.kind === "trick" && <TrickText trick={state.trick} />}
+              {typeof state === "object" && state.kind === "origin" && <OriginText origin={state.origin} />}
             </div>
           </div>
         </div>

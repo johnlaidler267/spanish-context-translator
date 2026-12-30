@@ -49,6 +49,7 @@ import { savedWordKey } from "@/lib/saved-words"
 import { compareAnswer, type AnswerComparison } from "@/lib/practice-ai"
 import { helpRemember, type MemoryHelp } from "@/lib/memory-help"
 import { OriginText } from "@/components/origin-text"
+import { LiteralText } from "@/components/literal-text"
 import { TrickText } from "@/components/trick-text"
 import {
   getStoredLanguageLearningPreferences,
@@ -722,6 +723,13 @@ function Explanation({
           testId="practice-comparison"
           title={comparison.fits ? "Yours works here too" : <>Why not <LearnedWord lang={lang}>{typed}</LearnedWord>?</>}
           text={comparison.text}
+        />
+      )}
+      {help?.kind === "literal" && (
+        <ExplanationPart
+          testId="practice-literal"
+          title={<><LearnedWord lang={lang}>{answer.toLowerCase()}</LearnedWord>, word for word</>}
+          text={<LiteralText literal={help.literal} link={help.link} />}
         />
       )}
       {help?.kind === "trick" && (

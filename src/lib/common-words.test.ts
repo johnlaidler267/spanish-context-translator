@@ -8,6 +8,7 @@ import {
   type CommonReview,
   type CommonWord,
 } from "@/lib/common-words"
+import { COMMON_PHRASE_LITERALS, literalFor } from "@/lib/common-phrases-literal"
 import { COMMON_WORD_NOTES } from "@/lib/common-words-notes"
 import { COMMON_WORD_TRICKS, trickFor } from "@/lib/common-words-tricks"
 import { checkAnswer, NEW_REVIEW_STATE } from "@/lib/practice"
@@ -168,5 +169,14 @@ describe("trickFor", () => {
     expect(trickFor("¡Pared!", "spanish")).toEqual({ before: "", sounds: "Pa read", after: " the writing on the wall." })
     expect(trickFor("entonces", "spanish")).toBeNull()
     expect(trickFor("red", "french")).toBeNull()
+  })
+})
+
+describe("literalFor", () => {
+  it("has a well-formed line for every common phrase that has no trick", () => {
+    const lines = COMMON_PHRASE_LITERALS.split("\n").map((l) => l.split("|"))
+    expect(lines.filter((l) => l.length !== 3 || l.some((part) => !part) || byId(l[0])?.band !== null)).toEqual([])
+    const phrases = COMMON_WORDS.filter((w) => w.band == null).map((w) => w.id)
+    expect(phrases.filter((id) => !literalFor(id, "spanish") && !trickFor(id, "spanish"))).toEqual([])
   })
 })

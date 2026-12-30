@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { helpRemember, parseTrick } from "@/lib/memory-help"
+import { helpRemember, parseLiteral, parseTrick } from "@/lib/memory-help"
 import { fetchChatCompletion } from "@/lib/translate/chat-completion"
 import { lookUpOrigin } from "@/lib/word-origin"
 
@@ -34,7 +34,34 @@ describe("parseTrick", () => {
   })
 })
 
+const LITERAL = { literal: "rare bug", same: false, clear: true, link: "A rare bug stands out from the rest, like a weirdo." }
+
+describe("parseLiteral", () => {
+  it("needs a clear link, with no story about where the phrase comes from", () => {
+    expect(parseLiteral(LITERAL)).toEqual({ literal: LITERAL.literal, link: LITERAL.link })
+    for (const bad of [{ same: true }, { clear: false }, { link: "" }, { link: "It comes from an old word for thief." }]) {
+      expect(parseLiteral({ ...LITERAL, ...bad })).toBeNull()
+    }
+  })
+})
+
 describe("helpRemember", () => {
+  it("reads a phrase word for word, ours first and otherwise the AI's, and keeps it", async () => {
+    expect(await helpRemember("hacer caso", "to listen to", "spanish")).toMatchObject({ kind: "literal", literal: "to make a matter of" })
+    expect(fetchChatCompletion).not.toHaveBeenCalled()
+    says(LITERAL, { ok: true })
+    const first = await helpRemember("bicho raro", "weirdo", "spanish")
+    expect(first).toMatchObject({ kind: "literal", literal: "rare bug" })
+    expect(await helpRemember("bicho raro", "weirdo", "spanish")).toEqual(first)
+    expect(fetchChatCompletion).toHaveBeenCalledTimes(2)
+    expect(lookUpOrigin).not.toHaveBeenCalled()
+  })
+
+  it("falls back to a trick for a phrase whose words don't explain it", async () => {
+    says(LITERAL, { ok: false }, { said: "", tricks: ["Stealing [tortillas] stealthily."] }, { pick: 1, good: true })
+    expect(await helpRemember("a hurtadillas", "stealthily", "spanish")).toMatchObject({ kind: "trick", trick: { sounds: "tortillas" } })
+  })
+
   it("uses our own trick without asking anyone", async () => {
     expect(await helpRemember("pared", "wall", "spanish")).toMatchObject({ kind: "trick", trick: { sounds: "Pa read" } })
     expect(lookUpOrigin).not.toHaveBeenCalled()

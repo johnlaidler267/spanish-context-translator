@@ -275,6 +275,7 @@ tijeras|“[Tee-hee]!” giggles the barber, snipping the scissors.
 regalar|A [regal] guest always gives gold.
 sartén|“[Sir, ten] eggs?” asks the cook, holding up the frying pan.
 rogar|“[Row, Gar]y, I beg you!”
+en cuanto|“Call me as soon as you land [in Quantico]!”
 hervir|You boil the [herb, ear]ly in the morning, for tea.
 enchufe|“Don't [chew, Faye]! That's a plug.”
 tropezar|“[Trophy, sir]!” And then you trip on it.`

@@ -291,6 +291,23 @@ test("a common word with its own memory trick shows that, marked as made up, ins
   await page.screenshot({ path: "test-results/practice-trick.png", animations: "disabled" })
 })
 
+test("a phrase shows its literal words and how they get to the meaning", async ({ page }) => {
+  await setupMocks(page)
+  await mockSavedWords(page)
+  const row = { ...WORDS[0], word: "hacer caso", meaning: "listen to", sentence: "Le tienes que hacer caso al médico." }
+  await page.route("**/rest/v1/saved_words**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([row]) }),
+  )
+  await page.goto("/words/practice")
+  await page.getByRole("button", { name: "Show answer" }).click({ timeout: 20_000 })
+  await page.getByRole("button", { name: "Explain" }).click()
+  const literal = page.getByTestId("practice-literal")
+  await expect(literal).toContainText("hacer caso, word for word")
+  await expect(literal).toContainText("“to make a matter of”")
+  await expect(literal).toContainText("Treat what someone says as a matter that counts")
+  await page.screenshot({ path: "test-results/practice-literal.png", animations: "disabled" })
+})
+
 test("the Words page groups words by source, and Practice these practices only that source", async ({ page }) => {
   await setupMocks(page)
   await mockSavedWords(page)
