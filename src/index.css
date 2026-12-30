@@ -3560,6 +3560,36 @@ article span {
   color: #a2958a;
 }
 
+/* An empty library: a reef made of books along the bottom edge. On wide screens it rises either
+   side of the text; narrower, it sits below the button. */
+.library-empty {
+  padding-bottom: calc(22.8% + 1.5rem);
+}
+.library-empty__reef {
+  position: absolute;
+  inset: auto 0 0;
+  max-width: 75rem;
+  margin: 0 auto;
+  pointer-events: none;
+}
+.library-empty__gil {
+  position: absolute;
+  bottom: 0;
+  left: 65%;
+  width: 5.3%;
+  aspect-ratio: 136 / 230;
+  background: url("/gil/reading.svg") center / contain no-repeat;
+}
+.dark .library-empty__gil {
+  background-image: url("/gil/reading-dark.svg");
+}
+@media (min-width: 1200px) {
+  .library-empty {
+    min-height: 25rem;
+    padding-bottom: 4rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .discover-card,
   .discover-cover__img {
@@ -4996,11 +5026,33 @@ article span {
   flex-direction: column;
   align-items: center;
 }
-/* Gil finishing his own book. A background image so only the current theme's drawing downloads. */
+/* The reef that fills in as the book goes on (chapter-end.tsx picks the stage). If a picture in
+   /reef changes, give it a new file name: browsers keep the old one for a day or more. */
+.chapter-end__reef {
+  position: relative;
+  width: min(37.5rem, 100vw - 1rem);
+  margin-bottom: 0.9rem;
+}
+.chapter-end__reef img,
+.library-empty__reef img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.dark .chapter-end__reef img,
+.dark .library-empty__reef img {
+  filter: brightness(0.84) saturate(0.92);
+}
+/* Gil finishing his own book. A background image so only the current theme's drawing downloads.
+   Sized and placed against the reef's width, so he stands on its sand at every size. */
 .chapter-end__gil {
-  height: 8rem;
+  position: absolute;
+  bottom: 0;
+  margin-bottom: 3.6%;
+  left: 50%;
+  width: 12%;
   aspect-ratio: 136 / 230;
-  margin-bottom: 1.1rem;
+  transform: translateX(-50%);
   background: url("/gil/reading.svg") center / contain no-repeat;
 }
 .dark .chapter-end__gil {
@@ -5099,9 +5151,9 @@ article span {
     gap: 1.5rem;
     padding-top: calc(env(safe-area-inset-top, 0px) + 4rem);
   }
-  .chapter-end__gil {
-    height: 5.75rem;
-    margin-bottom: 0.6rem;
+  .chapter-end__reef {
+    width: min(23rem, 100vw - 1rem);
+    margin-bottom: 0.5rem;
   }
   .chapter-end__flourish {
     margin: 0.8rem 0 0.7rem;

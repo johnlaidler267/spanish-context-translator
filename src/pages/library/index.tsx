@@ -495,7 +495,7 @@ export default function LibraryPage({ onStartReading, onStartDiscoverReading }: 
         {listLoading ? (
           <LibrarySkeletonGrid />
         ) : entries.length === 0 ? (
-          <div className="discover-empty">
+          <div className="discover-empty library-empty">
             <span className="corner corner-tl" aria-hidden />
             <span className="corner corner-tr" aria-hidden />
             <span className="corner corner-bl" aria-hidden />
@@ -506,6 +506,10 @@ export default function LibraryPage({ onStartReading, onStartDiscoverReading }: 
               progress every time you come back.
             </p>
             <AddBookButton onClick={handleUploadClick} uploading={uploading} showFreeBadge={showFreeBadge} />
+            <div className="library-empty__reef" aria-hidden>
+              <img src="/reef/library.webp" alt="" width={1100} height={250} />
+              <div className="library-empty__gil" />
+            </div>
           </div>
         ) : (
           <div className="discover-grid">

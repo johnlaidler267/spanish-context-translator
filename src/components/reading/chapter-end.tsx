@@ -8,6 +8,16 @@ import { useSavedWords } from "@/hooks/use-saved-words"
 import { countSavedFrom } from "@/lib/saved-words"
 import type { ChapterEnding } from "@/lib/reading/chapters"
 
+/** The reef around Gil fills in through the book: [shown up to this percent, picture height at 600 wide]. */
+const REEF_STAGES = [
+  [14, 150],
+  [29, 150],
+  [44, 190],
+  [61, 215],
+  [79, 250],
+  [100, 262],
+] as const
+
 interface ChapterEndProps {
   ending: ChapterEnding
   /** "Spanish": what the words were in. */
@@ -39,6 +49,7 @@ export function ChapterEnd({
     [savedWords, chapterText, bookTitle],
   )
   usePageTurnMotion(ref, ending.lastPage, 0, 1)
+  const reefStage = Math.max(0, REEF_STAGES.findIndex(([upTo]) => percentThrough <= upTo))
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -54,7 +65,10 @@ export function ChapterEnd({
   return (
     <section ref={ref} className="chapter-end" data-testid="chapter-end" aria-label="End of chapter">
       <div className="chapter-end__body">
-        <div className="chapter-end__gil" aria-hidden />
+        <div className="chapter-end__reef" aria-hidden>
+          <img src={`/reef/chapter-${reefStage + 1}.webp`} alt="" width={600} height={REEF_STAGES[reefStage]![1]} />
+          <div className="chapter-end__gil" />
+        </div>
         <p className="chapter-end__eyebrow">End of chapter</p>
         {ending.title && <h2 className="chapter-end__title">{ending.title}</h2>}
         <svg className="chapter-end__flourish" viewBox="0 0 120 14" fill="none" aria-hidden>

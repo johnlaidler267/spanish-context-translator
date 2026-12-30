@@ -76,6 +76,14 @@ for (const [name, viewport] of [["desktop", { width: 1280, height: 800 }], ["pho
     })
     expect(fits).toBe(true)
 
+    // The reef is part-grown this far into the book, and clear of the words under it.
+    const reef = ending(page).locator(".chapter-end__reef img")
+    await expect(reef).toHaveAttribute("src", /chapter-[2-5]\.webp$/)
+    const reefBox = (await reef.boundingBox())!
+    expect(reefBox.y).toBeGreaterThanOrEqual(0)
+    expect(reefBox.x).toBeGreaterThanOrEqual(0)
+    expect(reefBox.y + reefBox.height).toBeLessThanOrEqual((await ending(page).getByText("End of chapter").boundingBox())!.y)
+
     // Back is the chapter's last page; forward again is the ending.
     await page.getByRole("button", { name: "Back to the last page" }).click()
     await expect(page.locator("article")).toBeVisible()
