@@ -3522,14 +3522,6 @@ article span {
   text-align: center;
 }
 
-.discover-empty__icon {
-  width: 1.6rem;
-  height: 1.6rem;
-  color: var(--editorial);
-  opacity: 0.65;
-  stroke-width: 1.4;
-}
-
 .discover-empty__title {
   margin-top: 0.85rem;
   font-family: var(--font-reading);
@@ -3558,6 +3550,88 @@ article span {
 }
 .dark .discover-empty__text {
   color: #a2958a;
+}
+
+/* Discover, nothing found: one jellyfish drifting past. */
+.discover-empty__jellyfish {
+  width: 11.5rem;
+  height: auto;
+  margin: -1.5rem 0 -0.5rem;
+}
+.dark .discover-empty__jellyfish {
+  filter: brightness(0.9);
+}
+@keyframes jellyfish-drift {
+  50% { transform: translate(0.35rem, -0.7rem) rotate(2.5deg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .discover-empty__jellyfish {
+    animation: jellyfish-drift 6s ease-in-out infinite;
+  }
+}
+
+/* A finished round's school of fish (word-fish.tsx). Missed words' fish are faded. */
+.word-fish {
+  display: flex;
+  max-width: 27rem;
+  padding: 0.9rem 0 1.6rem;
+}
+.word-fish img {
+  flex: 0 1 3.2rem;
+  min-width: 0;
+  width: 10%;
+  height: auto;
+  margin-right: -0.35rem;
+}
+.word-fish img:nth-child(3n + 1) { transform: translateY(0.35rem); }
+.word-fish img:nth-child(3n + 2) { transform: translateY(-0.75rem); }
+.word-fish img:nth-child(3n) { transform: translateY(0.95rem); }
+.word-fish .word-fish__missed {
+  filter: grayscale(1);
+  opacity: 0.24;
+}
+
+/* Mini lessons: kelp down the side of the list, with a leaf per lesson that fills in when it's
+   done. In the page's margin on wide screens, beside the rows on narrow ones. */
+.lesson-kelp {
+  position: relative;
+  padding-left: 3.7rem;
+}
+.lesson-kelp::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0.9rem;
+  width: 1.5rem;
+  background: url("/reef/stem.webp") top center / 1.5rem 15rem repeat-y;
+  border-radius: 1rem 1rem 0 0;
+}
+.lesson-kelp li {
+  position: relative;
+}
+.lesson-kelp__leaf {
+  position: absolute;
+  top: 0.55rem;
+  left: -2.02rem;
+  width: 1.75rem;
+  height: auto;
+}
+.lesson-kelp__leaf--left {
+  left: -3.72rem;
+  transform: scaleX(-1);
+}
+.dark .lesson-kelp::before,
+.dark .lesson-kelp__leaf {
+  filter: brightness(0.95);
+}
+@media (min-width: 1100px) {
+  .lesson-kelp {
+    margin-left: -5rem;
+    padding-left: 5rem;
+  }
+  .lesson-kelp__leaf { left: -3.32rem; width: 2.2rem; top: 0.35rem; }
+  .lesson-kelp__leaf--left { left: -5.45rem; }
 }
 
 /* An empty library: a reef made of books along the bottom edge. On wide screens it rises either
@@ -3828,15 +3902,18 @@ article span {
 
 /* Daily challenge finish: a pen circles today's date, then the sentence inks in word by word, the
    way it now reads. Only on finishing; reopening shows it all in place. */
-.daily-date { position: relative; display: flex; flex-direction: column; align-items: center; padding: 1.45rem 2.3rem 1.2rem; color: #b5593b; }
-.dark .daily-date { color: #e0906f; }
-.daily-date__month { font-family: var(--font-serif); font-size: 0.95rem; font-style: italic; line-height: 1; color: var(--muted-foreground); }
-.daily-date__day { margin-top: 0.15rem; font-family: var(--font-serif); font-size: 2.6rem; font-weight: 500; line-height: 1; font-variant-numeric: lining-nums; color: var(--foreground); }
-.daily-date__ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.daily-date__ring path { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1; }
-@keyframes daily-ring { from { stroke-dashoffset: 1; opacity: 0; } 4% { opacity: 1; } to { stroke-dashoffset: 0; } }
+/* Bleeds to the dialog's edges, over its padding (p-5, sm:p-7). */
+.daily-sunset { position: relative; display: block; align-self: stretch; height: 8.6rem; margin: -1.25rem -1.25rem 0; overflow: hidden; }
+.daily-sunset__sun { position: absolute; left: 50%; top: 0.9rem; display: flex; justify-content: center; width: 6.8rem; height: 6.8rem; margin-left: -3.4rem; padding-top: 1.45rem; background: url("/reef/sun.webp") center / contain no-repeat; font-family: var(--font-serif); font-size: 2.1rem; font-weight: 600; line-height: 1; font-variant-numeric: lining-nums; color: #fff8ea; }
+.daily-sunset__waves { position: absolute; inset: auto 0 0; height: 4.1rem; background: url("/reef/waves.webp") center / 100% 100% no-repeat; }
+.dark .daily-sunset__sun,
+.dark .daily-sunset__waves { filter: brightness(0.84) saturate(0.92); }
+@media (min-width: 640px) {
+  .daily-sunset { margin: -1.75rem -1.75rem 0; }
+}
+@keyframes daily-sunset { from { transform: translateY(-1.9rem); } }
 @keyframes daily-ink { from { opacity: 0.16; } to { opacity: 1; } }
-.daily-finish .daily-date__ring path { animation: daily-ring 850ms 250ms cubic-bezier(0.45, 0.05, 0.25, 1) backwards; }
+.daily-finish .daily-sunset__sun { animation: daily-sunset 1500ms 200ms cubic-bezier(0.3, 0.1, 0.3, 1) backwards; }
 .daily-finish .daily-ink { animation: daily-ink 420ms calc(850ms + var(--word) * 65ms) ease-out backwards; }
 @media (prefers-reduced-motion: reduce) {
   .daily-finish * { animation: none !important; }

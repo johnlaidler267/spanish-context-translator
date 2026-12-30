@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react"
 import type { ReactNode } from "react"
 import { useNavigate } from "react-router-dom"
-import { Compass, Library, Plus } from "lucide-react"
+import { Library, Plus } from "lucide-react"
 import { useLandingShellNewChat } from "@/components/landing/landing-shell-layout"
 import { DiscoverLoadingState } from "@/components/discover/discover-loading-state"
 import {
@@ -344,7 +344,7 @@ export default function DiscoverPage({ onStartReading }: DiscoverPageProps) {
                     <span className="corner corner-tr" aria-hidden />
                     <span className="corner corner-bl" aria-hidden />
                     <span className="corner corner-br" aria-hidden />
-                    <Compass className="discover-empty__icon" aria-hidden />
+                    <img src="/reef/jellyfish.webp" alt="" width={260} height={230} className="discover-empty__jellyfish" />
                     <h3 className="discover-empty__title">Nada por aquí</h3>
                     <p className="discover-empty__text">
                       Nothing matches those filters yet. Try a different search or clear a filter.

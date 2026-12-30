@@ -104,6 +104,9 @@ test("practice a round: blanks in context, missed words come back, then start a 
 
   await expect(page.getByText("Round complete")).toBeVisible()
   await expect(page.getByText("2 of 3 right on the first try.")).toBeVisible()
+  // One fish per word, the missed one faded.
+  await expect(page.getByTestId("word-fish").locator("img")).toHaveCount(3)
+  await expect(page.getByTestId("word-fish").locator(".word-fish__missed")).toHaveCount(1)
   await page.screenshot({ path: "test-results/practice-summary.png" })
 
   // One saved schedule per word -- the retry doesn't reschedule it again.

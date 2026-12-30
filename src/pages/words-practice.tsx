@@ -7,6 +7,7 @@ import { ArrowLeft, Check, Loader2, Lightbulb, Sparkles, X } from "lucide-react"
 import { useLandingShellNewChat } from "@/components/landing/landing-shell-layout"
 import { Button } from "@/components/ui/button"
 import { Confetti } from "@/components/words/confetti"
+import { WordFish } from "@/components/words/word-fish"
 import { useAuth } from "@/contexts/auth-context"
 import { useEnterForNextRound } from "@/hooks/use-enter-for-next-round"
 import { useSavedWords } from "@/hooks/use-saved-words"
@@ -792,6 +793,7 @@ function RoundSummary({
     <div>
       <Confetti />
       <div className="rounded-xl border border-border bg-card p-5 sm:p-7">
+        <WordFish firstTry={results.map((r) => r.outcome === "correct")} />
         <p className="font-serif text-2xl text-foreground">Round complete</p>
         <p className="mt-1 text-sm text-muted-foreground">
           {firstTry} of {results.length} right on the first try.{" "}

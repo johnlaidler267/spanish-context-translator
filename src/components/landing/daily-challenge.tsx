@@ -307,7 +307,7 @@ function Finished({
   return (
     <div className={cn(celebrate && "daily-finish")}>
       <div className="flex flex-col items-center text-center">
-        <CircledDate date={date} />
+        <SunsetDate date={date} />
         <DialogTitle className="mt-3 text-balance font-serif text-[1.6rem] font-medium leading-tight text-foreground">
           You just read {challenge.book.author}.
         </DialogTitle>
@@ -348,18 +348,19 @@ function Finished({
   )
 }
 
-/** Today's date with a pen ring around it, the way you'd mark a day on a wall calendar. */
-function CircledDate({ date }: { date: Date }) {
+/** The day going down: today's date on the sun, which sinks into the waves on finishing. */
+function SunsetDate({ date }: { date: Date }) {
   return (
-    <span className="daily-date" data-testid="daily-date">
-      <span className="daily-date__month">{date.toLocaleDateString("en-US", { month: "long" })}</span>
-      <span className="daily-date__day">{date.getDate()}</span>
-      <svg viewBox="0 0 120 84" preserveAspectRatio="none" className="daily-date__ring" aria-hidden>
-        <path
-          pathLength={1}
-          d="M78 6C48 -1 13 11 9 40 5 67 41 79 68 76 97 73 115 57 112 35 108 13 78 3 48 7"
-        />
-      </svg>
+    <span
+      className="daily-sunset"
+      data-testid="daily-date"
+      role="img"
+      aria-label={date.toLocaleDateString("en-US", { month: "long", day: "numeric" })}
+    >
+      <span className="daily-sunset__sun" aria-hidden>
+        {date.getDate()}
+      </span>
+      <span className="daily-sunset__waves" aria-hidden />
     </span>
   )
 }
