@@ -59,6 +59,7 @@ import { invokeSubscriptionRecheck } from "@/contexts/subscription-context"
 import { useAuth } from "@/contexts/auth-context"
 import { cn } from "@/lib/utils"
 import { recordClientError } from "@/lib/client-errors"
+import { recordLandingEvent } from "@/lib/landing-events"
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -916,7 +917,9 @@ export default function UpgradePage() {
       }
 
       // New subscriber (no active Stripe sub) → Stripe Checkout
+      recordLandingEvent("plan_tapped")
       if (!requireBillingIdentity()) return
+      recordLandingEvent("checkout_started")
       setProcessingTier(tierId)
       try {
         await startCheckout({

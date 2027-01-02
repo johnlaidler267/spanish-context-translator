@@ -1,16 +1,27 @@
 /**
- * Landing-page funnel steps ("what did this visitor do before leaving?").
+ * Funnel steps nothing else records: what a visitor did on the landing page before leaving, and
+ * how close they came to paying.
  *
  * The HQ funnel's steps all come from rows written after someone has read something, so a
- * visitor who tried the demo and left looks the same as one who bounced instantly. These three
- * steps fill that gap. Each is written at most once per browser to `landing_events`
- * (migration 0036) under the current Supabase session, guest or real account.
+ * visitor who tried the demo and left looks the same as one who bounced instantly. Likewise
+ * someone who tapped upgrade and gave up looks like someone who never considered it. These
+ * steps fill those gaps. Each is written at most once per browser to `landing_events`
+ * (migrations 0036, 0049) under the current Supabase session, guest or real account.
  *
  * Best-effort like signup-source.ts: storage or network failures never affect the app.
  */
 import { supabase } from "@/lib/supabase"
 
-export type LandingEvent = "demo_touched" | "read_opened" | "signin_wall"
+export type LandingEvent =
+  | "demo_touched"
+  | "read_opened"
+  | "signin_wall"
+  /** Chose to upgrade from a plan limit popup. */
+  | "limit_upgrade_tapped"
+  /** Pressed a paid plan's button on /upgrade, signed in or not. */
+  | "plan_tapped"
+  /** Signed in, so sent on to Stripe. */
+  | "checkout_started"
 
 const RECORDED_KEY = "lexalens.landingEvents.v1"
 

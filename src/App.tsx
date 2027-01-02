@@ -2295,7 +2295,10 @@ export default function App() {
               <p className="mt-4 text-sm text-muted-foreground">
                 <Link
                   to="/upgrade"
-                  onClick={dismissPlanLimitModal}
+                  onClick={() => {
+                    recordLandingEvent("limit_upgrade_tapped")
+                    dismissPlanLimitModal()
+                  }}
                   className="font-medium text-primary underline underline-offset-2 hover:opacity-90"
                 >
                   View upgrade options

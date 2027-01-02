@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog"
 import { contentTypeLabels } from "@/lib/discover/content-data"
 import type { ContentItem } from "@/lib/discover/content-data"
+import { recordLandingEvent } from "@/lib/landing-events"
 
 /**
  * What "Start reading" can come back with instead of opening the reader: a plan-limit message,
@@ -173,7 +174,10 @@ export function ContentPreviewModal({
           <p className="text-sm text-muted-foreground">
             <Link
               to="/upgrade"
-              onClick={onClose}
+              onClick={() => {
+                recordLandingEvent("limit_upgrade_tapped")
+                onClose()
+              }}
               className="font-medium text-primary underline underline-offset-2 hover:opacity-90"
             >
               View upgrade options
